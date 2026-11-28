@@ -394,6 +394,7 @@ let mirrorSourceSettledSeq = 0
 let touchModePersistSeq = 0
 let themeModePersistSeq = 0
 let performanceModePersistSeq = 0
+let persistedPerformanceMode: PerformanceMode | null = null
 let prewarmQualityBaseline: {
   original: RecordingPrewarmQuality
   adjusted: RecordingPrewarmQuality
@@ -611,6 +612,7 @@ export const useGlobeStore = create<GlobeStore>()(
             settingsHydrated: true
           }))
           useFailureStore.getState().clearFailure('settings')
+          persistedPerformanceMode = normalizePerformanceMode(settings.performanceMode)
           clampRecordingForMode(normalizePerformanceMode(settings.performanceMode))
         } catch {
           mirrorConsentKnown = false
@@ -834,6 +836,9 @@ export const useGlobeStore = create<GlobeStore>()(
         }
         const seq = ++performanceModePersistSeq
         const saved = await persistSettingsPatch({ performanceMode: mode })
+        if (saved) {
+          persistedPerformanceMode = mode
+        }
         if (seq !== performanceModePersistSeq) {
           return
         }
@@ -845,8 +850,9 @@ export const useGlobeStore = create<GlobeStore>()(
         try {
           const settings = await window.guEarth.settings.get()
           restored = normalizePerformanceMode(settings.performanceMode)
+          persistedPerformanceMode = restored
         } catch {
-          restored = previousMode
+          restored = persistedPerformanceMode ?? previousMode
         }
         if (seq !== performanceModePersistSeq) {
           return

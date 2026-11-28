@@ -2,7 +2,7 @@ import { useClimateStore } from '@renderer/stores/climate'
 import { useGlobeStore } from '@renderer/stores/globe'
 import { sampleWind, windRampStops, WIND_RAMP_MAX_SPEED } from '@renderer/thematic/windField'
 import * as Cesium from 'cesium'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { performanceBudget } from '../../../common/performanceBudget'
 import type { PerformanceMode } from '../../../common/performanceBudget'
@@ -72,7 +72,10 @@ export function WindParticles({ viewer, performanceMode }: WindParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const storeMode = useGlobeStore(state => state.performanceMode)
   const modeRef = useRef(performanceMode ?? storeMode)
-  modeRef.current = performanceMode ?? storeMode
+  const committedMode = performanceMode ?? storeMode
+  useLayoutEffect(() => {
+    modeRef.current = committedMode
+  }, [committedMode])
 
   useEffect(() => {
     const canvas = canvasRef.current
