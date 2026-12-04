@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+import { fileURLToPath } from 'node:url'
+
+import { test } from 'vite-plus/test'
+
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('.json')) {
+      const source = readFileSync(fileURLToPath(url), 'utf8')
+      return { format: 'module', source: `export default ${source}`, shortCircuit: true }
+    }
+    return nextLoad(url, context)
+  }
+})
+
+const { retrieveKnowledge, knowledgeEntryCount, getAllKnowledgeEntries, knowledgeDatasetHash } =
+  await import('../src/main/ai/knowledge/index.ts')
+
+test('knowledge base integrity', () => {
+  const all = getAllKnowledgeEntries()
+  assert.equal(all.length, knowledgeEntryCount())
+  const ids = all.map(entry => entry.id)
+  assert.equal(new Set(ids).size, ids.length, 'duplicate ids')
+  for (const entry of all) {
+    assert.ok(entry.id && entry.name && entry.definition, `missing core field on ${entry.id}`)
+    assert.ok(Array.isArray(entry.sources) && entry.sources.length > 0, `missing sources on ${entry.id}`)
+    assert.ok(entry.sources.every(s => s.title && s.url), `bad source on ${entry.id}`)
+    assert.ok(['draft', 'reviewed', 'deprecated'].includes(entry.status), `bad status on ${entry.id}`)
+  }
+  assert.equal(knowledgeDatasetHash().length, 64)
+})
+
+const cases = [
+  ['季风气候的成因', '季风'],
+  ['等高线地形图怎么判读', '等高线地形图判读'],
+  ['碳达峰和碳中和', '碳达峰与碳中和'],
+  ['中欧班列有什么优势', '中欧班列'],
+  ['寒潮的降温标准', '寒潮'],
+  ['土壤剖面有哪些层次', '土壤剖面'],
+  ['西气东输和南水北调', '资源跨区域调配'],
+  ['耕地红线十八亿亩', '中国的耕地资源与粮食安全'],
+  ['长江上中下游分界', '长江'],
+  ['台风是怎么形成的', '台风灾害'],
+  ['区域发展有哪些阶段', '区域发展阶段'],
+  ['世界有哪些气候类型', '世界主要气候类型']
+]
+
+test('representative retrieval hits', () => {
+  const misses = []
+  for (const [query, expectedName] of cases) {
+    const result = retrieveKnowledge(query, undefined, 5)
+    const names = result.matches.map(m => m.name)
+    if (!names.includes(expectedName)) {
+      misses.push(`${query} -> 期望 ${expectedName}，实际 ${names.join(' / ') || '(无命中)'}`)
+    }
+  }
+  assert.deepEqual(misses, [])
+})
