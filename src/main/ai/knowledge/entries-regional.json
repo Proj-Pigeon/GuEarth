@@ -81,7 +81,7 @@
     "id": "region-development-stage",
     "type": "process",
     "name": "区域发展阶段",
-    "aliases": ["区域发展阶段", "区域生命周期"],
+    "aliases": ["区域生命周期"],
     "keywords": ["初期阶段", "成长阶段", "转型阶段", "再生阶段"],
     "module": "区域发展",
     "grade": "高中·选择性必修二",
@@ -114,7 +114,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-natural-basis",

@@ -661,7 +661,7 @@
     "id": "urban-counter-urbanization",
     "type": "process",
     "name": "逆城市化",
-    "aliases": ["逆城市化"],
+    "aliases": [],
     "keywords": ["人口外迁", "郊区", "小城镇", "城市病"],
     "module": "乡村和城镇",
     "grade": "高中·必修二",
@@ -694,7 +694,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "urban-problems",
@@ -1608,7 +1608,7 @@
     "id": "transport-china-europe-railway",
     "type": "process",
     "name": "中欧班列",
-    "aliases": ["中欧班列"],
+    "aliases": [],
     "keywords": ["国际货运", "一带一路", "陆路通道", "集装箱"],
     "module": "交通运输",
     "grade": "高中·必修二",
@@ -1642,7 +1642,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "human-sea-level-rise",
@@ -1796,7 +1796,7 @@
     "id": "env-sustainable-development",
     "type": "process",
     "name": "可持续发展",
-    "aliases": ["可持续发展", "可持续发展内涵"],
+    "aliases": ["可持续发展内涵"],
     "keywords": ["生态持续发展", "经济持续发展", "社会持续发展", "公平性", "持续性", "共同性"],
     "module": "环境与发展",
     "grade": "高中·必修二",
@@ -1829,7 +1829,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "env-clean-production",

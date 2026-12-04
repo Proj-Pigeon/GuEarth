@@ -1174,11 +1174,11 @@
     "id": "water-river-supply",
     "type": "process",
     "name": "河流补给类型",
-    "aliases": ["雨水补给", "冰雪融水补给", "地下水补给"],
-    "keywords": ["河流径流", "降水", "融水", "地下水", "汛期"],
+    "aliases": ["雨水补给", "季节性积雪融水补给", "冰川融水补给", "湖泊水补给", "地下水补给"],
+    "keywords": ["河流径流", "降水", "融水", "湖泊", "地下水", "汛期", "春汛"],
     "module": "地球上的水",
     "grade": "高中·必修一",
-    "definition": "河流补给是河流获得水量的过程，常见类型包括雨水补给、冰雪融水补给和地下水补给，不同补给方式决定径流季节变化。",
+    "definition": "河流补给是河流获得水量的过程，常见类型包括雨水补给、季节性积雪融水和冰川融水补给、湖泊水补给和地下水补给，不同补给方式决定径流季节变化。",
     "features": [
       "雨水补给常与降水季节一致",
       "冰雪融水补给在高温季节可能增强",
@@ -1192,10 +1192,11 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04",
+    "updatedAt": "2026-12-05",
     "formation": [
       "雨水补给受降水季节控制，汛期通常与雨季一致",
-      "冰雪融水补给受气温控制，夏季高温时补给量增大",
+      "季节性积雪融水补给受春季升温控制，形成春汛；冰川融水补给受夏季高温控制，汛期集中在夏季",
+      "湖泊水补给对河流径流起调节作用，使汛期流量减小、枯水期流量增大",
       "地下水补给相对稳定，是枯水期河流的重要水源"
     ]
   },
@@ -2522,7 +2523,7 @@
     "id": "place-mariana-trench",
     "type": "place",
     "name": "马里亚纳海沟",
-    "aliases": ["马里亚纳海沟", "Mariana Trench"],
+    "aliases": ["Mariana Trench"],
     "keywords": ["海沟", "俯冲", "板块边界", "太平洋"],
     "module": "地表形态的塑造",
     "grade": "高中·选择性必修一",
@@ -2543,7 +2544,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04",
+    "updatedAt": "2026-12-05",
     "formation": [
       "太平洋板块俯冲到菲律宾海板块之下",
       "俯冲带形成极深的海沟",
@@ -2860,7 +2861,7 @@
     "id": "soil-profile",
     "type": "terminology",
     "name": "土壤剖面",
-    "aliases": ["土壤剖面", "土壤层次"],
+    "aliases": ["土壤层次"],
     "keywords": ["腐殖质层", "淋溶层", "淀积层", "母质层"],
     "module": "植被与土壤",
     "grade": "高中·必修一",
@@ -2894,7 +2895,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "soil-forming-factors",
@@ -3034,7 +3035,7 @@
     "id": "soil-paddy",
     "type": "terminology",
     "name": "水稻土",
-    "aliases": ["水稻土"],
+    "aliases": [],
     "keywords": ["人工土壤", "水耕熟化", "犁底层"],
     "module": "植被与土壤",
     "grade": "高中·必修一",
@@ -3066,7 +3067,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "disaster-flood",
@@ -3158,7 +3159,7 @@
     "id": "disaster-coldwave",
     "type": "process",
     "name": "寒潮",
-    "aliases": ["寒潮", "寒潮灾害"],
+    "aliases": ["寒潮灾害"],
     "keywords": ["强冷空气", "降温", "大风", "霜冻"],
     "module": "自然灾害",
     "grade": "高中·必修一",
@@ -3260,7 +3261,7 @@
     "id": "disaster-landslide",
     "type": "process",
     "name": "滑坡",
-    "aliases": ["滑坡", "山体滑坡"],
+    "aliases": ["山体滑坡"],
     "keywords": ["斜坡", "重力", "滑动面", "地质灾害"],
     "module": "自然灾害",
     "grade": "高中·必修一",
@@ -3300,13 +3301,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "disaster-debris-flow",
     "type": "process",
     "name": "泥石流",
-    "aliases": ["泥石流"],
+    "aliases": [],
     "keywords": ["松散物质", "暴雨", "沟谷", "地质灾害"],
     "module": "自然灾害",
     "grade": "高中·必修一",
@@ -3347,13 +3348,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "disaster-earthquake",
     "type": "process",
     "name": "地震灾害",
-    "aliases": ["地震", "地震灾害"],
+    "aliases": ["地震"],
     "keywords": ["震级", "烈度", "余震", "地震带"],
     "module": "自然灾害",
     "grade": "高中·必修一",
@@ -3394,13 +3395,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "disaster-mitigation",
     "type": "process",
     "name": "防灾减灾",
-    "aliases": ["防灾减灾", "灾害防御"],
+    "aliases": ["灾害防御"],
     "keywords": ["监测预警", "工程措施", "非工程措施", "应急预案"],
     "module": "自然灾害",
     "grade": "高中·必修一",
@@ -3432,7 +3433,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "disaster-rs-gis",
@@ -3536,7 +3537,7 @@
     "id": "regional-vertical",
     "type": "process",
     "name": "垂直地域分异",
-    "aliases": ["山地垂直带谱", "垂直地带性"],
+    "aliases": ["垂直地带性"],
     "keywords": ["海拔", "自然带", "山地", "基带", "雪线"],
     "module": "自然环境的地域分异",
     "grade": "高中·选择性必修一",
@@ -3558,7 +3559,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04",
+    "updatedAt": "2026-12-05",
     "formation": [
       "海拔升高气温降低，热量条件随高度发生明显变化",
       "降水随海拔升高先增后减，水热组合随高度改变",
@@ -3583,11 +3584,11 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04",
+    "updatedAt": "2026-12-05",
     "formation": [
       "年降雪量与年消融量大致平衡的位置形成雪线",
       "纬度低、气温高时雪线较高，降水丰富时雪线较低",
-      "阳坡消融强、雪线偏高，阴坡雪线偏低"
+      "阳坡消融强、雪线偏高，阴坡雪线偏低；迎风坡降水多、雪线偏低，如喜马拉雅山南坡雪线低于北坡"
     ]
   },
   {

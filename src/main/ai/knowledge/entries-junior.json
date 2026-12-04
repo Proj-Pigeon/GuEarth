@@ -116,8 +116,8 @@
     "id": "junior-contour-reading",
     "type": "terminology",
     "name": "等高线地形图判读",
-    "aliases": ["等高线判读", "山峰", "山脊", "山谷", "鞍部", "陡崖"],
-    "keywords": ["等高线", "山脊", "山谷", "鞍部", "陡崖"],
+    "aliases": ["等高线判读", "地形图判读"],
+    "keywords": ["等高线", "山脊", "山谷", "鞍部", "陡崖", "山峰"],
     "module": "初中地理·地球与地图",
     "grade": "初中",
     "definition": "等高线是把海拔相同的各点连接成的线，等高线地形图用等高线表示地表起伏。通过等高线的形状、疏密和数值变化，可以判读山峰、山脊、山谷、鞍部和陡崖等地形部位。",
@@ -148,7 +148,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "junior-terrain-profile",
@@ -416,7 +416,7 @@
     "id": "junior-settlement",
     "type": "terminology",
     "name": "聚落",
-    "aliases": ["乡村聚落", "城市聚落"],
+    "aliases": ["城市聚落"],
     "keywords": ["乡村", "城市", "聚落形成条件"],
     "module": "初中地理·世界地理",
     "grade": "初中",
@@ -449,7 +449,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "junior-development-gap",

@@ -3,8 +3,16 @@
     "id": "security-ecosystem-services",
     "type": "terminology",
     "name": "自然环境的服务功能",
-    "aliases": ["生态系统服务", "供给服务", "调节服务", "文化服务", "支撑服务"],
-    "keywords": ["服务功能", "生态价值", "人类福祉"],
+    "aliases": ["生态系统服务"],
+    "keywords": [
+      "服务功能",
+      "生态价值",
+      "人类福祉",
+      "供给服务",
+      "调节服务",
+      "文化服务",
+      "支撑服务"
+    ],
     "module": "资源环境与国家安全",
     "grade": "高中·选择性必修三",
     "definition": "自然环境为人类提供的各种惠益，包括供给服务、调节服务、文化服务和支撑服务四类。服务功能是人类生存和发展的基础，其退化会直接威胁人类福祉和国家安全。",
@@ -36,7 +44,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "security-natural-resources",
@@ -81,7 +89,7 @@
     "id": "security-resource-safety",
     "type": "terminology",
     "name": "资源安全",
-    "aliases": ["资源安全"],
+    "aliases": [],
     "keywords": ["供应稳定", "对外依存", "战略储备"],
     "module": "资源环境与国家安全",
     "grade": "高中·选择性必修三",
@@ -114,7 +122,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "security-energy",
@@ -237,7 +245,7 @@
     "id": "security-environment-safety",
     "type": "terminology",
     "name": "环境安全",
-    "aliases": ["环境安全"],
+    "aliases": [],
     "keywords": ["环境风险", "生态安全", "国家安全"],
     "module": "资源环境与国家安全",
     "grade": "高中·选择性必修三",
@@ -270,7 +278,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "security-pollution",
