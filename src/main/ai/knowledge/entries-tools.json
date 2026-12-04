@@ -21,7 +21,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-02",
+    "updatedAt": "2026-12-04",
     "formation": [
       "为准确描述地表位置，人们规定经线和纬线并赋予度数",
       "经度以本初子午线为起点，纬度以赤道为起点",
@@ -50,7 +50,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-02",
+    "updatedAt": "2026-12-04",
     "formation": [
       "把海拔相同的各点连接成线，即等高线",
       "按一定等高距绘制多条等高线，可表示地表起伏",
@@ -79,7 +79,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-02",
+    "updatedAt": "2026-12-04",
     "formation": [
       "坡度由两点间高差与水平距离之比决定",
       "坡向是坡面朝向的方向，由地形走向决定",
@@ -109,7 +109,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-11-16"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "tool-query-terrain",
@@ -129,7 +129,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "tool-set-layer",
@@ -149,7 +149,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "tool-set-sim-time",
@@ -172,7 +172,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "tool-query-solar",
@@ -192,7 +192,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "tool-find-peaks",
@@ -216,7 +216,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-11-16"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "tool-fly-transect",
@@ -240,6 +240,6 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-24"
+    "updatedAt": "2026-12-04"
   }
 ]

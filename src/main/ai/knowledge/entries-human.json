@@ -42,7 +42,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-population-pyramid",
@@ -73,7 +73,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-population-migration",
@@ -120,7 +120,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-population-capacity",
@@ -158,7 +158,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-urbanization",
@@ -209,7 +209,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-growth-model",
@@ -241,7 +241,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-aging",
@@ -283,7 +283,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-natural-growth",
@@ -313,7 +313,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-distribution-factors",
@@ -352,7 +352,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-census",
@@ -378,7 +378,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06",
+    "updatedAt": "2026-12-04",
     "formation": [
       "国家按统一时点、统一项目和统一方法组织人口登记",
       "通过逐户登记采集人口数量、结构和分布等信息",
@@ -871,7 +871,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-industrial-transfer",
@@ -1269,7 +1269,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-hsr-development",
@@ -1318,7 +1318,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "transport-modes",
@@ -1696,7 +1696,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "human-climate-security",
@@ -1751,7 +1751,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-04"
   },
   {
     "id": "env-problems",
