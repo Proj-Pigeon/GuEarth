@@ -25,9 +25,18 @@ test('knowledge base integrity', () => {
   assert.equal(new Set(ids).size, ids.length, 'duplicate ids')
   for (const entry of all) {
     assert.ok(entry.id && entry.name && entry.definition, `missing core field on ${entry.id}`)
-    assert.ok(Array.isArray(entry.sources) && entry.sources.length > 0, `missing sources on ${entry.id}`)
-    assert.ok(entry.sources.every(s => s.title && s.url), `bad source on ${entry.id}`)
-    assert.ok(['draft', 'reviewed', 'deprecated'].includes(entry.status), `bad status on ${entry.id}`)
+    assert.ok(
+      Array.isArray(entry.sources) && entry.sources.length > 0,
+      `missing sources on ${entry.id}`
+    )
+    assert.ok(
+      entry.sources.every(s => s.title && s.url),
+      `bad source on ${entry.id}`
+    )
+    assert.ok(
+      ['draft', 'reviewed', 'deprecated'].includes(entry.status),
+      `bad status on ${entry.id}`
+    )
   }
   assert.equal(knowledgeDatasetHash().length, 64)
 })
