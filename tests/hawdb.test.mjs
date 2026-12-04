@@ -37,7 +37,13 @@ const { AiMemoryStore } = await import('../src/main/ai/memoryStore.ts')
 const { AiChatHistoryStore } = await import('../src/main/ai/chatHistoryStore.ts')
 
 function loadKnowledgeFixtures() {
-  const files = ['entries-physical.json', 'entries-human.json', 'entries-tools.json']
+  const files = [
+    'entries-physical.json',
+    'entries-human.json',
+    'entries-regional.json',
+    'entries-security.json',
+    'entries-tools.json'
+  ]
   return files.flatMap(file =>
     JSON.parse(readFileSync(resolve(repoRoot, 'src/main/ai/knowledge', file), 'utf8'))
   )
