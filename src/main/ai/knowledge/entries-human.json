@@ -87,7 +87,7 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章",
-        "url": "https://www.pep.com.cn",
+        "url": "https://www.pep.com.cn/",
         "type": "教科书"
       }
     ],
@@ -191,7 +191,7 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章第三节",
-        "url": "https://www.pep.com.cn",
+        "url": "https://www.pep.com.cn/",
         "type": "教科书"
       }
     ],
@@ -293,7 +293,7 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章第一节",
-        "url": "https://www.pep.com.cn",
+        "url": "https://www.pep.com.cn/",
         "type": "教科书"
       }
     ],
@@ -433,7 +433,7 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章第二节",
-        "url": "https://www.pep.com.cn",
+        "url": "https://www.pep.com.cn/",
         "type": "教科书"
       }
     ],
@@ -1019,7 +1019,6 @@
     "aliases": [
       "工业区位",
       "工业区位选择",
-      "工业基地",
       "工业主导因素"
     ],
     "keywords": [
@@ -1504,7 +1503,6 @@
     "name": "交通运输布局",
     "aliases": [
       "交通布局",
-      "交通运输方式",
       "交通线选址",
       "交通与聚落"
     ],
@@ -1567,7 +1565,6 @@
     "aliases": [
       "高铁",
       "高速铁路",
-      "八纵八横",
       "同城效应"
     ],
     "keywords": [
@@ -2078,7 +2075,6 @@
     "aliases": [
       "气候变化",
       "碳减排",
-      "碳中和",
       "全球治理"
     ],
     "keywords": [

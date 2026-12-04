@@ -502,7 +502,7 @@
     "sources": [
       {
         "title": "教育部普通高中课程标准通知",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -534,7 +534,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -565,7 +565,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -660,7 +660,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -737,8 +737,7 @@
     "type": "process",
     "name": "柯本气候分类",
     "aliases": [
-      "Köppen气候分类",
-      "世界气候类型"
+      "Köppen气候分类"
     ],
     "keywords": [
       "气温",
@@ -877,7 +876,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -968,7 +967,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -998,7 +997,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -1030,7 +1029,7 @@
     "sources": [
       {
         "title": "教育部普通高中课程标准通知",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -1363,8 +1362,7 @@
     "name": "下渗与地下水",
     "aliases": [
       "下渗",
-      "地下径流",
-      "地下水补给"
+      "地下径流"
     ],
     "keywords": [
       "土壤",
@@ -1448,7 +1446,7 @@
     "sources": [
       {
         "title": "教育部普通高中课程标准通知",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -1614,7 +1612,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -1648,7 +1646,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -1703,12 +1701,12 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
         "type": "curriculum"
       }
     ],
@@ -1758,7 +1756,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -1862,7 +1860,7 @@
     "sources": [
       {
         "title": "义务教育地理课程标准（2022年版）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
         "type": "curriculum"
       }
     ],
@@ -1917,7 +1915,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -1966,7 +1964,7 @@
     "sources": [
       {
         "title": "义务教育地理课程标准（2022年版）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
         "type": "curriculum"
       }
     ],
@@ -2139,7 +2137,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -2370,7 +2368,7 @@
     "sources": [
       {
         "title": "义务教育地理课程标准（2022年版）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
         "type": "curriculum"
       }
     ],
@@ -2405,7 +2403,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -2868,7 +2866,7 @@
     "sources": [
       {
         "title": "教育部普通高中课程标准通知",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -3004,7 +3002,7 @@
     "sources": [
       {
         "title": "义务教育地理课程标准（2022年版）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
         "type": "curriculum"
       }
     ],
@@ -3034,7 +3032,7 @@
     "sources": [
       {
         "title": "义务教育地理课程标准（2022年版）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
         "type": "curriculum"
       }
     ],
@@ -3065,7 +3063,7 @@
     "sources": [
       {
         "title": "义务教育地理课程标准（2022年版）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
         "type": "curriculum"
       }
     ],
@@ -4076,7 +4074,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -4107,7 +4105,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -4139,7 +4137,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -4202,7 +4200,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -4259,7 +4257,7 @@
       "局部差异"
     ],
     "module": "自然环境的地域分异",
-    "grade": "高中·选择性必修1",
+    "grade": "高中·选择性必修一",
     "definition": "在纬度地带性和干湿度地带性等大尺度分异规律的基础上，由于地形、海陆分布、洋流等地方性因素造成的局部自然环境差异。地方性分异打破了地带性规律的整齐分布，使自然带出现斑块状、非带状的变化。",
     "features": [
       "地形起伏改变水热组合，使山地出现垂直带谱，谷地与山顶环境差异显著",
@@ -4316,7 +4314,7 @@
     "sources": [
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
-        "url": "http://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
         "type": "curriculum"
       }
     ],
@@ -4339,7 +4337,7 @@
       "土壤"
     ],
     "module": "自然环境的整体性",
-    "grade": "高中·选择性必修1",
+    "grade": "高中·选择性必修一",
     "definition": "构成自然地理环境的五个基本要素：大气、水、岩石、生物和土壤。各要素之间通过物质循环和能量交换相互联系、相互制约，共同构成一个有机整体，任何一个要素的变化都会引起其他要素乃至整个环境的变化。",
     "features": [
       "大气要素通过热量和水分输送影响其他要素，是联系各要素的纽带",
@@ -4385,7 +4383,7 @@
       "区域联系"
     ],
     "module": "自然环境的整体性",
-    "grade": "高中·选择性必修1",
+    "grade": "高中·选择性必修一",
     "definition": "自然环境整体性主要表现为三个方面：各要素之间相互联系、相互作用；某一要素的变化会引起其他要素甚至整体的变化，即\"牵一发而动全身\"；某一区域自然环境的变化会通过物质和能量交换影响其他区域。",
     "features": [
       "各要素不是孤立存在，而是通过物质循环和能量交换构成统一整体",

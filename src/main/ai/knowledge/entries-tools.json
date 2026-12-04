@@ -36,7 +36,6 @@
     "type": "terminology",
     "name": "等高线",
     "aliases": [
-      "等高线地形图",
       "等高线图"
     ],
     "keywords": [
@@ -127,7 +126,7 @@
     "sources": [
       {
         "title": "GuEarth 工具接口与项目实现",
-        "url": "https://github.com/HikaruQwQ/GuEarth",
+        "url": "https://github.com/Proj-Pigeon/GuEarth",
         "type": "project"
       }
     ],
@@ -159,7 +158,7 @@
     "sources": [
       {
         "title": "GuEarth 工具接口与项目实现",
-        "url": "https://github.com/HikaruQwQ/GuEarth",
+        "url": "https://github.com/Proj-Pigeon/GuEarth",
         "type": "project"
       }
     ],
@@ -192,7 +191,7 @@
     "sources": [
       {
         "title": "GuEarth 专题图层实现",
-        "url": "https://github.com/HikaruQwQ/GuEarth",
+        "url": "https://github.com/Proj-Pigeon/GuEarth",
         "type": "project"
       }
     ],
@@ -225,7 +224,7 @@
     "sources": [
       {
         "title": "GuEarth 工具接口与项目实现",
-        "url": "https://github.com/HikaruQwQ/GuEarth",
+        "url": "https://github.com/Proj-Pigeon/GuEarth",
         "type": "project"
       }
     ],
@@ -257,7 +256,7 @@
     "sources": [
       {
         "title": "GuEarth 太阳数学模块",
-        "url": "https://github.com/HikaruQwQ/GuEarth",
+        "url": "https://github.com/Proj-Pigeon/GuEarth",
         "type": "project"
       }
     ],
@@ -291,7 +290,7 @@
     "sources": [
       {
         "title": "GuEarth 工具接口与项目实现",
-        "url": "https://github.com/HikaruQwQ/GuEarth",
+        "url": "https://github.com/Proj-Pigeon/GuEarth",
         "type": "project"
       }
     ],
@@ -324,7 +323,7 @@
     "sources": [
       {
         "title": "GuEarth 工具接口与项目实现",
-        "url": "https://github.com/HikaruQwQ/GuEarth",
+        "url": "https://github.com/Proj-Pigeon/GuEarth",
         "type": "project"
       }
     ],
