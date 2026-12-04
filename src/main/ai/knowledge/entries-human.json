@@ -475,7 +475,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-06"
+    "updatedAt": "2026-10-06",
+    "formation": [
+      "国家按统一时点、统一项目和统一方法组织人口登记",
+      "通过逐户登记采集人口数量、结构和分布等信息",
+      "定期开展普查以便比较不同时期的人口变化"
+    ]
   },
   {
     "id": "human-urban-function-zones",
