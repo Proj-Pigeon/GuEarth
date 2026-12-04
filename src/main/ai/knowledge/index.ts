@@ -1,10 +1,8 @@
 import { createHash } from 'node:crypto'
 
-import curriculumEntries from './entries-curriculum.json'
-import expandedEntries from './entries-expanded.json'
-import finalEntries from './entries-final.json'
 import humanEntries from './entries-human.json'
-import entries from './entries.json'
+import physicalEntries from './entries-physical.json'
+import toolEntries from './entries-tools.json'
 
 export interface KnowledgeSource {
   title: string
@@ -56,11 +54,9 @@ export interface KnowledgeMatch {
 }
 
 const knowledgeEntries = [
-  ...entries,
-  ...expandedEntries,
-  ...curriculumEntries,
-  ...finalEntries,
-  ...humanEntries
+  ...physicalEntries,
+  ...humanEntries,
+  ...toolEntries
 ] as KnowledgeEntry[]
 const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
