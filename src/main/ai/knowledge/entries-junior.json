@@ -21,7 +21,7 @@
       "表面积约5.1亿平方千米，其中海洋约占71%"
     ],
     "formation": [
-      "地球自转产生的离心力使赤道略微鼓起、两极稍扁",
+      "地球长期自转使赤道略鼓、两极稍扁，形成不规则的球体形状",
       "环球航行、登高望远、月食时地球影子呈圆弧等现象共同证明地球是球体"
     ],
     "commonConfusions": [
@@ -32,7 +32,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第一节 地球和地球仪",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -79,7 +79,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第一节 地球和地球仪",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -126,7 +126,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第三节 地图的阅读",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -177,7 +177,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第四节 地形图的判读",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -220,7 +220,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第四节 地形图的判读",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -267,7 +267,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第二节 地球的运动",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -316,7 +316,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第二章第一节 大洲和大洋",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -361,7 +361,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第二章第二节 海陆的变迁",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -405,7 +405,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第三章第一节 多变的天气",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -452,7 +452,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第三章第四节 世界的气候",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -497,7 +497,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第四章第一节 人口与人种",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -543,7 +543,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第四章第三节 人类的聚居地——聚落",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -588,7 +588,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第五章 发展与合作",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -642,7 +642,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第七章第一节 日本",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -694,9 +694,9 @@
     ],
     "sources": [
       {
-        "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第七章第二节 印度",
+        "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第七章第三节 印度",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -751,7 +751,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第七章第四节 俄罗斯",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -777,7 +777,7 @@
     ],
     "module": "初中地理·世界地理",
     "grade": "初中",
-    "definition": "美国是北美洲中部的国家，由本土48个州和阿拉斯加、夏威夷两个海外州组成。美国是移民国家，农业实现地区专业化和机械化，高新技术产业发达。",
+    "definition": "美国本土位于北美洲中部，另有阿拉斯加和夏威夷两个海外州。美国是移民国家，农业实现地区专业化和机械化，高新技术产业发达。",
     "features": [
       "本土位于北美洲中部，东西濒临大西洋和太平洋",
       "农业实行地区专业化生产，形成小麦带、玉米带、乳畜带等农业带",
@@ -805,7 +805,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第九章第一节 美国",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -831,10 +831,10 @@
     ],
     "module": "初中地理·世界地理",
     "grade": "初中",
-    "definition": "巴西是拉丁美洲面积最大、人口最多的国家，拥有世界上面积最大的热带雨林——亚马孙雨林。巴西热带经济作物种植规模大，咖啡、甘蔗等产量居世界前列。",
+    "definition": "巴西是拉丁美洲面积最大、人口最多的国家，拥有世界上面积最大的热带雨林——亚马孙雨林。巴西以热带雨林气候和热带草原气候为主，热带经济作物种植规模大，咖啡、甘蔗等产量居世界前列。",
     "features": [
       "亚马孙平原是世界上面积最大的平原，亚马孙雨林被称为\"地球之肺\"",
-      "热带雨林气候为主，生物多样性丰富",
+      "亚马孙平原以热带雨林气候为主，巴西高原以热带草原气候为主，生物多样性丰富",
       "咖啡、甘蔗、柑橘等热带经济作物产量大",
       "人口和城市主要集中在东南部沿海地区"
     ],
@@ -859,7 +859,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第九章第二节 巴西",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -914,7 +914,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第八章第四节 澳大利亚",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "义务教育地理课程标准（2022年版）",
@@ -947,7 +947,8 @@
       "陆上邻国14个，隔海相望的国家6个",
       "最北端在漠河以北的黑龙江主航道中心线，最南端在南海的曾母暗沙",
       "最东端在黑龙江与乌苏里江主航道中心线的汇合处，最西端在帕米尔高原",
-      "濒临渤海、黄海、东海、南海，台湾岛是我国第一大岛"
+      "濒临渤海、黄海、东海、南海，台湾岛是我国第一大岛",
+      "管辖海域面积约300万平方千米，南海诸岛是中国固有领土"
     ],
     "formation": [
       "海陆位置和纬度位置共同决定中国的气候与自然环境特征",
@@ -961,7 +962,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第一节 疆域",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",
@@ -1007,11 +1008,11 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第一节 疆域",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
-        "title": "自然资源部",
-        "url": "https://www.mnr.gov.cn/",
+        "title": "民政部",
+        "url": "https://www.mca.gov.cn/",
         "type": "official"
       }
     ],
@@ -1052,11 +1053,11 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第二节 人口",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
-        "title": "自然资源部",
-        "url": "https://www.mnr.gov.cn/",
+        "title": "国家统计局",
+        "url": "https://www.stats.gov.cn/",
         "type": "official"
       }
     ],
@@ -1091,17 +1092,17 @@
     ],
     "commonConfusions": [
       "少数民族人口少但分布广，不是集中在一个地区",
-      "民族分布特点是大散居、小聚居、交错杂居，顺序不能颠倒"
+      "大散居、小聚居、交错杂居三个特点共同描述民族分布，不强调先后次序"
     ],
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第三节 民族",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
-        "title": "自然资源部",
-        "url": "https://www.mnr.gov.cn/",
+        "title": "国家民族事务委员会",
+        "url": "https://www.neac.gov.cn/",
         "type": "official"
       }
     ],
@@ -1144,7 +1145,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第一节 地形和地势",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",
@@ -1193,7 +1194,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第二节 气候",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "中国气象局",
@@ -1240,7 +1241,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第三节 河流",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "水利部",
@@ -1295,7 +1296,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第三节 河流",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "水利部",
@@ -1350,7 +1351,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第三节 河流",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "水利部",
@@ -1399,7 +1400,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第四节 自然灾害",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "中国气象局",
@@ -1445,7 +1446,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第三章第二节 土地资源",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",
@@ -1490,7 +1491,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第三章第三节 水资源",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "水利部",
@@ -1538,11 +1539,11 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第四章第二节 农业",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
-        "title": "自然资源部",
-        "url": "https://www.mnr.gov.cn/",
+        "title": "农业农村部",
+        "url": "https://www.moa.gov.cn/",
         "type": "official"
       }
     ],
@@ -1586,11 +1587,11 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第四章第三节 工业",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
-        "title": "自然资源部",
-        "url": "https://www.mnr.gov.cn/",
+        "title": "工业和信息化部",
+        "url": "https://www.miit.gov.cn/",
         "type": "official"
       }
     ],
@@ -1624,7 +1625,7 @@
     "formation": [
       "纬度位置、海陆位置和地形差异导致四大区域的自然环境显著不同",
       "秦岭—淮河一线是重要的地理分界线，南北气候、植被和农业差异明显",
-      "400毫米年等降水量线大致划分了季风区与非季风区"
+      "季风区与非季风区的界线大致为大兴安岭—阴山—贺兰山—巴颜喀拉山—冈底斯山一线，400毫米年等降水量线大致是北方地区与西北地区的分界"
     ],
     "commonConfusions": [
       "四大地理区域的分界不是省界，而是自然地理界线",
@@ -1634,7 +1635,7 @@
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级下册 第五章 中国的地理差异",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",

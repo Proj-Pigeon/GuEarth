@@ -47,7 +47,7 @@
       {
         "title": "国家统计局第七次全国人口普查公报",
         "url": "https://www.stats.gov.cn/sj/tjgb/rkpcgb/",
-        "type": "统计公报"
+        "type": "report"
       }
     ],
     "status": "reviewed",
@@ -88,7 +88,7 @@
       {
         "title": "人教版高中地理必修第二册第一章",
         "url": "https://www.pep.com.cn/",
-        "type": "教科书"
+        "type": "textbook"
       }
     ],
     "status": "reviewed",
@@ -144,7 +144,7 @@
       {
         "title": "第七次全国人口普查主要数据情况",
         "url": "https://www.stats.gov.cn/sj/tjgb/rkpcgb/",
-        "type": "统计公报"
+        "type": "report"
       }
     ],
     "status": "reviewed",
@@ -192,7 +192,7 @@
       {
         "title": "人教版高中地理必修第二册第一章第三节",
         "url": "https://www.pep.com.cn/",
-        "type": "教科书"
+        "type": "textbook"
       }
     ],
     "status": "reviewed",
@@ -247,12 +247,12 @@
       {
         "title": "中国统计年鉴2021 表2-1",
         "url": "https://www.stats.gov.cn/sj/ndsj/2021/indexch.htm",
-        "type": "统计年鉴"
+        "type": "report"
       },
       {
         "title": "2023年国民经济和社会发展统计公报",
         "url": "https://www.stats.gov.cn/sj/zxfb/",
-        "type": "统计公报"
+        "type": "report"
       }
     ],
     "status": "reviewed",
@@ -294,7 +294,7 @@
       {
         "title": "人教版高中地理必修第二册第一章第一节",
         "url": "https://www.pep.com.cn/",
-        "type": "教科书"
+        "type": "textbook"
       }
     ],
     "status": "reviewed",
@@ -347,7 +347,7 @@
       {
         "title": "第七次全国人口普查公报（第五号）",
         "url": "https://www.stats.gov.cn/sj/tjgb/rkpcgb/",
-        "type": "统计公报"
+        "type": "report"
       }
     ],
     "status": "reviewed",
@@ -384,7 +384,7 @@
       {
         "title": "中国统计年鉴2021 表2-2",
         "url": "https://www.stats.gov.cn/sj/ndsj/2021/indexch.htm",
-        "type": "统计年鉴"
+        "type": "report"
       }
     ],
     "status": "reviewed",
@@ -434,7 +434,7 @@
       {
         "title": "人教版高中地理必修第二册第一章第二节",
         "url": "https://www.pep.com.cn/",
-        "type": "教科书"
+        "type": "textbook"
       }
     ],
     "status": "reviewed",
@@ -471,7 +471,7 @@
       {
         "title": "国家统计局第七次全国人口普查公报",
         "url": "https://www.stats.gov.cn/sj/tjgb/rkpcgb/",
-        "type": "统计公报"
+        "type": "report"
       }
     ],
     "status": "reviewed",
@@ -747,7 +747,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第一节 乡村和城镇空间结构",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -797,7 +797,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第一节 乡村和城镇空间结构",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -813,8 +813,7 @@
     "type": "process",
     "name": "逆城市化",
     "aliases": [
-      "逆城市化",
-      "郊区城市化"
+      "逆城市化"
     ],
     "keywords": [
       "人口外迁",
@@ -844,7 +843,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第二节 城镇化",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -891,7 +890,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第二节 城镇化",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -938,7 +937,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第三节 地域文化与城乡景观",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -1233,7 +1232,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第一节 农业区位因素及其变化",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -1280,7 +1279,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第二节 工业区位因素及其变化",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -1335,7 +1334,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第二节 工业区位因素及其变化",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -1391,7 +1390,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第二节 工业区位因素及其变化",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -1438,7 +1437,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第三节 服务业区位因素及其变化",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -1486,7 +1485,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章 产业区位因素",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -1655,7 +1654,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "交通运输部",
@@ -1702,7 +1701,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "交通运输部",
@@ -1748,7 +1747,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "交通运输部",
@@ -1805,7 +1804,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "交通运输部",
@@ -1851,7 +1850,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "交通运输部",
@@ -1898,7 +1897,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "交通运输部",
@@ -1945,7 +1944,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "交通运输部",
@@ -1975,7 +1974,7 @@
     "features": [
       "以集装箱运输为主，主要货源包括电子产品、机械设备、日用消费品",
       "运输时间约为海运的三分之一，成本远低于空运",
-      "主要通道包括经阿拉山口出境的中通道、经满洲里出境的东通道等",
+      "主要通道按出境口岸分为三条：西通道经阿拉山口、霍尔果斯出境，中通道经二连浩特出境，东通道经满洲里、绥芬河出境",
       "重庆、成都、西安、郑州、义乌等是主要始发城市"
     ],
     "formation": [
@@ -1992,7 +1991,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "国家发展和改革委员会",
@@ -2025,7 +2024,7 @@
     "definition": "海平面上升是全球变暖的直接后果之一：冰川消融与海水受热膨胀使平均海平面持续抬升，淹没或威胁沿海低地。其危害通过风暴潮加剧、咸潮上溯、海岸侵蚀、低地农田盐渍化等途径放大，对沿海人口、城市、耕地与产业构成系统性风险。",
     "features": [
       "机制：温室效应增强→全球气温升高→陆地冰川（格陵兰、南极、山地冰川）融化 + 海水热膨胀→海平面上升",
-      "1980-2023 年中国沿海海平面上升速率约 3.9 毫米/年，高于同期全球平均",
+      "1980-2023 年中国沿海海平面上升速率约 3.5 毫米/年，高于同期全球平均",
       "叠加效应：台风遇天文大潮，风暴潮灾情随海平面抬升显著放大",
       "三角洲城市风险最高：地势低平 + 地面沉降使相对海平面上升更快"
     ],
@@ -2169,7 +2168,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第一节 人类面临的主要环境问题",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "生态环境部",
@@ -2218,7 +2217,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第二节 走向人地协调——可持续发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "普通高中地理课程标准（2017年版2020年修订）",
@@ -2269,7 +2268,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第二节 走向人地协调——可持续发展",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "生态环境部",
@@ -2317,7 +2316,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第三节 中国国家发展战略举例",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "国家发展和改革委员会",
@@ -2364,7 +2363,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第三节 中国国家发展战略举例",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "生态环境部",
@@ -2414,7 +2413,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第三节 中国国家发展战略举例",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "国家发展和改革委员会",

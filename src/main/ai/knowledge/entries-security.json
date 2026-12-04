@@ -30,14 +30,14 @@
       "人类活动改变生态系统结构，进而影响服务功能的供给"
     ],
     "commonConfusions": [
-      "支撑服务是其他三类服务的基础，不能与它们并列看待",
-      "自然环境的服务功能不等于自然资源，前者包含过程和惠益"
+      "自然环境的服务功能不等于自然资源，前者包含过程和惠益",
+      "支撑服务是供给、调节、文化三类服务得以实现的基础，四类服务共同构成完整的服务功能体系"
     ],
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第一章第一节 自然环境的服务功能",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "生态环境部",
@@ -85,7 +85,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第一章第二节 自然资源及其利用",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",
@@ -130,7 +130,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第二章第一节 资源安全对国家安全的影响",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",
@@ -177,7 +177,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第二章第二节 中国的能源安全",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "国家能源局",
@@ -224,7 +224,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第二章第三节 中国的耕地资源与粮食安全",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",
@@ -270,7 +270,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第二章第四节 海洋空间资源开发与国家安全",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "自然资源部",
@@ -315,7 +315,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第三章第一节 环境安全对国家安全的影响",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "生态环境部",
@@ -361,7 +361,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第三章第二节 环境污染与国家安全",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "生态环境部",
@@ -408,7 +408,7 @@
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修3 资源、环境与国家安全 第三章第三节 生态保护与国家安全",
         "url": "https://www.pep.com.cn/",
-        "type": "curriculum"
+        "type": "textbook"
       },
       {
         "title": "生态环境部",
