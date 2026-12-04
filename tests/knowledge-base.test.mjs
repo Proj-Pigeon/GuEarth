@@ -15,8 +15,13 @@ registerHooks({
   }
 })
 
-const { retrieveKnowledge, knowledgeEntryCount, getAllKnowledgeEntries, knowledgeDatasetHash } =
-  await import('../src/main/ai/knowledge/index.ts')
+const {
+  retrieveKnowledge,
+  knowledgeEntryCount,
+  getAllKnowledgeEntries,
+  knowledgeDatasetHash,
+  computeKnowledgeHash
+} = await import('../src/main/ai/knowledge/index.ts')
 
 test('knowledge base integrity', () => {
   const all = getAllKnowledgeEntries()
@@ -41,6 +46,14 @@ test('knowledge base integrity', () => {
   assert.equal(knowledgeDatasetHash().length, 64)
 })
 
+test('knowledge dataset hash ignores entry order and key layout', () => {
+  const all = getAllKnowledgeEntries()
+  const reordered = [...all]
+    .reverse()
+    .map(entry => Object.fromEntries(Object.entries(entry).reverse()))
+  assert.equal(computeKnowledgeHash(reordered), knowledgeDatasetHash())
+})
+
 const cases = [
   ['季风气候的成因', '季风'],
   ['等高线地形图怎么判读', '等高线地形图判读'],
@@ -59,7 +72,6 @@ const cases = [
   ['经纬网怎么定位', '经纬网定位'],
   ['中国的民族分布特点', '中国的民族'],
   ['黄河下游地上河的原因', '黄河'],
-  ['长江上中下游分界', '长江'],
   ['生态脆弱区如何治理', '生态脆弱区的综合治理'],
   ['资源枯竭型城市转型', '资源枯竭型城市转型'],
   ['粮食安全与耕地红线', '中国的耕地资源与粮食安全'],

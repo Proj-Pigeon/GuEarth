@@ -192,10 +192,39 @@ export function retrieveKnowledge(
 
 const KNOWLEDGE_RULES_VERSION = 1
 
-const datasetHash = createHash('sha256')
-  .update(`${KNOWLEDGE_RULES_VERSION}\n`)
-  .update(JSON.stringify(knowledgeEntries))
-  .digest('hex')
+const KNOWLEDGE_FIELD_ORDER: (keyof KnowledgeEntry)[] = [
+  'id',
+  'type',
+  'name',
+  'aliases',
+  'keywords',
+  'module',
+  'grade',
+  'definition',
+  'features',
+  'formation',
+  'typicalPlaces',
+  'commonConfusions',
+  'sources',
+  'status',
+  'updatedAt'
+]
+
+function canonicalEntry(entry: KnowledgeEntry): unknown[] {
+  return KNOWLEDGE_FIELD_ORDER.map(field => entry[field] ?? null)
+}
+
+export function computeKnowledgeHash(entries: KnowledgeEntry[]): string {
+  const canonical = [...entries]
+    .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+    .map(canonicalEntry)
+  return createHash('sha256')
+    .update(`${KNOWLEDGE_RULES_VERSION}\n`)
+    .update(JSON.stringify(canonical))
+    .digest('hex')
+}
+
+const datasetHash = computeKnowledgeHash(knowledgeEntries)
 
 export function knowledgeEntryCount(): number {
   return knowledgeEntries.length
