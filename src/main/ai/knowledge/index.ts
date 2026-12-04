@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 
 import humanEntries from './entries-human.json'
+import juniorEntries from './entries-junior.json'
 import physicalEntries from './entries-physical.json'
 import regionalEntries from './entries-regional.json'
 import securityEntries from './entries-security.json'
@@ -60,6 +61,7 @@ const knowledgeEntries = [
   ...humanEntries,
   ...regionalEntries,
   ...securityEntries,
+  ...juniorEntries,
   ...toolEntries
 ] as KnowledgeEntry[]
 const MAX_QUERY_LENGTH = 200

@@ -42,6 +42,7 @@ function loadKnowledgeFixtures() {
     'entries-human.json',
     'entries-regional.json',
     'entries-security.json',
+    'entries-junior.json',
     'entries-tools.json'
   ]
   return files.flatMap(file =>
