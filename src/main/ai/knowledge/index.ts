@@ -19,6 +19,13 @@ export interface KnowledgeSource {
   type: string
 }
 
+export interface KnowledgeCurriculum {
+  edition: string
+  book?: string
+  chapter?: string
+  section?: string
+}
+
 export interface KnowledgePlace {
   name: string
   longitude: number
@@ -35,6 +42,7 @@ export interface KnowledgeEntry {
   module: string
   grade: string
   edition?: string
+  curriculum?: KnowledgeCurriculum
   definition: string
   features?: string[]
   formation?: string[]
@@ -52,6 +60,7 @@ export interface KnowledgeMatch {
   module: string
   grade: string
   edition?: string
+  curriculum?: KnowledgeCurriculum
   definition: string
   features: string[]
   formation: string[]
@@ -86,7 +95,7 @@ export function retrieveKnowledge(
   return rankKnowledgeEntries(knowledgeEntries, knowledgeScorer, query, module, topK, filter)
 }
 
-const KNOWLEDGE_RULES_VERSION = 4
+const KNOWLEDGE_RULES_VERSION = 5
 
 const KNOWLEDGE_FIELD_ORDER: (keyof KnowledgeEntry)[] = [
   'id',
@@ -97,6 +106,7 @@ const KNOWLEDGE_FIELD_ORDER: (keyof KnowledgeEntry)[] = [
   'module',
   'grade',
   'edition',
+  'curriculum',
   'definition',
   'features',
   'formation',

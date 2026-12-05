@@ -93,6 +93,10 @@ const KNOWLEDGE_TOOL: AiToolDefinition = {
         enum: ['人教版', '湘教版', '中图版', '鲁教版', '中华地图版'],
         description: '可选，教材版本过滤；只有教材版本对照条目带版本标签，其它条目请勿传'
       },
+      book: {
+        type: 'string',
+        description: '可选，册次过滤，例如“必修一”“选择性必修二”“八年级上册”，先过滤再打分'
+      },
       topK: { type: 'number', description: '可选，返回条目数量，最多 5 条' }
     },
     required: ['query'],
@@ -1437,7 +1441,8 @@ async function executeTool(
       const topK = typeof args.topK === 'number' ? args.topK : undefined
       const filter = {
         ...(typeof args.grade === 'string' && args.grade ? { grade: args.grade } : {}),
-        ...(typeof args.edition === 'string' && args.edition ? { edition: args.edition } : {})
+        ...(typeof args.edition === 'string' && args.edition ? { edition: args.edition } : {}),
+        ...(typeof args.book === 'string' && args.book ? { book: args.book } : {})
       }
       const hasFilter = Object.keys(filter).length > 0
       const search = (activeFilter?: typeof filter) =>

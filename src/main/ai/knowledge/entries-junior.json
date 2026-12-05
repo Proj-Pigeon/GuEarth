@@ -34,7 +34,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第一章",
+      "section": "第一节 地球和地球仪"
+    }
   },
   {
     "id": "junior-globe-grid",
@@ -72,7 +78,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第一章",
+      "section": "第一节 地球和地球仪"
+    }
   },
   {
     "id": "junior-map-elements",
@@ -110,7 +122,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第一章",
+      "section": "第三节 地图的阅读"
+    }
   },
   {
     "id": "junior-contour-reading",
@@ -148,7 +166,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第一章",
+      "section": "第四节 地形图的判读"
+    }
   },
   {
     "id": "junior-terrain-profile",
@@ -185,7 +209,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第一章",
+      "section": "第四节 地形图的判读"
+    }
   },
   {
     "id": "junior-five-zones",
@@ -222,7 +252,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第一章",
+      "section": "第二节 地球的运动"
+    }
   },
   {
     "id": "junior-continents-oceans",
@@ -260,7 +296,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第二章",
+      "section": "第一节 大洲和大洋"
+    }
   },
   {
     "id": "junior-sea-land-change",
@@ -297,7 +339,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第二章",
+      "section": "第二节 海陆的变迁"
+    }
   },
   {
     "id": "junior-weather-climate",
@@ -334,7 +382,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第三章",
+      "section": "第一节 多变的天气"
+    }
   },
   {
     "id": "junior-world-climate",
@@ -373,7 +427,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第三章",
+      "section": "第四节 世界的气候"
+    }
   },
   {
     "id": "junior-world-population",
@@ -410,7 +470,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第四章",
+      "section": "第一节 人口与人种"
+    }
   },
   {
     "id": "junior-settlement",
@@ -449,7 +515,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第四章",
+      "section": "第三节 人类的聚居地——聚落"
+    }
   },
   {
     "id": "junior-development-gap",
@@ -486,7 +558,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级上册",
+      "chapter": "第五章 发展与合作"
+    }
   },
   {
     "id": "junior-country-japan",
@@ -533,7 +610,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级下册",
+      "chapter": "第七章",
+      "section": "第一节 日本"
+    }
   },
   {
     "id": "junior-country-india",
@@ -580,7 +663,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级下册",
+      "chapter": "第七章",
+      "section": "第三节 印度"
+    }
   },
   {
     "id": "junior-country-russia",
@@ -628,7 +717,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级下册",
+      "chapter": "第七章",
+      "section": "第四节 俄罗斯"
+    }
   },
   {
     "id": "junior-country-usa",
@@ -675,7 +770,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级下册",
+      "chapter": "第九章",
+      "section": "第一节 美国"
+    }
   },
   {
     "id": "junior-country-brazil",
@@ -722,7 +823,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级下册",
+      "chapter": "第九章",
+      "section": "第二节 巴西"
+    }
   },
   {
     "id": "junior-country-australia",
@@ -771,7 +878,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "七年级下册",
+      "chapter": "第八章",
+      "section": "第四节 澳大利亚"
+    }
   },
   {
     "id": "junior-china-territory",
@@ -811,7 +924,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第一章",
+      "section": "第一节 疆域"
+    }
   },
   {
     "id": "junior-china-admin",
@@ -849,7 +968,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第一章",
+      "section": "第一节 疆域"
+    }
   },
   {
     "id": "junior-china-population",
@@ -887,7 +1012,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第一章",
+      "section": "第二节 人口"
+    }
   },
   {
     "id": "junior-china-ethnic",
@@ -925,7 +1056,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第一章",
+      "section": "第三节 民族"
+    }
   },
   {
     "id": "junior-china-terrain",
@@ -964,7 +1101,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第二章",
+      "section": "第一节 地形和地势"
+    }
   },
   {
     "id": "junior-china-climate",
@@ -1003,7 +1146,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第二章",
+      "section": "第二节 气候"
+    }
   },
   {
     "id": "junior-china-rivers",
@@ -1042,7 +1191,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第二章",
+      "section": "第三节 河流"
+    }
   },
   {
     "id": "junior-china-yangtze",
@@ -1089,7 +1244,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第二章",
+      "section": "第三节 河流"
+    }
   },
   {
     "id": "junior-china-yellow-river",
@@ -1136,7 +1297,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第二章",
+      "section": "第三节 河流"
+    }
   },
   {
     "id": "junior-china-natural-disaster",
@@ -1175,7 +1342,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第二章",
+      "section": "第四节 自然灾害"
+    }
   },
   {
     "id": "junior-china-land",
@@ -1214,7 +1387,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第三章",
+      "section": "第二节 土地资源"
+    }
   },
   {
     "id": "junior-china-water",
@@ -1253,7 +1432,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第三章",
+      "section": "第三节 水资源"
+    }
   },
   {
     "id": "junior-china-agriculture",
@@ -1292,7 +1477,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第四章",
+      "section": "第二节 农业"
+    }
   },
   {
     "id": "junior-china-industry",
@@ -1332,7 +1523,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第四章",
+      "section": "第三节 工业"
+    }
   },
   {
     "id": "junior-china-four-regions",
@@ -1371,7 +1568,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级下册",
+      "chapter": "第五章 中国的地理差异"
+    }
   },
   {
     "id": "junior-landform-types",
@@ -1412,7 +1614,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "八年级上册",
+      "chapter": "第二章",
+      "section": "第一节 地形和地势"
+    }
   },
   {
     "id": "terrain-mountain",
@@ -1442,7 +1650,12 @@
       "内力作用抬升，外力作用侵蚀切割",
       "海拔和相对高度较大，坡度陡",
       "形成山峰、山谷、山脊等组合形态"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "terrain-plateau",
@@ -1475,7 +1688,12 @@
       "地壳大面积抬升形成高海拔台面",
       "顶面相对平坦，边缘陡峻",
       "长期侵蚀可切割出沟谷和山地"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "terrain-plain",
@@ -1501,6 +1719,11 @@
     ],
     "status": "reviewed",
     "updatedAt": "2026-12-05",
-    "formation": ["河流沉积或地壳沉降形成", "地势低平，起伏较小", "沉积平原常具有深厚的松散沉积物"]
+    "formation": ["河流沉积或地壳沉降形成", "地势低平，起伏较小", "沉积平原常具有深厚的松散沉积物"],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   }
 ]

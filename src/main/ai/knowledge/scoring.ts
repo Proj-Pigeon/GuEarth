@@ -3,6 +3,7 @@ import type { KnowledgeEntry, KnowledgeMatch } from './index'
 export interface KnowledgeFilter {
   grade?: string
   edition?: string
+  book?: string
 }
 
 export interface KnowledgeScore {
@@ -262,6 +263,12 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     if (filter.edition && !matchesEdition(entry, filter.edition)) {
       return false
     }
+    if (filter.book) {
+      const book = entry.curriculum?.book
+      if (!book || !normalizeKnowledgeText(book).includes(normalizeKnowledgeText(filter.book))) {
+        return false
+      }
+    }
     return true
   }
   return { score, matchesFilter }
@@ -279,6 +286,7 @@ export function toKnowledgeMatch(
     module: entry.module,
     grade: entry.grade,
     edition: entry.edition,
+    curriculum: entry.curriculum,
     definition: entry.definition,
     features: entry.features ?? [],
     formation: entry.formation ?? [],

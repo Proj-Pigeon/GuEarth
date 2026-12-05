@@ -36,7 +36,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章",
+      "section": "第二节 太阳对地球的影响"
+    }
   },
   {
     "id": "universe-solar-activity",
@@ -74,7 +80,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章",
+      "section": "第二节 太阳对地球的影响"
+    }
   },
   {
     "id": "universe-geological-time",
@@ -113,7 +125,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章",
+      "section": "第三节 地球的历史"
+    }
   },
   {
     "id": "universe-earth-layers",
@@ -152,7 +170,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章",
+      "section": "第四节 地球的圈层结构"
+    }
   },
   {
     "id": "earth-rotation",
@@ -409,7 +433,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章",
+      "section": "第二节 地球的运动"
+    }
   },
   {
     "id": "pressure-belts",
@@ -439,7 +469,12 @@
       "太阳辐射随纬度分布不均，赤道地区受热多、空气上升，近地面形成低压带",
       "副热带地区空气下沉堆积，近地面形成高压带",
       "极地冷却下沉形成高压带，副极地地区冷暖空气交汇抬升形成低压带"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
   },
   {
     "id": "wind-belts",
@@ -469,7 +504,12 @@
       "空气由高压带流向低压带，受地转偏向力影响形成稳定的盛行风",
       "信风由副热带高压带吹向赤道低压带，北半球为东北信风、南半球为东南信风",
       "中纬西风由副热带高压带吹向副极地低压带，极地东风由极地高压带吹向副极地低压带"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
   },
   {
     "id": "coriolis-effect",
@@ -555,7 +595,12 @@
       "海陆热力性质差异使冬季大陆形成高压、夏季形成低压，导致盛行风向随季节反转",
       "气压带风带的季节移动加强了季风环流",
       "亚洲东部和南部海陆对比最显著，季风最为典型"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
   },
   {
     "id": "front",
@@ -741,7 +786,12 @@
       "海陆热力性质差异形成季风，夏季风由海洋吹向陆地",
       "夏季受来自海洋的暖湿气流影响，高温多雨",
       "冬季受大陆冷高压影响，气温较低但降水较少，雨热同期"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
   },
   {
     "id": "climate-mediterranean",
@@ -821,7 +871,12 @@
       "海陆热力性质差异形成季风，冬季风由大陆吹向海洋",
       "夏季受来自海洋的暖湿气流影响，高温多雨",
       "冬季受来自大陆的冷干气流影响，寒冷干燥，四季分明"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
   },
   {
     "id": "climate-temperate-continental",
@@ -854,7 +909,12 @@
       "深居大陆内部，距海远，海洋水汽难以到达",
       "气温年较差大，降水少且集中于夏季",
       "自然植被随水分条件由森林向草原、荒漠过渡"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
   },
   {
     "id": "curriculum-atmosphere",
@@ -882,7 +942,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
   },
   {
     "id": "atmosphere-pressure",
@@ -1223,7 +1288,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水"
+    }
   },
   {
     "id": "place-great-barrier-reef",
@@ -1372,7 +1442,12 @@
       "内力作用（地壳运动、岩浆活动）塑造地表的宏观起伏",
       "外力作用（风化、侵蚀、搬运、沉积）改造地表细节",
       "内外力长期共同作用形成多样的地貌类型"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "term-weathering",
@@ -1407,7 +1482,12 @@
       "温度变化、冻融和盐类结晶使岩石发生物理破碎",
       "水、氧气和生物作用使矿物发生化学分解",
       "风化产物为侵蚀、搬运和沉积提供物质来源"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "landform-karst",
@@ -1461,7 +1541,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "landform-yadan",
@@ -1504,7 +1589,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "landform-danxia",
@@ -1591,7 +1681,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "landform-delta",
@@ -1642,7 +1737,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "landform-alluvial-fan",
@@ -1685,7 +1785,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "landform-glacial",
@@ -1829,7 +1934,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造"
+    }
   },
   {
     "id": "plate-convergence",
@@ -2031,7 +2141,12 @@
       "地质时期风力搬运粉尘堆积，形成深厚黄土层",
       "黄土质地疏松、垂直节理发育，易被流水侵蚀",
       "植被破坏与暴雨集中加剧水土流失，切割出沟壑地貌"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "place-yangtze-delta",
@@ -2068,7 +2183,12 @@
       "长江携带大量泥沙，在入海口流速减慢处沉积",
       "海潮顶托使泥沙迅速堆积",
       "长期沉积形成地势低平的三角洲平原"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "place-himalaya",
@@ -2453,7 +2573,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
   },
   {
     "id": "place-grand-canyon",
@@ -2651,7 +2776,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "veg-forest",
@@ -2690,7 +2820,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "veg-grassland",
@@ -2728,7 +2863,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "veg-desert",
@@ -2766,7 +2906,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "soil-profile",
@@ -2806,7 +2951,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "soil-forming-factors",
@@ -2847,7 +2997,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "soil-black",
@@ -2893,7 +3048,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "soil-red",
@@ -2940,7 +3100,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "soil-paddy",
@@ -2978,7 +3143,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤"
+    }
   },
   {
     "id": "disaster-flood",
@@ -3025,7 +3195,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-drought",
@@ -3064,7 +3239,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-coldwave",
@@ -3107,7 +3287,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-typhoon",
@@ -3166,7 +3351,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-landslide",
@@ -3212,7 +3402,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-debris-flow",
@@ -3259,7 +3454,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-earthquake",
@@ -3306,7 +3506,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-mitigation",
@@ -3344,7 +3549,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "disaster-rs-gis",
@@ -3382,7 +3592,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害"
+    }
   },
   {
     "id": "regional-latitudinal",
@@ -3412,7 +3627,13 @@
       "太阳辐射随纬度升高而递减，热量条件呈纬度方向变化",
       "热量差异引起气候、植被和土壤类型沿纬度依次更替",
       "在低纬和高纬地区，纬度地带性表现最为明显"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第二节 自然环境的地域差异性"
+    }
   },
   {
     "id": "regional-longitudinal",
@@ -3442,7 +3663,13 @@
       "距海远近和大气环流决定水汽输入量的多少",
       "从沿海向内陆降水递减，植被由森林向草原、荒漠过渡",
       "地形阻挡会削弱水汽深入内陆，加剧干旱"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第二节 自然环境的地域差异性"
+    }
   },
   {
     "id": "regional-vertical",
@@ -3475,7 +3702,13 @@
       "海拔升高气温降低，热量条件随高度发生明显变化",
       "降水随海拔升高先增后减，水热组合随高度改变",
       "不同海拔形成不同自然带，依次更替构成垂直带谱"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第二节 自然环境的地域差异性"
+    }
   },
   {
     "id": "mountain-snowline",
@@ -3533,7 +3766,13 @@
       "海拔升高导致热量递减，自然带随高度依次更替",
       "基带由山地所在纬度和当地水平自然带决定",
       "山体高度和水分条件决定带谱的完整程度"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第二节 自然环境的地域差异性"
+    }
   },
   {
     "id": "place-tibetan-plateau",
@@ -3604,7 +3843,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第二节 自然环境的地域差异性"
+    }
   },
   {
     "id": "regional-integrity",
@@ -3634,7 +3879,13 @@
       "各自然要素通过物质循环和能量交换相互联系、相互制约",
       "某一要素的变化会通过连锁反应影响其他要素乃至整体",
       "区域之间通过大气环流、水循环和生物迁移相互影响"
-    ]
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第一节 自然环境的整体性"
+    }
   },
   {
     "id": "integrity-elements",
@@ -3673,7 +3924,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第一节 自然环境的整体性"
+    }
   },
   {
     "id": "integrity-manifestations",
@@ -3711,7 +3968,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章",
+      "section": "第一节 自然环境的整体性"
+    }
   },
   {
     "id": "soil",
@@ -3751,6 +4014,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章",
+      "section": "第二节 土壤"
+    }
   }
 ]

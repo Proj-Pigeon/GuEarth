@@ -36,7 +36,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第一章",
+      "section": "第一节 多种多样的区域"
+    }
   },
   {
     "id": "region-integrity-relation",
@@ -75,7 +81,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第一章",
+      "section": "第二节 区域整体性和关联性"
+    }
   },
   {
     "id": "region-development-stage",
@@ -114,7 +126,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第一章 区域与区域发展"
+    }
   },
   {
     "id": "region-natural-basis",
@@ -153,7 +170,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第二章",
+      "section": "第一节 区域发展的自然环境基础"
+    }
   },
   {
     "id": "region-ecological-fragile",
@@ -200,7 +223,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第二章",
+      "section": "第二节 生态脆弱区的综合治理"
+    }
   },
   {
     "id": "region-resource-exhausted-city",
@@ -247,7 +276,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第二章",
+      "section": "第三节 资源枯竭型城市的转型发展"
+    }
   },
   {
     "id": "region-urban-radiation",
@@ -286,7 +321,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第三章",
+      "section": "第一节 城市的辐射功能"
+    }
   },
   {
     "id": "region-industrial-structure",
@@ -326,7 +367,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第三章",
+      "section": "第二节 地区产业结构变化"
+    }
   },
   {
     "id": "region-watershed-coordination",
@@ -373,7 +420,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第四章",
+      "section": "第一节 流域内协调发展"
+    }
   },
   {
     "id": "region-resource-allocation",
@@ -412,7 +465,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第四章",
+      "section": "第二节 资源跨区域调配"
+    }
   },
   {
     "id": "region-international-cooperation",
@@ -451,6 +510,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修二",
+      "chapter": "第四章",
+      "section": "第四节 国际合作"
+    }
   }
 ]

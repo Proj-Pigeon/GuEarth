@@ -73,7 +73,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第一章"
+    }
   },
   {
     "id": "human-population-migration",
@@ -158,7 +163,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第一章",
+      "section": "第三节"
+    }
   },
   {
     "id": "human-urbanization",
@@ -241,7 +252,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第一章",
+      "section": "第一节"
+    }
   },
   {
     "id": "human-aging",
@@ -352,7 +369,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第一章",
+      "section": "第二节"
+    }
   },
   {
     "id": "human-census",
@@ -432,7 +455,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章"
+    }
   },
   {
     "id": "human-central-place-theory",
@@ -481,7 +509,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章"
+    }
   },
   {
     "id": "human-city-tiers",
@@ -529,7 +562,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章"
+    }
   },
   {
     "id": "human-viirs-night-lights",
@@ -577,7 +615,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章"
+    }
   },
   {
     "id": "urban-rural-settlement",
@@ -616,7 +659,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章",
+      "section": "第一节 乡村和城镇空间结构"
+    }
   },
   {
     "id": "urban-internal-structure",
@@ -655,7 +704,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章",
+      "section": "第一节 乡村和城镇空间结构"
+    }
   },
   {
     "id": "urban-counter-urbanization",
@@ -694,7 +749,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章",
+      "section": "第二节 城镇化"
+    }
   },
   {
     "id": "urban-problems",
@@ -733,7 +794,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章",
+      "section": "第二节 城镇化"
+    }
   },
   {
     "id": "urban-culture-landscape",
@@ -773,7 +840,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章",
+      "section": "第三节 地域文化与城乡景观"
+    }
   },
   {
     "id": "human-agriculture-location",
@@ -822,7 +895,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章"
+    }
   },
   {
     "id": "human-industry-location",
@@ -871,7 +949,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章"
+    }
   },
   {
     "id": "human-industrial-transfer",
@@ -920,7 +1003,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章"
+    }
   },
   {
     "id": "human-location-decision",
@@ -968,7 +1056,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章"
+    }
   },
   {
     "id": "industry-agri-types",
@@ -1008,7 +1101,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章",
+      "section": "第一节 农业区位因素及其变化"
+    }
   },
   {
     "id": "industry-agglomeration",
@@ -1047,7 +1146,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章",
+      "section": "第二节 工业区位因素及其变化"
+    }
   },
   {
     "id": "industry-traditional-region",
@@ -1094,7 +1199,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章",
+      "section": "第二节 工业区位因素及其变化"
+    }
   },
   {
     "id": "industry-new-region",
@@ -1141,7 +1252,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章",
+      "section": "第二节 工业区位因素及其变化"
+    }
   },
   {
     "id": "industry-service-location",
@@ -1181,7 +1298,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章",
+      "section": "第三节 服务业区位因素及其变化"
+    }
   },
   {
     "id": "industry-location-change",
@@ -1220,7 +1343,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第三章 产业区位因素"
+    }
   },
   {
     "id": "human-transport-layout",
@@ -1269,7 +1397,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章"
+    }
   },
   {
     "id": "human-hsr-development",
@@ -1318,7 +1451,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章"
+    }
   },
   {
     "id": "transport-modes",
@@ -1358,7 +1496,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "transport-mode-choice",
@@ -1397,7 +1540,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "transport-line-location",
@@ -1436,7 +1584,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "transport-hub-location",
@@ -1484,7 +1637,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "transport-impact-settlement",
@@ -1523,7 +1681,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "transport-impact-commerce",
@@ -1563,7 +1726,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "transport-china-hsr",
@@ -1602,7 +1770,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "transport-china-europe-railway",
@@ -1642,7 +1815,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第四章 交通运输布局与区域发展"
+    }
   },
   {
     "id": "human-sea-level-rise",
@@ -1696,7 +1874,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第五章"
+    }
   },
   {
     "id": "env-problems",
@@ -1735,7 +1918,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第五章",
+      "section": "第一节 人类面临的主要环境问题"
+    }
   },
   {
     "id": "env-sustainable-development",
@@ -1774,7 +1963,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第五章",
+      "section": "第二节 走向人地协调——可持续发展"
+    }
   },
   {
     "id": "env-clean-production",
@@ -1814,7 +2009,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第五章",
+      "section": "第二节 走向人地协调——可持续发展"
+    }
   },
   {
     "id": "env-carbon-neutrality",
@@ -1853,7 +2054,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第五章",
+      "section": "第三节 中国国家发展战略举例"
+    }
   },
   {
     "id": "env-ecological-civilization",
@@ -1893,7 +2100,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第五章",
+      "section": "第三节 中国国家发展战略举例"
+    }
   },
   {
     "id": "env-major-function-zones",
@@ -1932,7 +2145,13 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第五章",
+      "section": "第三节 中国国家发展战略举例"
+    }
   },
   {
     "id": "population",
@@ -1973,7 +2192,12 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第一章 人口"
+    }
   },
   {
     "id": "urban-heat-island",
@@ -2014,6 +2238,11 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修二",
+      "chapter": "第二章 乡村和城镇"
+    }
   }
 ]

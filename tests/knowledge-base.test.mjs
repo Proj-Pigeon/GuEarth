@@ -81,6 +81,36 @@ test('editions that differ from 人教版 record each difference as an entry', (
   }
 })
 
+test('textbook-backed entries carry their book and chapter', () => {
+  const missing = getAllKnowledgeEntries()
+    .filter(entry =>
+      entry.sources.some(
+        source => source.type === 'textbook' && /人民教育出版社|人教版/.test(source.title)
+      )
+    )
+    .filter(
+      entry =>
+        entry.module !== '教材版本对照' &&
+        !entry.sources
+          .map(source => source.title)
+          .join('')
+          .includes('五册入口')
+    )
+    .filter(entry => !entry.curriculum?.book)
+    .map(entry => entry.id)
+  assert.deepEqual(missing, [])
+  const chaptered = getAllKnowledgeEntries().filter(entry => entry.curriculum?.chapter).length
+  assert.ok(chaptered >= 140, `only ${chaptered} entries carry a chapter`)
+})
+
+test('a book filter stays inside that volume', () => {
+  const result = retrieveKnowledge('气候', undefined, 5, { book: '必修一' })
+  assert.ok(result.total > 0, 'book filter dropped everything')
+  assert.ok(result.matches.every(match => match.curriculum?.book === '必修一'))
+  const elective = retrieveKnowledge('气候', undefined, 5, { book: '选择性必修一' })
+  assert.ok(elective.matches.every(match => match.curriculum?.book === '选择性必修一'))
+})
+
 test('grades use the known curriculum labels', () => {
   const allowed = new Set([
     '初中',
