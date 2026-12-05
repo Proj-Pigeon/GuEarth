@@ -343,8 +343,9 @@ test('EoqHawdbClient communicates with the compiled worker_threads bundle', asyn
     const memory = await client.addMemory('工作线程写入的地理教学偏好', 'user')
     const recalled = await client.recallMemories('地理教学偏好', 3)
     assert.equal(recalled[0]?.id, memory.id)
-    const knowledge = await client.retrieveKnowledge('喀斯特地貌', undefined, 2)
+    const knowledge = await client.retrieveKnowledge('太阳辐射', undefined, 2)
     assert.ok(knowledge.matches.length > 0)
+    assert.equal(knowledge.matches[0]?.id, 'universe-solar-radiation')
   } finally {
     await client.close()
   }
