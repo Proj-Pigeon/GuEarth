@@ -86,16 +86,19 @@ const KNOWLEDGE_TOOL: AiToolDefinition = {
       module: { type: 'string', description: '可选，教材模块或专题，例如“地貌与地表形态”' },
       grade: {
         type: 'string',
-        description: '可选，学段或册次过滤，例如“高中·选择性必修一”“初中”，先过滤再打分'
+        description:
+          '可选，学段或册次过滤，例如“高中·选择性必修一”“初中”，先过滤再打分；册次安排、地图工具这类学段无关条目不会被它排除'
       },
       edition: {
         type: 'string',
         enum: ['人教版', '湘教版', '中图版', '鲁教版', '中华地图版'],
-        description: '可选，教材版本过滤；只有教材版本对照条目带版本标签，其它条目请勿传'
+        description:
+          '可选，教材版本过滤；只有教材版本对照条目带版本标签，问“某版本怎么分册/和别的版本差在哪”时才传，其它问题请勿传'
       },
       book: {
         type: 'string',
-        description: '可选，册次过滤，例如“必修一”“选择性必修二”“八年级上册”，先过滤再打分'
+        description:
+          '可选，册次过滤，例如“必修一”“选择性必修二”“八年级上册”，先过滤再打分；教材没有专节的拓展条目和跨册的版本对照条目没有册次，会被排除'
       },
       topK: { type: 'number', description: '可选，返回条目数量，最多 5 条' }
     },
@@ -358,6 +361,7 @@ const TOOL_RESULT_LIMIT = 24_000
 const RENDERER_TOOL_TIMEOUT_MS = 60_000
 const ANALYZE_TERRAIN_TIMEOUT_MS = 8000
 const SEARCH_FAILURE_GUIDANCE_THRESHOLD = 3
+const FILTER_FALLBACK_SCORE_RATIO = 0.5
 
 const SEARCH_FAILURE_GUIDANCE = [
   '已连续多次搜索失败，请立即停止继续调用 search_place，改为向用户说明情况并引导排查：',
@@ -1450,10 +1454,21 @@ async function executeTool(
           ? hawdb.retrieveKnowledge(query, module, topK, activeFilter)
           : retrieveKnowledge(query, module, topK, activeFilter)
       const filtered = hasFilter ? await search(filter) : await search()
-      const result =
-        hasFilter && filtered.matches.length === 0
-          ? { ...(await search()), filterMissed: true, requestedFilter: filter }
-          : filtered
+      let result: typeof filtered & {
+        filterMissed?: boolean
+        requestedFilter?: typeof filter
+      } = filtered
+      if (hasFilter) {
+        const baseline = await search()
+        const baselineTop = baseline.matches[0]?.score ?? 0
+        const filteredTop = filtered.matches[0]?.score ?? 0
+        const tooWeak =
+          filtered.matches.length === 0 ||
+          (baselineTop > 0 && filteredTop < baselineTop * FILTER_FALLBACK_SCORE_RATIO)
+        if (tooWeak) {
+          result = { ...baseline, filterMissed: true, requestedFilter: filter }
+        }
+      }
       outcome =
         result.matches.length > 0
           ? { ok: true, content: JSON.stringify(result) }

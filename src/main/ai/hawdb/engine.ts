@@ -379,10 +379,8 @@ export class EoqHawdbEngine {
     await mkdir(this.dbRoot, { recursive: true })
     const lib = new HawdbLibrary(payload.libraryPath)
     let db: HawdbDatabase
-    let dbOwned: boolean
     if (process.platform === 'win32') {
       db = lib.openInMemory()
-      dbOwned = true
       try {
         ensureEoqSchema(db)
       } catch (error) {
@@ -397,19 +395,25 @@ export class EoqHawdbEngine {
         diskDb = lib.open(join(this.dbRoot, 'db'), { durability: 'sync_on_every_write' })
         ensureEoqSchema(diskDb)
         db = diskDb
-        dbOwned = true
         this.storageMode = 'disk'
-      } catch {
+      } catch (error) {
         diskDb?.close()
-        db = lib.openInMemory()
-        dbOwned = true
-        ensureEoqSchema(db)
+        console.warn(
+          `[hawdb] 磁盘数据库不可用，已降级为内存快照（dbRoot=${this.dbRoot}）：${
+            error instanceof Error ? error.message : String(error)
+          }`
+        )
+        const memoryDb = lib.openInMemory()
+        try {
+          ensureEoqSchema(memoryDb)
+        } catch (schemaError) {
+          memoryDb.close()
+          lib.close()
+          throw schemaError
+        }
+        db = memoryDb
         this.storageMode = 'memory-snapshot'
       }
-    }
-    if (!dbOwned) {
-      lib.close()
-      throw new HawdbError('open_failed', 'HawDB 数据库初始化失败')
     }
     this.lib = lib
     this.db = db
@@ -464,6 +468,7 @@ export class EoqHawdbEngine {
     this.db = null
     this.lib = null
     this.knowledgeById.clear()
+    this.knowledgeScorer = undefined
     try {
       db?.close()
     } finally {
