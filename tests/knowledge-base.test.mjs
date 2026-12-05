@@ -57,6 +57,37 @@ test('every curriculum edition carries its own entry', () => {
   )
 })
 
+test('editions that differ from 人教版 record each difference as an entry', () => {
+  const counts = new Map()
+  for (const entry of getAllKnowledgeEntries()) {
+    if (entry.module !== '教材版本对照') {
+      continue
+    }
+    counts.set(entry.edition, (counts.get(entry.edition) ?? 0) + 1)
+  }
+  for (const [edition, count] of counts) {
+    const minimum = edition === '人教版' ? 1 : 2
+    assert.ok(count >= minimum, `${edition} records ${count} entries, expected ${minimum}`)
+  }
+})
+
+test('grades use the known curriculum labels', () => {
+  const allowed = new Set([
+    '初中',
+    '通用',
+    '高中·通用',
+    '高中·必修一',
+    '高中·必修二',
+    '高中·选择性必修一',
+    '高中·选择性必修二',
+    '高中·选择性必修三'
+  ])
+  const bad = getAllKnowledgeEntries()
+    .filter(entry => !allowed.has(entry.grade))
+    .map(entry => `${entry.id}:${entry.grade}`)
+  assert.deepEqual(bad, [])
+})
+
 test('knowledge dataset hash ignores entry order and key layout', () => {
   const all = getAllKnowledgeEntries()
   const reordered = [...all]
