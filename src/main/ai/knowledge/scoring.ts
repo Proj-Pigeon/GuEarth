@@ -10,11 +10,14 @@ export interface KnowledgeScore {
   score: number
   matchedFields: string[]
   coverage: number
+  tokenCoverage: number
   outOfVocabularyRatio: number
 }
 
 export const KNOWLEDGE_RELATIVE_MIN_SCORE = 0.1
-export const KNOWLEDGE_MAX_OOV_RATIO = 0.7
+export const KNOWLEDGE_MAX_OOV_RATIO = 0.85
+const KNOWLEDGE_MAX_OOV_RATIO_LATIN = 0.5
+const KNOWLEDGE_MIN_TOKEN_COVERAGE = 0.5
 const CURRICULUM_WEIGHT = 0.8
 const CURRICULUM_UNFILTERED_WEIGHT = 0.7
 const MODULE_WEIGHT = 1.15
@@ -54,6 +57,9 @@ function resolveModuleFilter(module: string): string {
 
 function gradeSegments(value: string): string[] {
   const normalized = normalizeKnowledgeText(value)
+    .replaceAll('1', '一')
+    .replaceAll('2', '二')
+    .replaceAll('3', '三')
   const parts = normalized.split('·').filter(Boolean)
   if (parts.length > 1) {
     return parts
@@ -346,7 +352,25 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     }
     const coverage = knownIdf > 0 ? matchedIdf / knownIdf : 0
     const outOfVocabularyRatio = terms.length > 0 ? outOfVocabulary / terms.length : 0
-    return { score: total, matchedFields, coverage, outOfVocabularyRatio }
+    const tokens = query
+      .split(/[^\p{L}\p{N}]+/u)
+      .map(token => normalizeKnowledgeText(token))
+      .filter(token => token.length >= 2 && /[㐀-鿿]/.test(token))
+    let coveredTokens = 0
+    for (const token of tokens) {
+      if (parts.searchable.includes(token)) {
+        coveredTokens += 1
+        continue
+      }
+      for (let index = 0; index < token.length - 1; index += 1) {
+        if (parts.searchable.includes(token.slice(index, index + 2))) {
+          coveredTokens += 1
+          break
+        }
+      }
+    }
+    const tokenCoverage = tokens.length > 0 ? coveredTokens / tokens.length : 1
+    return { score: total, matchedFields, coverage, tokenCoverage, outOfVocabularyRatio }
   }
   const matchesFilter = (entry: KnowledgeEntry, filter?: KnowledgeFilter): boolean => {
     if (!filter) {
@@ -363,6 +387,9 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
       }
     }
     if (filter.book) {
+      if (gradeSegments(entry.grade).includes('通用')) {
+        return false
+      }
       const book = entry.curriculum?.book
       if (!book || !matchesBook(book, filter.book)) {
         return false
@@ -433,6 +460,7 @@ export function rankKnowledgeEntries(
         score: result.score * penalty,
         matchedFields: result.matchedFields,
         coverage: result.coverage,
+        tokenCoverage: result.tokenCoverage,
         outOfVocabularyRatio: result.outOfVocabularyRatio
       }
     })
@@ -443,10 +471,17 @@ export function rankKnowledgeEntries(
     )
   const topScore = ranked[0]?.score ?? 0
   const rankedOutOfVocabulary = ranked[0]?.outOfVocabularyRatio ?? 0
+  const oovLimit = /[\u3400-\u9FFF]/.test(cleanQuery)
+    ? KNOWLEDGE_MAX_OOV_RATIO
+    : KNOWLEDGE_MAX_OOV_RATIO_LATIN
   const relevant =
-    rankedOutOfVocabulary > KNOWLEDGE_MAX_OOV_RATIO
+    rankedOutOfVocabulary > oovLimit
       ? []
-      : ranked.filter(item => item.score >= topScore * KNOWLEDGE_RELATIVE_MIN_SCORE)
+      : ranked.filter(
+          item =>
+            item.score >= topScore * KNOWLEDGE_RELATIVE_MIN_SCORE &&
+            item.tokenCoverage >= KNOWLEDGE_MIN_TOKEN_COVERAGE
+        )
   const matches = relevant
     .slice(0, limit)
     .map(item =>

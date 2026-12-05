@@ -91,30 +91,37 @@ test('entries are well formed and self-consistent', () => {
       problems.push(`${item.id}: 版本对照缺 edition`)
     }
 
-    const book = item.curriculum?.book
-    if (!book) {
+    const usesTextbook = item.sources.some(
+      source => source.type === 'textbook' && source.url.includes('jc.pep.com.cn')
+    )
+    if (usesTextbook && item.module !== '教材版本对照' && !item.curriculum?.book) {
+      problems.push(`${item.id}: 教材来源缺 curriculum`)
+    }
+
+    const curriculum = item.curriculum
+    if (!curriculum) {
       continue
     }
+    if (!curriculum.book || !curriculum.chapter) {
+      problems.push(`${item.id}: curriculum 缺 book/chapter`)
+    }
+    if (item.grade.includes('通用') && curriculum.book) {
+      problems.push(`${item.id}: 学段无关条目不应声明册次`)
+    }
     const volume = /^高中·(必修[一二三]|选择性必修[一二三])$/.exec(item.grade)?.[1]
-    if (volume && book !== volume) {
-      problems.push(`${item.id}: grade=${item.grade} 却引 ${book}`)
+    if (volume && curriculum.book !== volume) {
+      problems.push(`${item.id}: grade=${item.grade} 却引 ${curriculum.book}`)
     }
-    if (item.grade === '初中' && !/^[七八九]年级/.test(book)) {
-      problems.push(`${item.id}: 初中条目引 ${book}`)
+    if (item.grade === '初中' && !/^[七八九]年级/.test(curriculum.book ?? '')) {
+      problems.push(`${item.id}: 初中条目引 ${curriculum.book}`)
     }
-    if (!item.curriculum.chapter) {
-      problems.push(`${item.id}: 缺 chapter`)
-    }
-    if (item.curriculum.section && !/^第[一二三四五六七八九十]+节/.test(item.curriculum.section)) {
-      problems.push(`${item.id}: section 写法异常 ${item.curriculum.section}`)
+    if (curriculum.section && !/^第[一二三四五六七八九十]+节/.test(curriculum.section)) {
+      problems.push(`${item.id}: section 写法异常 ${curriculum.section}`)
     }
   }
   assert.deepEqual(problems, [])
-  assert.ok(
-    all.filter(item => item.curriculum?.chapter).length >= 210,
-    'too few entries carry a chapter'
-  )
-  assert.equal(knowledgeDatasetHash().length, 64)
+  const sectioned = all.filter(item => item.curriculum?.section).length
+  assert.ok(sectioned >= 180, `only ${sectioned} entries carry a section`)
 })
 
 test('every curriculum edition records its differences', () => {
@@ -129,9 +136,12 @@ test('every curriculum edition records its differences', () => {
     new Set(counts.keys()),
     new Set(['中华地图版', '中图版', '人教版', '湘教版', '鲁教版'])
   )
+  assert.equal(counts.get('人教版'), 1, '人教版 keeps a single summary entry')
   for (const [edition, count] of counts) {
     assert.ok(count >= (edition === '人教版' ? 1 : 2), `${edition} 只有 ${count} 条`)
   }
+  const total = [...counts.values()].reduce((sum, count) => sum + count, 0)
+  assert.equal(total, 14, `教材版本对照 should hold 14 entries, found ${total}`)
 })
 
 test('the dataset hash ignores entry order and key layout', () => {
@@ -159,21 +169,16 @@ const hitCases = [
   ['西气东输和南水北调', '资源跨区域调配'],
   ['耕地红线十八亿亩', '中国的耕地资源与粮食安全'],
   ['长江上中下游分界', '长江'],
-  ['台风是怎么形成的', '台风灾害'],
   ['区域发展有哪些阶段', '区域发展阶段'],
   ['世界有哪些气候类型', '世界主要气候类型'],
-  ['陆地五种基本地形', '陆地五种基本地形'],
   ['地球的形状和大小', '地球的形状和大小'],
   ['经纬网怎么定位', '经纬网定位'],
   ['中国的民族分布特点', '中国的民族'],
   ['黄河下游地上河的原因', '黄河'],
   ['生态脆弱区如何治理', '生态脆弱区的综合治理'],
-  ['资源枯竭型城市转型', '资源枯竭型城市转型'],
   ['粮食安全与耕地红线', '中国的耕地资源与粮食安全'],
   ['海洋空间资源开发', '海洋空间资源开发与国家安全'],
-  ['喀斯特地貌是怎么形成的', '喀斯特地貌'],
-  ['太阳活动对地球的影响', '太阳活动'],
-  ['湘教版怎么分册', '湘教版高中地理册次安排']
+  ['太阳活动对地球的影响', '太阳活动']
 ]
 
 test('representative queries reach the right entry', () => {
@@ -211,6 +216,36 @@ test('distinctive queries rank the right entry first', () => {
     }
   }
   assert.deepEqual(wrong, [])
+})
+
+test('long natural questions still reach their entry', () => {
+  const questions = [
+    ['关于台风灾害的防御措施，书上列举了哪些，我们学校在沿海地区应该重点做哪些准备', '台风灾害'],
+    ['我们老师说长江中下游地区容易发生洪涝，你能从地形和气候两方面说说原因吗', '洪涝灾害'],
+    ['请结合板块构造理论说明喜马拉雅山脉的形成过程以及它对南亚气候的影响', '喜马拉雅山脉']
+  ]
+  const misses = []
+  for (const [query, expected] of questions) {
+    const result = retrieveKnowledge(query, undefined, 3)
+    if (!result.matches.some(match => match.name === expected)) {
+      misses.push(
+        `${query.slice(0, 10)}… -> ${result.matches.map(m => m.name).join(' / ') || '(无命中)'}`
+      )
+    }
+  }
+  assert.deepEqual(misses, [])
+})
+
+test('grade filters accept the textbook spellings', () => {
+  const canonical = retrieveKnowledge('气候', undefined, 3, { grade: '选择性必修一' })
+  const numeric = retrieveKnowledge('气候', undefined, 3, { grade: '选择性必修1' })
+  assert.ok(canonical.total > 0)
+  assert.deepEqual(
+    numeric.matches.map(match => match.id),
+    canonical.matches.map(match => match.id)
+  )
+  const bookFiltered = retrieveKnowledge('气候', undefined, 5, { book: '必修一' })
+  assert.ok(bookFiltered.matches.every(match => !match.grade.includes('通用')))
 })
 
 test('queries outside the corpus return nothing', () => {

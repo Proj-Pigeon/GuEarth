@@ -361,7 +361,6 @@ const TOOL_RESULT_LIMIT = 24_000
 const RENDERER_TOOL_TIMEOUT_MS = 60_000
 const ANALYZE_TERRAIN_TIMEOUT_MS = 8000
 const SEARCH_FAILURE_GUIDANCE_THRESHOLD = 3
-const FILTER_FALLBACK_SCORE_RATIO = 0.5
 
 const SEARCH_FAILURE_GUIDANCE = [
   '已连续多次搜索失败，请立即停止继续调用 search_place，改为向用户说明情况并引导排查：',
@@ -1458,14 +1457,9 @@ async function executeTool(
         filterMissed?: boolean
         requestedFilter?: typeof filter
       } = filtered
-      if (hasFilter) {
+      if (hasFilter && filtered.matches.length === 0) {
         const baseline = await search()
-        const baselineTop = baseline.matches[0]?.score ?? 0
-        const filteredTop = filtered.matches[0]?.score ?? 0
-        const tooWeak =
-          filtered.matches.length === 0 ||
-          (baselineTop > 0 && filteredTop < baselineTop * FILTER_FALLBACK_SCORE_RATIO)
-        if (tooWeak) {
+        if (baseline.matches.length > 0) {
           result = { ...baseline, filterMissed: true, requestedFilter: filter }
         }
       }
