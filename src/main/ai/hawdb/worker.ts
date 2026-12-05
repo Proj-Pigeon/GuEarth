@@ -54,7 +54,8 @@ async function dispatch(request: HawdbWorkerRequest): Promise<unknown> {
       return engine.retrieveKnowledge(
         request.payload.query,
         request.payload.module,
-        request.payload.topK
+        request.payload.topK,
+        request.payload.filter
       )
     }
   }

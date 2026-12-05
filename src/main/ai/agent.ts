@@ -83,7 +83,15 @@ const KNOWLEDGE_TOOL: AiToolDefinition = {
         type: 'string',
         description: '地理术语、地貌类型、形成机制或典型案例关键词，最长 200 字'
       },
-      module: { type: 'string', description: '可选，教材模块或专题，例如“地表形态的塑造”' },
+      module: { type: 'string', description: '可选，教材模块或专题，例如“地貌与地表形态”' },
+      grade: {
+        type: 'string',
+        description: '可选，学段或册次过滤，例如“高中·选择性必修一”“初中”，先过滤再打分'
+      },
+      edition: {
+        type: 'string',
+        description: '可选，教材版本过滤，例如“湘教版”“人教版”，仅命中该版本的对照条目'
+      },
       topK: { type: 'number', description: '可选，返回条目数量，最多 5 条' }
     },
     required: ['query'],
@@ -1426,9 +1434,13 @@ async function executeTool(
       const query = typeof args.query === 'string' ? args.query : ''
       const module = typeof args.module === 'string' ? args.module : undefined
       const topK = typeof args.topK === 'number' ? args.topK : undefined
+      const filter = {
+        ...(typeof args.grade === 'string' && args.grade ? { grade: args.grade } : {}),
+        ...(typeof args.edition === 'string' && args.edition ? { edition: args.edition } : {})
+      }
       const result = hawdb?.isReady()
-        ? await hawdb.retrieveKnowledge(query, module, topK)
-        : retrieveKnowledge(query, module, topK)
+        ? await hawdb.retrieveKnowledge(query, module, topK, filter)
+        : retrieveKnowledge(query, module, topK, filter)
       outcome =
         result.matches.length > 0
           ? { ok: true, content: JSON.stringify(result) }

@@ -7,6 +7,7 @@ import type {
   StoredAiConversation,
   StoredAiConversationSummary
 } from '../../../preload'
+import type { KnowledgeFilter } from '../knowledge'
 import { EoqHawdbEngine } from './engine'
 import { HawdbError } from './ffi'
 import type {
@@ -47,7 +48,10 @@ type RequestBody =
   | { op: 'history:save'; payload: { conversation: unknown } }
   | { op: 'history:delete'; payload: { id: string } }
   | { op: 'history:search'; payload: { query: string; limit?: number; excludeId?: string } }
-  | { op: 'knowledge:retrieve'; payload: { query: string; module?: string; topK?: number } }
+  | {
+      op: 'knowledge:retrieve'
+      payload: { query: string; module?: string; topK?: number; filter?: KnowledgeFilter }
+    }
 
 function defaultWorkerPath(): string {
   if (typeof __dirname === 'string') {
@@ -207,7 +211,8 @@ export class EoqHawdbClient {
           return engine.retrieveKnowledge(
             body.payload.query,
             body.payload.module,
-            body.payload.topK
+            body.payload.topK,
+            body.payload.filter
           ) as T
         }
       }
@@ -296,10 +301,15 @@ export class EoqHawdbClient {
     })
   }
 
-  retrieveKnowledge(query: string, module?: string, topK?: number): Promise<KnowledgeSearchResult> {
+  retrieveKnowledge(
+    query: string,
+    module?: string,
+    topK?: number,
+    filter?: KnowledgeFilter
+  ): Promise<KnowledgeSearchResult> {
     return this.send<KnowledgeSearchResult>({
       op: 'knowledge:retrieve',
-      payload: { query, module, topK }
+      payload: { query, module, topK, filter }
     })
   }
 }

@@ -6,6 +6,16 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'vite-plus/test'
 
 registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context)
+    } catch (error) {
+      if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) {
+        return nextResolve(`${specifier}.ts`, context)
+      }
+      throw error
+    }
+  },
   load(url, context, nextLoad) {
     if (url.endsWith('.json')) {
       const source = readFileSync(fileURLToPath(url), 'utf8')
@@ -144,7 +154,8 @@ test('distinctive queries rank the right entry first', () => {
     ['资源枯竭型城市转型', '资源枯竭型城市转型'],
     ['陆地五种基本地形', '陆地五种基本地形'],
     ['台风是怎么形成的', '台风灾害'],
-    ['湘教版怎么分册', '湘教版高中地理册次安排'],
+    ['热岛效应', '城市热岛效应'],
+    ['湘教版教材分册', '湘教版高中地理册次安排'],
     ['人教版高中地理目录', '人教版高中地理册次安排']
   ]
   const wrong = []
@@ -156,6 +167,17 @@ test('distinctive queries rank the right entry first', () => {
     }
   }
   assert.deepEqual(wrong, [])
+})
+
+test('grade and edition filters narrow the candidate pool', () => {
+  const all = retrieveKnowledge('气候', undefined, 5)
+  const elective = retrieveKnowledge('气候', undefined, 5, { grade: '选择性必修' })
+  assert.ok(elective.total > 0, 'grade filter dropped everything')
+  assert.ok(elective.matches.every(match => match.grade.includes('选择性必修')))
+  const edition = retrieveKnowledge('湘教版洋流', undefined, 5, { edition: '湘教版' })
+  assert.ok(edition.total > 0, 'edition filter dropped everything')
+  assert.ok(edition.matches.every(match => match.edition === '湘教版'))
+  assert.ok(all.total >= elective.total)
 })
 
 test('queries outside the geography corpus return nothing', () => {
