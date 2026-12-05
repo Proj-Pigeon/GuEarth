@@ -23,6 +23,7 @@ const ALIAS_WEIGHT = 80
 const KEYWORD_WEIGHT = 45
 const CONTENT_WEIGHT = 12
 const MAX_QUERY_LENGTH = 200
+const MAX_TERM_CACHE = 4000
 const DEFAULT_TOP_K = 3
 const MAX_TOP_K = 5
 
@@ -171,6 +172,9 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
         if (part.searchable.includes(term)) {
           frequency += 1
         }
+      }
+      if (documentFrequency.size >= MAX_TERM_CACHE) {
+        documentFrequency.clear()
       }
       documentFrequency.set(term, frequency)
     }
