@@ -305,6 +305,25 @@ test('an edition filter covers content written for that edition', () => {
   assert.ok(xiangjiao.matches.every(match => match.edition === '湘教版'))
 })
 
+test('an edition filter never lifts the stage restriction', () => {
+  const volumeOnly = retrieveKnowledge('大气运动', undefined, 5, { grade: '必修一' })
+  const withEdition = retrieveKnowledge('大气运动', undefined, 5, {
+    grade: '必修一',
+    edition: '人教版'
+  })
+  assert.ok(volumeOnly.total > 0, 'grade filter dropped everything')
+  assert.ok(withEdition.total > 0, 'edition + grade returned nothing')
+  const wrongVolume = withEdition.matches
+    .filter(match => match.curriculum?.book && match.curriculum.book !== '必修一')
+    .map(match => `${match.id}:${match.curriculum.book}`)
+  assert.deepEqual(wrongVolume, [])
+  assert.ok(
+    withEdition.matches.every(
+      match => match.grade.includes('必修一') || match.grade.includes('通用')
+    )
+  )
+})
+
 test('a grade filter keeps stage-agnostic entries and composes with edition', () => {
   const combined = retrieveKnowledge('湘教版怎么分册', undefined, 5, {
     grade: '必修一',

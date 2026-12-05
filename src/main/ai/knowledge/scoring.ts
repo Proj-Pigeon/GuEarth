@@ -331,11 +331,14 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
       return true
     }
     const editionPinned = filter.edition ? matchesEdition(entry, filter.edition) : false
-    if (filter.grade && !editionPinned && !matchesGrade(entry.grade, filter.grade)) {
-      return false
-    }
     if (filter.edition && !editionPinned) {
       return false
+    }
+    if (filter.grade && !matchesGrade(entry.grade, filter.grade)) {
+      const stageAgnostic = gradeSegments(entry.grade).includes('通用')
+      if (!(stageAgnostic && editionPinned)) {
+        return false
+      }
     }
     if (filter.book) {
       const book = entry.curriculum?.book
