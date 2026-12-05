@@ -36,8 +36,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-integrity-relation",
@@ -76,8 +75,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-development-stage",
@@ -116,8 +114,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-natural-basis",
@@ -156,8 +153,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-ecological-fragile",
@@ -204,8 +200,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-resource-exhausted-city",
@@ -252,8 +247,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-urban-radiation",
@@ -292,8 +286,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-industrial-structure",
@@ -333,8 +326,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-watershed-coordination",
@@ -381,8 +373,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-resource-allocation",
@@ -421,8 +412,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   },
   {
     "id": "region-international-cooperation",
@@ -461,7 +451,6 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
-    "edition": "人教版"
+    "updatedAt": "2026-12-05"
   }
 ]

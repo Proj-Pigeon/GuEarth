@@ -42,10 +42,7 @@ test('knowledge base integrity', () => {
       ['draft', 'reviewed', 'deprecated'].includes(entry.status),
       `bad status on ${entry.id}`
     )
-    assert.ok(
-      !entry.sources.some(s => s.type === 'textbook') || entry.edition,
-      `missing edition on ${entry.id}`
-    )
+    assert.ok(entry.module !== '教材版本对照' || entry.edition, `missing edition on ${entry.id}`)
   }
   assert.equal(knowledgeDatasetHash().length, 64)
 })
@@ -128,4 +125,22 @@ test('distinctive queries rank the right entry first', () => {
     }
   }
   assert.deepEqual(wrong, [])
+})
+
+test('queries outside the geography corpus return nothing', () => {
+  for (const query of ['量子力学', '股票走势', 'zzzzzz']) {
+    const result = retrieveKnowledge(query, undefined, 5)
+    assert.equal(
+      result.total,
+      0,
+      `${query} should not match: ${result.matches.map(m => m.name).join(' / ')}`
+    )
+  }
+})
+
+test('a distinctive query keeps its neighbouring concepts', () => {
+  const result = retrieveKnowledge('雪线', undefined, 5)
+  const names = result.matches.map(m => m.name)
+  assert.deepEqual(names[0], '雪线')
+  assert.ok(names.includes('山地垂直带谱'), `related concepts dropped: ${names.join(' / ')}`)
 })

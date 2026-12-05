@@ -250,7 +250,7 @@ export function retrieveKnowledge(
   }
 }
 
-const KNOWLEDGE_RULES_VERSION = 1
+const KNOWLEDGE_RULES_VERSION = 2
 
 const KNOWLEDGE_FIELD_ORDER: (keyof KnowledgeEntry)[] = [
   'id',
