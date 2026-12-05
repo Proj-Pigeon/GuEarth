@@ -63,34 +63,74 @@ function gradeSegments(value: string): string[] {
   return joined ? [joined] : []
 }
 
+function gradeStage(value: string): '高中' | '初中' | undefined {
+  const segments = gradeSegments(value)
+  if (segments.includes('高中')) {
+    return '高中'
+  }
+  if (segments.includes('初中')) {
+    return '初中'
+  }
+  if (segments.some(segment => segment.startsWith('必修'))) {
+    return '高中'
+  }
+  if (segments.some(segment => /^[七八九]年级/.test(segment))) {
+    return '初中'
+  }
+  return undefined
+}
+
 function matchesGrade(entryGrade: string, filterGrade: string): boolean {
   const wanted = gradeSegments(filterGrade)
   if (wanted.length === 0) {
     return true
   }
   const segments = gradeSegments(entryGrade)
+  if (segments.includes('通用')) {
+    const entryStage = gradeStage(entryGrade)
+    if (!entryStage) {
+      return true
+    }
+    const filterSegments = gradeSegments(filterGrade)
+    const volumeOnly = filterSegments.some(
+      segment => segment.startsWith('必修') || /^[七八九]年级/.test(segment)
+    )
+    return !volumeOnly && gradeStage(filterGrade) === entryStage
+  }
   return wanted.every(segment =>
     segments.some(value => value === segment || value.startsWith(segment))
   )
 }
 
 function matchesEdition(entry: KnowledgeEntry, filterEdition: string): boolean {
-  if (!entry.edition) {
-    return false
+  const wanted = normalizeKnowledgeText(filterEdition)
+  if (entry.edition && normalizeKnowledgeText(entry.edition) === wanted) {
+    return true
   }
-  return normalizeKnowledgeText(entry.edition) === normalizeKnowledgeText(filterEdition)
+  return entry.curriculum ? normalizeKnowledgeText(entry.curriculum.edition) === wanted : false
+}
+
+function canonicalBook(value: string): string {
+  return normalizeKnowledgeText(value)
+    .replaceAll('册', '')
+    .replaceAll('第一', '一')
+    .replaceAll('第二', '二')
+    .replaceAll('第三', '三')
+    .replaceAll('1', '一')
+    .replaceAll('2', '二')
+    .replaceAll('3', '三')
 }
 
 function matchesBook(entryBook: string, filterBook: string): boolean {
-  const book = normalizeKnowledgeText(entryBook)
-  const wanted = normalizeKnowledgeText(filterBook)
+  const book = canonicalBook(entryBook)
+  const wanted = canonicalBook(filterBook)
   if (!wanted) {
     return true
   }
   if (book === wanted) {
     return true
   }
-  return !/[一二三1-9]/.test(wanted) && book.startsWith(wanted)
+  return !/[一二三]/.test(wanted) && book.startsWith(wanted)
 }
 
 export function extractKnowledgeTerms(query: string): string[] {

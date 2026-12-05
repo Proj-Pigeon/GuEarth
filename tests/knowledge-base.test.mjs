@@ -259,11 +259,50 @@ test('grade and edition filters narrow the candidate pool', () => {
   const all = retrieveKnowledge('气候', undefined, 5)
   const elective = retrieveKnowledge('气候', undefined, 5, { grade: '选择性必修' })
   assert.ok(elective.total > 0, 'grade filter dropped everything')
-  assert.ok(elective.matches.every(match => match.grade.includes('选择性必修')))
+  assert.ok(
+    elective.matches.every(
+      match => match.grade.includes('选择性必修') || match.grade.includes('通用')
+    )
+  )
   const edition = retrieveKnowledge('湘教版洋流', undefined, 5, { edition: '湘教版' })
   assert.ok(edition.total > 0, 'edition filter dropped everything')
   assert.ok(edition.matches.every(match => match.edition === '湘教版'))
   assert.ok(all.total >= elective.total)
+})
+
+test('a stage filter keeps stage-agnostic entries', () => {
+  for (const grade of ['初中', '高中']) {
+    const result = retrieveKnowledge('地形查询工具', undefined, 5, { grade })
+    assert.ok(
+      result.matches.some(match => match.grade.includes('通用')),
+      `${grade} filter dropped the tool entry`
+    )
+  }
+  const seniorEdition = retrieveKnowledge('人教版高中地理目录', undefined, 5, { grade: '高中' })
+  assert.ok(
+    seniorEdition.matches.some(match => match.grade === '高中·通用'),
+    'a stage filter dropped the edition summary'
+  )
+})
+
+test('book filters accept the textbook volume names', () => {
+  const canonical = retrieveKnowledge('气候', undefined, 5, { book: '必修一' })
+  const textbookName = retrieveKnowledge('气候', undefined, 5, { book: '必修第一册' })
+  assert.ok(canonical.total > 0, 'book filter dropped everything')
+  assert.deepEqual(
+    textbookName.matches.map(match => match.id),
+    canonical.matches.map(match => match.id)
+  )
+  const elective = retrieveKnowledge('气候', undefined, 5, { book: '选择性必修1' })
+  assert.ok(elective.total > 0, 'textbook volume name dropped everything')
+  assert.ok(elective.matches.every(match => match.curriculum?.book === '选择性必修一'))
+})
+
+test('an edition filter covers content written for that edition', () => {
+  const renjiao = retrieveKnowledge('洋流', undefined, 5, { edition: '人教版' })
+  assert.ok(renjiao.matches.some(match => match.id === 'ocean-current'))
+  const xiangjiao = retrieveKnowledge('洋流', undefined, 5, { edition: '湘教版' })
+  assert.ok(xiangjiao.matches.every(match => match.edition === '湘教版'))
 })
 
 test('a grade filter keeps stage-agnostic entries and composes with edition', () => {
