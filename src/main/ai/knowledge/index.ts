@@ -71,7 +71,7 @@ const knowledgeEntries = [
 const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
 const MAX_TOP_K = 5
-const RELATIVE_MIN_SCORE = 0.2
+const RELATIVE_MIN_SCORE = 0.1
 const EXACT_NAME_BONUS = 400
 const EXACT_ALIAS_BONUS = 300
 
