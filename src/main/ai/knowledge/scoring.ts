@@ -32,6 +32,22 @@ export function normalizeKnowledgeText(value: string): string {
   return value.toLocaleLowerCase('zh-CN').replaceAll(/[\s，。；：、“”‘’！？（）()、/\\|·_-]+/g, '')
 }
 
+const MODULE_ALIASES: Record<string, string> = {
+  地表形态的塑造: '地貌与地表形态',
+  地球上的大气: '大气运动与天气气候',
+  地球上的水: '水体运动与海气相互作用'
+}
+
+function resolveModuleFilter(module: string): string {
+  const normalized = normalizeKnowledgeText(module)
+  for (const [legacy, current] of Object.entries(MODULE_ALIASES)) {
+    if (normalizeKnowledgeText(legacy) === normalized) {
+      return normalizeKnowledgeText(current)
+    }
+  }
+  return normalized
+}
+
 function gradeSegments(value: string): string[] {
   const normalized = normalizeKnowledgeText(value)
   const parts = normalized.split('·').filter(Boolean)
@@ -63,6 +79,18 @@ function matchesEdition(entry: KnowledgeEntry, filterEdition: string): boolean {
     return false
   }
   return normalizeKnowledgeText(entry.edition) === normalizeKnowledgeText(filterEdition)
+}
+
+function matchesBook(entryBook: string, filterBook: string): boolean {
+  const book = normalizeKnowledgeText(entryBook)
+  const wanted = normalizeKnowledgeText(filterBook)
+  if (!wanted) {
+    return true
+  }
+  if (book === wanted) {
+    return true
+  }
+  return !/[一二三1-9]/.test(wanted) && book.startsWith(wanted)
 }
 
 export function extractKnowledgeTerms(query: string): string[] {
@@ -166,23 +194,27 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
   }
   const documentFrequency = new Map<string, number>()
   const inverseFrequency = (term: string): number => {
-    let frequency = documentFrequency.get(term)
-    if (frequency === undefined) {
-      frequency = 0
-      for (const part of fields.values()) {
-        if (part.searchable.includes(term)) {
-          frequency += 1
-        }
-      }
-      if (documentFrequency.size >= MAX_TERM_CACHE) {
-        documentFrequency.clear()
-      }
-      documentFrequency.set(term, frequency)
+    const cached = documentFrequency.get(term)
+    if (cached !== undefined) {
+      documentFrequency.delete(term)
+      documentFrequency.set(term, cached)
+      return cached
     }
-    if (frequency === 0) {
-      return 0
+    let frequency = 0
+    for (const part of fields.values()) {
+      if (part.searchable.includes(term)) {
+        frequency += 1
+      }
     }
-    return Math.log(1 + count / frequency)
+    const value = frequency === 0 ? 0 : Math.log(1 + count / frequency)
+    if (documentFrequency.size >= MAX_TERM_CACHE) {
+      const oldest = documentFrequency.keys().next()
+      if (!oldest.done) {
+        documentFrequency.delete(oldest.value)
+      }
+    }
+    documentFrequency.set(term, value)
+    return value
   }
   const labelScore = (labels: string[], terms: string[], weight: number): number => {
     if (labels.length === 0) {
@@ -232,7 +264,8 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
       total += exactBonus
       matchedFields.push('exact')
     }
-    if (module && normalizeKnowledgeText(entry.module).includes(normalizeKnowledgeText(module))) {
+    const moduleFilter = module ? resolveModuleFilter(module) : ''
+    if (moduleFilter && normalizeKnowledgeText(entry.module).includes(moduleFilter)) {
       total *= MODULE_WEIGHT
       matchedFields.push('module')
     }
@@ -257,15 +290,16 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     if (!filter) {
       return true
     }
-    if (filter.grade && !matchesGrade(entry.grade, filter.grade)) {
+    const editionPinned = filter.edition ? matchesEdition(entry, filter.edition) : false
+    if (filter.grade && !editionPinned && !matchesGrade(entry.grade, filter.grade)) {
       return false
     }
-    if (filter.edition && !matchesEdition(entry, filter.edition)) {
+    if (filter.edition && !editionPinned) {
       return false
     }
     if (filter.book) {
       const book = entry.curriculum?.book
-      if (!book || !normalizeKnowledgeText(book).includes(normalizeKnowledgeText(filter.book))) {
+      if (!book || !matchesBook(book, filter.book)) {
         return false
       }
     }
@@ -300,6 +334,13 @@ export function toKnowledgeMatch(
   }
 }
 
+export interface KnowledgeRanking {
+  query: string
+  matches: KnowledgeMatch[]
+  total: number
+  candidateTotal: number
+}
+
 export function rankKnowledgeEntries(
   entries: KnowledgeEntry[],
   scorer: KnowledgeScorer,
@@ -307,10 +348,10 @@ export function rankKnowledgeEntries(
   module?: string,
   topK = DEFAULT_TOP_K,
   filter?: KnowledgeFilter
-): { query: string; matches: KnowledgeMatch[]; total: number } {
+): KnowledgeRanking {
   const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
   if (!cleanQuery) {
-    return { query: '', matches: [], total: 0 }
+    return { query: '', matches: [], total: 0, candidateTotal: 0 }
   }
   const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
   const ranked = entries
@@ -331,6 +372,7 @@ export function rankKnowledgeEntries(
     matches: relevant
       .slice(0, limit)
       .map(item => toKnowledgeMatch(item.entry, Math.round(item.score), item.matchedFields)),
-    total: relevant.length
+    total: relevant.length,
+    candidateTotal: ranked.length
   }
 }

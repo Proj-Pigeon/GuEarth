@@ -111,6 +111,62 @@ test('a book filter stays inside that volume', () => {
   assert.ok(elective.matches.every(match => match.curriculum?.book === '选择性必修一'))
 })
 
+test('a book filter works outside 必修一', () => {
+  const result = retrieveKnowledge('人口', undefined, 5, { book: '必修二' })
+  assert.ok(result.total > 0, 'book filter dropped everything')
+  assert.ok(result.matches.every(match => match.curriculum?.book === '必修二'))
+})
+
+test('an entry never cites a volume that contradicts its grade', () => {
+  const mismatched = []
+  for (const entry of getAllKnowledgeEntries()) {
+    const book = entry.curriculum?.book
+    if (!book) {
+      continue
+    }
+    const volume = /^高中·(必修[一二三]|选择性必修[一二三])$/.exec(entry.grade)?.[1]
+    if (volume && book !== volume) {
+      mismatched.push(`${entry.id}: grade=${entry.grade} book=${book}`)
+    }
+    if (entry.grade === '初中' && !/^[七八九]年级/.test(book)) {
+      mismatched.push(`${entry.id}: 初中条目引用了 ${book}`)
+    }
+  }
+  assert.deepEqual(mismatched, [])
+})
+
+test('every curriculum label is complete enough to filter on', () => {
+  const broken = []
+  for (const entry of getAllKnowledgeEntries()) {
+    const curriculum = entry.curriculum
+    if (!curriculum) {
+      continue
+    }
+    if (!curriculum.book) {
+      broken.push(`${entry.id}: 缺 book`)
+    }
+    if (!curriculum.chapter) {
+      broken.push(`${entry.id}: 缺 chapter`)
+    }
+    if (curriculum.section && !/^第[一二三四五六七八九十]+节/.test(curriculum.section)) {
+      broken.push(`${entry.id}: section 写法异常 ${curriculum.section}`)
+    }
+  }
+  assert.deepEqual(broken, [])
+})
+
+test('most entries know which volume they belong to', () => {
+  const all = getAllKnowledgeEntries()
+  const withBook = all.filter(entry => entry.curriculum?.book).length
+  assert.ok(withBook >= 210, `only ${withBook}/${all.length} entries carry a book`)
+})
+
+test('the exported entry list cannot mutate the dataset', () => {
+  const first = getAllKnowledgeEntries()
+  first.push({ ...first[0], id: 'injected-entry' })
+  assert.ok(!getAllKnowledgeEntries().some(entry => entry.id === 'injected-entry'))
+})
+
 test('grades use the known curriculum labels', () => {
   const allowed = new Set([
     '初中',
@@ -208,6 +264,21 @@ test('grade and edition filters narrow the candidate pool', () => {
   assert.ok(edition.total > 0, 'edition filter dropped everything')
   assert.ok(edition.matches.every(match => match.edition === '湘教版'))
   assert.ok(all.total >= elective.total)
+})
+
+test('a grade filter keeps stage-agnostic entries and composes with edition', () => {
+  const combined = retrieveKnowledge('湘教版怎么分册', undefined, 5, {
+    grade: '必修一',
+    edition: '湘教版'
+  })
+  assert.ok(combined.total > 0, 'grade + edition combination returned nothing')
+  assert.ok(combined.matches.every(match => match.edition === '湘教版'))
+})
+
+test('candidateTotal reports the scored pool behind the matches', () => {
+  const result = retrieveKnowledge('气候', undefined, 5)
+  assert.ok(result.candidateTotal >= result.total, `${result.candidateTotal} < ${result.total}`)
+  assert.ok(result.candidateTotal > 0, 'candidateTotal dropped to zero')
 })
 
 test('queries outside the geography corpus return nothing', () => {

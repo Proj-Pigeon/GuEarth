@@ -38,7 +38,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 地球和地图",
       "section": "第一节 地球和地球仪"
     }
   },
@@ -82,7 +82,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 地球和地图",
       "section": "第一节 地球和地球仪"
     }
   },
@@ -126,7 +126,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 地球和地图",
       "section": "第三节 地图的阅读"
     }
   },
@@ -170,7 +170,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 地球和地图",
       "section": "第四节 地形图的判读"
     }
   },
@@ -213,7 +213,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 地球和地图",
       "section": "第四节 地形图的判读"
     }
   },
@@ -256,7 +256,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 地球和地图",
       "section": "第二节 地球的运动"
     }
   },
@@ -300,7 +300,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 陆地和海洋",
       "section": "第一节 大洲和大洋"
     }
   },
@@ -343,7 +343,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 陆地和海洋",
       "section": "第二节 海陆的变迁"
     }
   },
@@ -386,7 +386,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第三章",
+      "chapter": "第三章 天气与气候",
       "section": "第一节 多变的天气"
     }
   },
@@ -431,7 +431,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第三章",
+      "chapter": "第三章 天气与气候",
       "section": "第四节 世界的气候"
     }
   },
@@ -474,7 +474,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第四章",
+      "chapter": "第四章 居民与聚落",
       "section": "第一节 人口与人种"
     }
   },
@@ -519,8 +519,8 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级上册",
-      "chapter": "第四章",
-      "section": "第三节 人类的聚居地——聚落"
+      "chapter": "第四章 居民与聚落",
+      "section": "第三节 人类的居住地——聚落"
     }
   },
   {
@@ -614,7 +614,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级下册",
-      "chapter": "第七章",
+      "chapter": "第七章 我们邻近的国家和地区",
       "section": "第一节 日本"
     }
   },
@@ -667,7 +667,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级下册",
-      "chapter": "第七章",
+      "chapter": "第七章 我们邻近的国家和地区",
       "section": "第三节 印度"
     }
   },
@@ -721,7 +721,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级下册",
-      "chapter": "第七章",
+      "chapter": "第七章 我们邻近的国家和地区",
       "section": "第四节 俄罗斯"
     }
   },
@@ -774,7 +774,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级下册",
-      "chapter": "第九章",
+      "chapter": "第九章 西半球的国家",
       "section": "第一节 美国"
     }
   },
@@ -827,7 +827,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级下册",
-      "chapter": "第九章",
+      "chapter": "第九章 西半球的国家",
       "section": "第二节 巴西"
     }
   },
@@ -882,7 +882,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "七年级下册",
-      "chapter": "第八章",
+      "chapter": "第八章 东半球其他的国家和地区",
       "section": "第四节 澳大利亚"
     }
   },
@@ -928,7 +928,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 从世界看中国",
       "section": "第一节 疆域"
     }
   },
@@ -972,7 +972,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 从世界看中国",
       "section": "第一节 疆域"
     }
   },
@@ -1016,7 +1016,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 从世界看中国",
       "section": "第二节 人口"
     }
   },
@@ -1060,7 +1060,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第一章",
+      "chapter": "第一章 从世界看中国",
       "section": "第三节 民族"
     }
   },
@@ -1105,7 +1105,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 中国的自然环境",
       "section": "第一节 地形和地势"
     }
   },
@@ -1150,7 +1150,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 中国的自然环境",
       "section": "第二节 气候"
     }
   },
@@ -1195,7 +1195,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 中国的自然环境",
       "section": "第三节 河流"
     }
   },
@@ -1248,7 +1248,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 中国的自然环境",
       "section": "第三节 河流"
     }
   },
@@ -1301,7 +1301,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 中国的自然环境",
       "section": "第三节 河流"
     }
   },
@@ -1346,7 +1346,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 中国的自然环境",
       "section": "第四节 自然灾害"
     }
   },
@@ -1391,7 +1391,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第三章",
+      "chapter": "第三章 中国的自然资源",
       "section": "第二节 土地资源"
     }
   },
@@ -1436,7 +1436,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第三章",
+      "chapter": "第三章 中国的自然资源",
       "section": "第三节 水资源"
     }
   },
@@ -1481,7 +1481,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第四章",
+      "chapter": "第四章 中国的经济发展",
       "section": "第二节 农业"
     }
   },
@@ -1527,7 +1527,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第四章",
+      "chapter": "第四章 中国的经济发展",
       "section": "第三节 工业"
     }
   },
@@ -1618,7 +1618,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
-      "chapter": "第二章",
+      "chapter": "第二章 中国的自然环境",
       "section": "第一节 地形和地势"
     }
   },
@@ -1634,7 +1634,7 @@
     "features": ["相对高度和坡度通常较大", "山地内部可包含山峰、山谷、山脊和盆地"],
     "sources": [
       {
-        "title": "人民教育出版社 普通高中教科书 地理 必修第一册 第四章 地貌 / 选择性必修1 第二章 地表形态的塑造",
+        "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第一节 地形和地势",
         "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
@@ -1653,8 +1653,9 @@
     ],
     "curriculum": {
       "edition": "人教版",
-      "book": "必修一",
-      "chapter": "第四章 地貌"
+      "book": "八年级上册",
+      "chapter": "第二章 中国的自然环境",
+      "section": "第一节 地形和地势"
     }
   },
   {
@@ -1672,7 +1673,7 @@
     ],
     "sources": [
       {
-        "title": "人民教育出版社 普通高中教科书 地理 必修第一册 第四章 地貌 / 选择性必修1 第二章 地表形态的塑造",
+        "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第一节 地形和地势",
         "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
@@ -1691,8 +1692,9 @@
     ],
     "curriculum": {
       "edition": "人教版",
-      "book": "必修一",
-      "chapter": "第四章 地貌"
+      "book": "八年级上册",
+      "chapter": "第二章 中国的自然环境",
+      "section": "第一节 地形和地势"
     }
   },
   {
@@ -1707,7 +1709,7 @@
     "features": ["坡度通常较小", "河流沉积平原常具有较厚的松散沉积物"],
     "sources": [
       {
-        "title": "人民教育出版社 普通高中教科书 地理 必修第一册 第四章 地貌 / 选择性必修1 第二章 地表形态的塑造",
+        "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第一节 地形和地势",
         "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
@@ -1722,8 +1724,9 @@
     "formation": ["河流沉积或地壳沉降形成", "地势低平，起伏较小", "沉积平原常具有深厚的松散沉积物"],
     "curriculum": {
       "edition": "人教版",
-      "book": "必修一",
-      "chapter": "第四章 地貌"
+      "book": "八年级上册",
+      "chapter": "第二章 中国的自然环境",
+      "section": "第一节 地形和地势"
     }
   }
 ]

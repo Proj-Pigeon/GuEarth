@@ -8,9 +8,9 @@ import regionalEntries from './entries-regional.json'
 import securityEntries from './entries-security.json'
 import toolEntries from './entries-tools.json'
 import { createKnowledgeScorer, rankKnowledgeEntries } from './scoring'
-import type { KnowledgeFilter } from './scoring'
+import type { KnowledgeFilter, KnowledgeRanking } from './scoring'
 
-export type { KnowledgeFilter } from './scoring'
+export type { KnowledgeFilter, KnowledgeRanking } from './scoring'
 export { rankKnowledgeEntries } from './scoring'
 
 export interface KnowledgeSource {
@@ -91,11 +91,11 @@ export function retrieveKnowledge(
   module?: string,
   topK = DEFAULT_TOP_K,
   filter?: KnowledgeFilter
-): { query: string; matches: KnowledgeMatch[]; total: number } {
+): KnowledgeRanking {
   return rankKnowledgeEntries(knowledgeEntries, knowledgeScorer, query, module, topK, filter)
 }
 
-const KNOWLEDGE_RULES_VERSION = 5
+const KNOWLEDGE_RULES_VERSION = 6
 
 const KNOWLEDGE_FIELD_ORDER: (keyof KnowledgeEntry)[] = [
   'id',
@@ -138,7 +138,7 @@ export function knowledgeEntryCount(): number {
 }
 
 export function getAllKnowledgeEntries(): KnowledgeEntry[] {
-  return knowledgeEntries
+  return [...knowledgeEntries]
 }
 
 export function knowledgeDatasetHash(): string {

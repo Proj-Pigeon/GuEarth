@@ -42,6 +42,7 @@ export interface KnowledgeSearchResult {
   query: string
   matches: KnowledgeSearchMatch[]
   total: number
+  candidateTotal: number
 }
 
 export interface HawdbOpenPayload {

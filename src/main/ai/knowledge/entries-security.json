@@ -48,7 +48,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第一章",
+      "chapter": "第一章 自然环境与人类社会",
       "section": "第一节 自然环境的服务功能"
     }
   },
@@ -93,7 +93,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第一章",
+      "chapter": "第一章 自然环境与人类社会",
       "section": "第二节 自然资源及其利用"
     }
   },
@@ -138,7 +138,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第二章",
+      "chapter": "第二章 资源安全与国家安全",
       "section": "第一节 资源安全对国家安全的影响"
     }
   },
@@ -183,7 +183,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第二章",
+      "chapter": "第二章 资源安全与国家安全",
       "section": "第二节 中国的能源安全"
     }
   },
@@ -228,7 +228,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第二章",
+      "chapter": "第二章 资源安全与国家安全",
       "section": "第三节 中国的耕地资源与粮食安全"
     }
   },
@@ -273,7 +273,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第二章",
+      "chapter": "第二章 资源安全与国家安全",
       "section": "第四节 海洋空间资源开发与国家安全"
     }
   },
@@ -318,7 +318,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第三章",
+      "chapter": "第三章 环境安全与国家安全",
       "section": "第一节 环境安全对国家安全的影响"
     }
   },
@@ -363,7 +363,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第三章",
+      "chapter": "第三章 环境安全与国家安全",
       "section": "第二节 环境污染与国家安全"
     }
   },
@@ -408,7 +408,7 @@
     "curriculum": {
       "edition": "人教版",
       "book": "选择性必修三",
-      "chapter": "第三章",
+      "chapter": "第三章 环境安全与国家安全",
       "section": "第三节 生态保护与国家安全"
     }
   },
@@ -468,7 +468,9 @@
     "updatedAt": "2026-12-05",
     "curriculum": {
       "edition": "人教版",
-      "book": "选择性必修三"
+      "book": "选择性必修三",
+      "chapter": "第三章 环境安全与国家安全",
+      "section": "第四节 全球气候变化与国家安全"
     }
   }
 ]

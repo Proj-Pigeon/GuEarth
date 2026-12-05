@@ -134,3 +134,24 @@ test('an empty query scores nothing', () => {
   const scorer = createKnowledgeScorer([entry('a', { name: '洋流' })])
   assert.equal(scorer.score(entry('a', { name: '洋流' }), '   ').score, 0)
 })
+
+test('a legacy module name still lifts the score', () => {
+  const item = entry('legacy', {
+    name: '雪线',
+    definition: '雪线是年降雪量与消融量平衡的界线。',
+    module: '地貌与地表形态'
+  })
+  const scorer = createKnowledgeScorer([item])
+  const lifted = scorer.score(item, '雪线', '地表形态的塑造')
+  assert.ok(lifted.matchedFields.includes('module'), 'legacy module name stopped matching')
+  assert.ok(lifted.score > scorer.score(item, '雪线', undefined).score)
+})
+
+test('a version note ignores the grade filter but only when an edition is pinned', () => {
+  const note = entry('note', { name: '湘教版册次', grade: '高中·通用', edition: '湘教版' })
+  const concept = entry('concept', { name: '气压带', grade: '高中·必修一' })
+  const scorer = createKnowledgeScorer([note, concept])
+  assert.equal(scorer.matchesFilter(note, { grade: '必修一', edition: '湘教版' }), true)
+  assert.equal(scorer.matchesFilter(note, { grade: '必修一' }), false)
+  assert.equal(scorer.matchesFilter(concept, { grade: '必修一', edition: '湘教版' }), false)
+})
