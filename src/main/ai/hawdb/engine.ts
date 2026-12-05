@@ -806,6 +806,7 @@ export class EoqHawdbEngine {
           return scored
         }
         return {
+          ...scored,
           score: scored.score + bm25 * BM25_WEIGHT,
           matchedFields: scored.matchedFields.includes('bm25')
             ? scored.matchedFields

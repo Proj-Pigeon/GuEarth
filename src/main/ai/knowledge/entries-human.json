@@ -1146,7 +1146,21 @@
       "book": "必修二",
       "chapter": "第三章 产业区位因素",
       "section": "第一节 农业区位因素及其变化"
-    }
+    },
+    "typicalPlaces": [
+      {
+        "name": "松嫩平原",
+        "longitude": 126,
+        "latitude": 46,
+        "note": "商品谷物农业，地广人稀、机械化程度高"
+      },
+      {
+        "name": "长江中下游平原",
+        "longitude": 117,
+        "latitude": 30.5,
+        "note": "水稻种植业，人口密集、精耕细作"
+      }
+    ]
   },
   {
     "id": "industry-agglomeration",

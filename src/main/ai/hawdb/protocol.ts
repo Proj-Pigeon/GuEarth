@@ -41,6 +41,7 @@ export interface KnowledgeSearchMatch extends KnowledgeMatch {
 export interface KnowledgeSearchResult {
   query: string
   matches: KnowledgeSearchMatch[]
+  returned: number
   total: number
   candidateTotal: number
 }

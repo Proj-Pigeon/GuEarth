@@ -9,10 +9,14 @@ export interface KnowledgeFilter {
 export interface KnowledgeScore {
   score: number
   matchedFields: string[]
+  coverage: number
+  outOfVocabularyRatio: number
 }
 
 export const KNOWLEDGE_RELATIVE_MIN_SCORE = 0.1
+export const KNOWLEDGE_MAX_OOV_RATIO = 0.7
 const CURRICULUM_WEIGHT = 0.8
+const CURRICULUM_UNFILTERED_WEIGHT = 0.7
 const MODULE_WEIGHT = 1.15
 const EXACT_NAME_BONUS = 400
 const EXACT_ALIAS_BONUS = 300
@@ -233,7 +237,7 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     content: totalContent / count
   }
   const documentFrequency = new Map<string, number>()
-  const inverseFrequency = (term: string): number => {
+  const documentFrequencyOf = (term: string): number => {
     const cached = documentFrequency.get(term)
     if (cached !== undefined) {
       documentFrequency.delete(term)
@@ -246,16 +250,17 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
         frequency += 1
       }
     }
-    const value = frequency === 0 ? 0 : Math.log(1 + count / frequency)
     if (documentFrequency.size >= MAX_TERM_CACHE) {
       const oldest = documentFrequency.keys().next()
       if (!oldest.done) {
         documentFrequency.delete(oldest.value)
       }
     }
-    documentFrequency.set(term, value)
-    return value
+    documentFrequency.set(term, frequency)
+    return frequency
   }
+  const inverseFrequency = (term: string): number =>
+    Math.log(1 + count / (documentFrequencyOf(term) + 0.5))
   const labelScore = (labels: string[], terms: string[], weight: number): number => {
     if (labels.length === 0) {
       return 0
@@ -324,7 +329,24 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     if (entry.type === 'curriculum') {
       total *= CURRICULUM_WEIGHT
     }
-    return { score: total, matchedFields }
+    let matchedIdf = 0
+    let knownIdf = 0
+    let outOfVocabulary = 0
+    for (const term of terms) {
+      const frequency = documentFrequencyOf(term)
+      if (frequency === 0) {
+        outOfVocabulary += 1
+        continue
+      }
+      const weight = inverseFrequency(term)
+      knownIdf += weight
+      if (parts.searchable.includes(term)) {
+        matchedIdf += weight
+      }
+    }
+    const coverage = knownIdf > 0 ? matchedIdf / knownIdf : 0
+    const outOfVocabularyRatio = terms.length > 0 ? outOfVocabulary / terms.length : 0
+    return { score: total, matchedFields, coverage, outOfVocabularyRatio }
   }
   const matchesFilter = (entry: KnowledgeEntry, filter?: KnowledgeFilter): boolean => {
     if (!filter) {
@@ -354,7 +376,8 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
 export function toKnowledgeMatch(
   entry: KnowledgeEntry,
   score: number,
-  matchedFields: string[]
+  matchedFields: string[],
+  relevance: number
 ): KnowledgeMatch {
   return {
     id: entry.id,
@@ -373,13 +396,15 @@ export function toKnowledgeMatch(
     status: entry.status,
     updatedAt: entry.updatedAt,
     score,
-    matchedFields
+    matchedFields,
+    relevance
   }
 }
 
 export interface KnowledgeRanking {
   query: string
   matches: KnowledgeMatch[]
+  returned: number
   total: number
   candidateTotal: number
 }
@@ -394,14 +419,22 @@ export function rankKnowledgeEntries(
 ): KnowledgeRanking {
   const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
   if (!cleanQuery) {
-    return { query: '', matches: [], total: 0, candidateTotal: 0 }
+    return { query: '', matches: [], returned: 0, total: 0, candidateTotal: 0 }
   }
   const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
   const ranked = entries
     .filter(entry => entry.status !== 'deprecated' && scorer.matchesFilter(entry, filter))
     .map(entry => {
       const result = scorer.score(entry, cleanQuery, module)
-      return { entry, ...result }
+      const penalty =
+        !filter?.edition && entry.type === 'curriculum' ? CURRICULUM_UNFILTERED_WEIGHT : 1
+      return {
+        entry,
+        score: result.score * penalty,
+        matchedFields: result.matchedFields,
+        coverage: result.coverage,
+        outOfVocabularyRatio: result.outOfVocabularyRatio
+      }
     })
     .filter(item => item.score > 0)
     .sort(
@@ -409,12 +442,20 @@ export function rankKnowledgeEntries(
         right.score - left.score || left.entry.name.localeCompare(right.entry.name, 'zh-CN')
     )
   const topScore = ranked[0]?.score ?? 0
-  const relevant = ranked.filter(item => item.score >= topScore * KNOWLEDGE_RELATIVE_MIN_SCORE)
+  const rankedOutOfVocabulary = ranked[0]?.outOfVocabularyRatio ?? 0
+  const relevant =
+    rankedOutOfVocabulary > KNOWLEDGE_MAX_OOV_RATIO
+      ? []
+      : ranked.filter(item => item.score >= topScore * KNOWLEDGE_RELATIVE_MIN_SCORE)
+  const matches = relevant
+    .slice(0, limit)
+    .map(item =>
+      toKnowledgeMatch(item.entry, Math.round(item.score), item.matchedFields, item.coverage)
+    )
   return {
     query: cleanQuery,
-    matches: relevant
-      .slice(0, limit)
-      .map(item => toKnowledgeMatch(item.entry, Math.round(item.score), item.matchedFields)),
+    matches,
+    returned: matches.length,
     total: relevant.length,
     candidateTotal: ranked.length
   }

@@ -71,6 +71,7 @@ export interface KnowledgeMatch {
   updatedAt: string
   score: number
   matchedFields: string[]
+  relevance: number
 }
 
 const knowledgeEntries = [

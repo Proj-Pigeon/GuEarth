@@ -433,7 +433,21 @@
       "book": "七年级上册",
       "chapter": "第三章 天气与气候",
       "section": "第四节 世界的气候"
-    }
+    },
+    "typicalPlaces": [
+      {
+        "name": "新加坡",
+        "longitude": 103.8,
+        "latitude": 1.3,
+        "note": "热带雨林气候，全年高温多雨"
+      },
+      {
+        "name": "开罗",
+        "longitude": 31.2,
+        "latitude": 30,
+        "note": "热带沙漠气候，全年炎热干燥"
+      }
+    ]
   },
   {
     "id": "junior-world-population",
@@ -1152,7 +1166,21 @@
       "book": "八年级上册",
       "chapter": "第二章 中国的自然环境",
       "section": "第二节 气候"
-    }
+    },
+    "typicalPlaces": [
+      {
+        "name": "北京",
+        "longitude": 116.4,
+        "latitude": 39.9,
+        "note": "温带季风气候代表站"
+      },
+      {
+        "name": "广州",
+        "longitude": 113.3,
+        "latitude": 23.1,
+        "note": "亚热带季风气候代表站"
+      }
+    ]
   },
   {
     "id": "junior-china-rivers",
@@ -1197,14 +1225,28 @@
       "book": "八年级上册",
       "chapter": "第二章 中国的自然环境",
       "section": "第三节 河流"
-    }
+    },
+    "typicalPlaces": [
+      {
+        "name": "长江中游",
+        "longitude": 114,
+        "latitude": 30.5,
+        "note": "径流量大、汛期长，水系完整"
+      },
+      {
+        "name": "黄河中游",
+        "longitude": 110,
+        "latitude": 35,
+        "note": "含沙量大，水土流失典型河段"
+      }
+    ]
   },
   {
     "id": "junior-china-yangtze",
     "type": "place",
     "name": "长江",
     "aliases": ["扬子江"],
-    "keywords": ["第一长河", "黄金水道", "水能", "宜昌", "湖口"],
+    "keywords": ["第一长河", "黄金水道", "水能", "宜昌", "湖口", "上中下游", "分界"],
     "module": "初中地理·中国地理",
     "grade": "初中",
     "definition": "长江发源于青藏高原唐古拉山脉，注入东海，全长约6300千米，是中国第一长河。长江水量大、航运价值高，被称为\"黄金水道\"，上游水能资源丰富。",
