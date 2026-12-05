@@ -40,6 +40,9 @@ const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
 const MAX_TOP_K = 5
 const MAX_RELATED_CONCEPTS = 4
+const RELATIVE_MIN_SCORE = 0.2
+const EXACT_NAME_BONUS = 400
+const EXACT_ALIAS_BONUS = 300
 const SNAPSHOT_FILE_NAME = 'snapshot.json'
 
 interface SnapshotDocument {
@@ -175,9 +178,19 @@ function fieldMatchCount(value: string, terms: string[]): number {
   return terms.reduce((score, term) => score + (normalized.includes(term) ? 1 : 0), 0)
 }
 
+function exactMatchBonus(entry: KnowledgeEntry, normalizedQuery: string): number {
+  if (normalizeLookupText(entry.name) === normalizedQuery) {
+    return EXACT_NAME_BONUS
+  }
+  return entry.aliases.some(alias => normalizeLookupText(alias) === normalizedQuery)
+    ? EXACT_ALIAS_BONUS
+    : 0
+}
+
 function scoreEntryFields(
   entry: KnowledgeEntry,
   terms: string[],
+  normalizedQuery: string,
   module?: string
 ): { boost: number; matchedFields: string[] } {
   const matchedFields: string[] = []
@@ -201,7 +214,11 @@ function scoreEntryFields(
     placeContent
   ].join(' ')
   const contentScore = fieldMatchCount(content, terms)
-  let boost = nameScore * 100 + aliasScore * 80 + keywordScore * 45 + contentScore * 12
+  const exactBonus = exactMatchBonus(entry, normalizedQuery)
+  let boost = nameScore * 100 + aliasScore * 80 + keywordScore * 45 + contentScore * 12 + exactBonus
+  if (exactBonus) {
+    matchedFields.push('exact')
+  }
   if (module && normalizeLookupText(entry.module).includes(normalizeLookupText(module))) {
     boost += 25
     matchedFields.push('module')
@@ -232,6 +249,7 @@ function toKnowledgeMatch(
     name: entry.name,
     module: entry.module,
     grade: entry.grade,
+    edition: entry.edition,
     definition: entry.definition,
     features: entry.features ?? [],
     formation: entry.formation ?? [],
@@ -857,6 +875,7 @@ export class EoqHawdbEngine {
     }
     const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
     const terms = extractQueryTerms(cleanQuery)
+    const normalizedQuery = normalizeLookupText(cleanQuery)
     const bm25Scores = new Map<string, number>()
     try {
       const rows = this.requireDb()
@@ -877,7 +896,7 @@ export class EoqHawdbEngine {
         continue
       }
       const bm25 = bm25Scores.get(entry.id) ?? 0
-      const { boost, matchedFields } = scoreEntryFields(entry, terms, module)
+      const { boost, matchedFields } = scoreEntryFields(entry, terms, normalizedQuery, module)
       const combinedScore = Math.round((bm25 * 15 + boost) * 100) / 100
       if (combinedScore <= 0) {
         continue
@@ -892,7 +911,9 @@ export class EoqHawdbEngine {
       (left, right) =>
         right.score - left.score || left.entry.name.localeCompare(right.entry.name, 'zh-CN')
     )
-    const topMatches: KnowledgeSearchMatch[] = ranked.slice(0, limit).map(item => {
+    const topScore = ranked[0]?.score ?? 0
+    const relevant = ranked.filter(item => item.score >= topScore * RELATIVE_MIN_SCORE)
+    const topMatches: KnowledgeSearchMatch[] = relevant.slice(0, limit).map(item => {
       const base = toKnowledgeMatch(item.entry, item.score, item.matchedFields)
       const relatedConcepts = this.queryRelatedConcepts(item.entry.id)
       return relatedConcepts.length > 0 ? { ...base, relatedConcepts } : base

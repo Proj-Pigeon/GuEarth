@@ -42,8 +42,22 @@ test('knowledge base integrity', () => {
       ['draft', 'reviewed', 'deprecated'].includes(entry.status),
       `bad status on ${entry.id}`
     )
+    assert.ok(
+      !entry.sources.some(s => s.type === 'textbook') || entry.edition,
+      `missing edition on ${entry.id}`
+    )
   }
   assert.equal(knowledgeDatasetHash().length, 64)
+})
+
+test('every curriculum edition carries its own entry', () => {
+  const editions = getAllKnowledgeEntries()
+    .filter(entry => entry.module === '教材版本对照')
+    .map(entry => entry.edition)
+  assert.deepEqual(
+    new Set(editions),
+    new Set(['中华地图版', '中图版', '人教版', '湘教版', '鲁教版'])
+  )
 })
 
 test('knowledge dataset hash ignores entry order and key layout', () => {
@@ -90,4 +104,28 @@ test('representative retrieval hits', () => {
     }
   }
   assert.deepEqual(misses, [])
+})
+
+test('distinctive queries rank the right entry first', () => {
+  const firsts = [
+    ['雪线', '雪线'],
+    ['厄尔尼诺', '厄尔尼诺与拉尼娜'],
+    ['洋流', '洋流'],
+    ['中欧班列有什么优势', '中欧班列'],
+    ['寒潮的降温标准', '寒潮'],
+    ['资源枯竭型城市转型', '资源枯竭型城市转型'],
+    ['陆地五种基本地形', '陆地五种基本地形'],
+    ['台风是怎么形成的', '台风灾害'],
+    ['湘教版怎么分册', '湘教版高中地理册次安排'],
+    ['人教版高中地理目录', '人教版高中地理册次安排']
+  ]
+  const wrong = []
+  for (const [query, expectedName] of firsts) {
+    const result = retrieveKnowledge(query, undefined, 3)
+    const first = result.matches[0]?.name ?? '(无命中)'
+    if (first !== expectedName) {
+      wrong.push(`${query} -> 期望 ${expectedName}，实际 ${first}`)
+    }
+  }
+  assert.deepEqual(wrong, [])
 })

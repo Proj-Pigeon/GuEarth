@@ -18,6 +18,16 @@ registerHooks({
       }
       throw error
     }
+  },
+  load(url, context, nextLoad) {
+    if (url.endsWith('.json')) {
+      return {
+        format: 'module',
+        source: `export default ${readFileSync(fileURLToPath(url), 'utf8')}`,
+        shortCircuit: true
+      }
+    }
+    return nextLoad(url, context)
   }
 })
 
@@ -35,19 +45,10 @@ const { EoqHawdbEngine } = await import('../src/main/ai/hawdb/engine.ts')
 const { EoqHawdbClient } = await import('../src/main/ai/hawdb/client.ts')
 const { AiMemoryStore } = await import('../src/main/ai/memoryStore.ts')
 const { AiChatHistoryStore } = await import('../src/main/ai/chatHistoryStore.ts')
+const { getAllKnowledgeEntries } = await import('../src/main/ai/knowledge/index.ts')
 
 function loadKnowledgeFixtures() {
-  const files = [
-    'entries-physical.json',
-    'entries-human.json',
-    'entries-regional.json',
-    'entries-security.json',
-    'entries-junior.json',
-    'entries-tools.json'
-  ]
-  return files.flatMap(file =>
-    JSON.parse(readFileSync(resolve(repoRoot, 'src/main/ai/knowledge', file), 'utf8'))
-  )
+  return getAllKnowledgeEntries()
 }
 
 function sampleConversation(id, updatedAt, title, userText, summary) {
