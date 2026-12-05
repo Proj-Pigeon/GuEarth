@@ -92,6 +92,44 @@ test('filters exclude entries before scoring', () => {
   assert.equal(scorer.matchesFilter(required, undefined), true)
 })
 
+test('a curriculum entry yields to the concept it describes', () => {
+  const concept = entry('concept', { name: '洋流', definition: '洋流是海水的大规模流动。' })
+  const note = {
+    ...entry('note', { name: '湘教版洋流在必修一', definition: '洋流是海水的大规模流动。' }),
+    type: 'curriculum'
+  }
+  const scorer = createKnowledgeScorer([concept, note])
+  const conceptScore = scorer.score(concept, '洋流', undefined)
+  const noteScore = scorer.score(note, '洋流', undefined)
+  assert.ok(
+    noteScore.score < conceptScore.score,
+    `note ${noteScore.score} vs concept ${conceptScore.score}`
+  )
+})
+
+test('a matching module lifts the score', () => {
+  const item = entry('module', {
+    name: '雪线',
+    definition: '雪线是年降雪量与消融量平衡的界线。',
+    module: '自然环境的整体性'
+  })
+  const scorer = createKnowledgeScorer([item])
+  const plain = scorer.score(item, '雪线', undefined)
+  const lifted = scorer.score(item, '雪线', '整体性')
+  assert.ok(lifted.score > plain.score, `lifted ${lifted.score} vs plain ${plain.score}`)
+  assert.ok(lifted.matchedFields.includes('module'))
+})
+
+test('grade filters never leak across volumes', () => {
+  const required = entry('req', { name: '气压带', grade: '高中·必修一' })
+  const elective = entry('ele', { name: '气压带风带', grade: '高中·选择性必修一' })
+  const scorer = createKnowledgeScorer([required, elective])
+  assert.equal(scorer.matchesFilter(elective, { grade: '必修一' }), false)
+  assert.equal(scorer.matchesFilter(required, { grade: '必修一' }), true)
+  assert.equal(scorer.matchesFilter(required, { grade: '高中必修一' }), true)
+  assert.equal(scorer.matchesFilter(elective, { grade: '选择性必修' }), true)
+})
+
 test('an empty query scores nothing', () => {
   const scorer = createKnowledgeScorer([entry('a', { name: '洋流' })])
   assert.equal(scorer.score(entry('a', { name: '洋流' }), '   ').score, 0)

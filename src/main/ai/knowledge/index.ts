@@ -7,10 +7,11 @@ import physicalEntries from './entries-physical.json'
 import regionalEntries from './entries-regional.json'
 import securityEntries from './entries-security.json'
 import toolEntries from './entries-tools.json'
-import { createKnowledgeScorer, KNOWLEDGE_RELATIVE_MIN_SCORE } from './scoring'
-import type { KnowledgeFilter, KnowledgeScorer } from './scoring'
+import { createKnowledgeScorer, rankKnowledgeEntries } from './scoring'
+import type { KnowledgeFilter } from './scoring'
 
 export type { KnowledgeFilter } from './scoring'
+export { rankKnowledgeEntries } from './scoring'
 
 export interface KnowledgeSource {
   title: string
@@ -72,67 +73,9 @@ const knowledgeEntries = [
   ...editionEntries,
   ...toolEntries
 ] as KnowledgeEntry[]
-const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
-const MAX_TOP_K = 5
 
 const knowledgeScorer = createKnowledgeScorer(knowledgeEntries)
-
-function toMatch(entry: KnowledgeEntry, score: number, matchedFields: string[]): KnowledgeMatch {
-  return {
-    id: entry.id,
-    type: entry.type,
-    name: entry.name,
-    module: entry.module,
-    grade: entry.grade,
-    edition: entry.edition,
-    definition: entry.definition,
-    features: entry.features ?? [],
-    formation: entry.formation ?? [],
-    typicalPlaces: entry.typicalPlaces ?? [],
-    commonConfusions: entry.commonConfusions ?? [],
-    sources: entry.sources,
-    status: entry.status,
-    updatedAt: entry.updatedAt,
-    score,
-    matchedFields
-  }
-}
-
-export function rankKnowledgeEntries(
-  entries: KnowledgeEntry[],
-  scorer: KnowledgeScorer,
-  query: string,
-  module?: string,
-  topK = DEFAULT_TOP_K,
-  filter?: KnowledgeFilter
-): { query: string; matches: KnowledgeMatch[]; total: number } {
-  const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
-  if (!cleanQuery) {
-    return { query: '', matches: [], total: 0 }
-  }
-  const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
-  const ranked = entries
-    .filter(entry => entry.status !== 'deprecated' && scorer.matchesFilter(entry, filter))
-    .map(entry => {
-      const result = scorer.score(entry, cleanQuery, module)
-      return { entry, ...result }
-    })
-    .filter(item => item.score > 0)
-    .sort(
-      (left, right) =>
-        right.score - left.score || left.entry.name.localeCompare(right.entry.name, 'zh-CN')
-    )
-  const topScore = ranked[0]?.score ?? 0
-  const relevant = ranked.filter(item => item.score >= topScore * KNOWLEDGE_RELATIVE_MIN_SCORE)
-  return {
-    query: cleanQuery,
-    matches: relevant
-      .slice(0, limit)
-      .map(item => toMatch(item.entry, Math.round(item.score), item.matchedFields)),
-    total: relevant.length
-  }
-}
 
 export function retrieveKnowledge(
   query: string,
@@ -143,7 +86,7 @@ export function retrieveKnowledge(
   return rankKnowledgeEntries(knowledgeEntries, knowledgeScorer, query, module, topK, filter)
 }
 
-const KNOWLEDGE_RULES_VERSION = 3
+const KNOWLEDGE_RULES_VERSION = 4
 
 const KNOWLEDGE_FIELD_ORDER: (keyof KnowledgeEntry)[] = [
   'id',

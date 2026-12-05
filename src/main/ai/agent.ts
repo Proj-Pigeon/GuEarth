@@ -90,7 +90,8 @@ const KNOWLEDGE_TOOL: AiToolDefinition = {
       },
       edition: {
         type: 'string',
-        description: '可选，教材版本过滤，例如“湘教版”“人教版”，仅命中该版本的对照条目'
+        enum: ['人教版', '湘教版', '中图版', '鲁教版', '中华地图版'],
+        description: '可选，教材版本过滤；只有教材版本对照条目带版本标签，其它条目请勿传'
       },
       topK: { type: 'number', description: '可选，返回条目数量，最多 5 条' }
     },
@@ -1438,9 +1439,16 @@ async function executeTool(
         ...(typeof args.grade === 'string' && args.grade ? { grade: args.grade } : {}),
         ...(typeof args.edition === 'string' && args.edition ? { edition: args.edition } : {})
       }
-      const result = hawdb?.isReady()
-        ? await hawdb.retrieveKnowledge(query, module, topK, filter)
-        : retrieveKnowledge(query, module, topK, filter)
+      const hasFilter = Object.keys(filter).length > 0
+      const search = (activeFilter?: typeof filter) =>
+        hawdb?.isReady()
+          ? hawdb.retrieveKnowledge(query, module, topK, activeFilter)
+          : retrieveKnowledge(query, module, topK, activeFilter)
+      const filtered = hasFilter ? await search(filter) : await search()
+      const result =
+        hasFilter && filtered.matches.length === 0
+          ? { ...(await search()), filterMissed: true, requestedFilter: filter }
+          : filtered
       outcome =
         result.matches.length > 0
           ? { ok: true, content: JSON.stringify(result) }

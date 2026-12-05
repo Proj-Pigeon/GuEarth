@@ -11,8 +11,8 @@ import type {
 import { writeAtomic } from '../../jsonStore'
 import { storageChildPath } from '../../storagePath'
 import { conversationSummary, MAX_CONVERSATIONS, normalizeConversation } from '../chatHistoryStore'
-import type { KnowledgeEntry, KnowledgeMatch } from '../knowledge'
-import { createKnowledgeScorer, KNOWLEDGE_RELATIVE_MIN_SCORE } from '../knowledge/scoring'
+import type { KnowledgeEntry } from '../knowledge'
+import { createKnowledgeScorer, rankKnowledgeEntries } from '../knowledge/scoring'
 import type { KnowledgeFilter, KnowledgeScorer } from '../knowledge/scoring'
 import { MAX_MEMORIES, MAX_MEMORY_CONTENT_LENGTH, normalizeMemory } from '../memoryStore'
 import type { HawdbDatabase } from './ffi'
@@ -32,7 +32,6 @@ import type {
   HawdbStatusInfo,
   HawdbStorageMode,
   KnowledgeRelatedConcept,
-  KnowledgeSearchMatch,
   KnowledgeSearchResult,
   MemoryRecallMatch
 } from './protocol'
@@ -40,8 +39,8 @@ import { ensureEoqSchema, EOQ_SCHEMA_VERSION } from './schema'
 
 const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
-const MAX_TOP_K = 5
 const MAX_RELATED_CONCEPTS = 4
+const BM25_WEIGHT = 15
 const SNAPSHOT_FILE_NAME = 'snapshot.json'
 
 interface SnapshotDocument {
@@ -175,31 +174,6 @@ function fieldMatchCount(value: string, terms: string[]): number {
     return 0
   }
   return terms.reduce((score, term) => score + (normalized.includes(term) ? 1 : 0), 0)
-}
-
-function toKnowledgeMatch(
-  entry: KnowledgeEntry,
-  score: number,
-  matchedFields: string[]
-): KnowledgeMatch {
-  return {
-    id: entry.id,
-    type: entry.type,
-    name: entry.name,
-    module: entry.module,
-    grade: entry.grade,
-    edition: entry.edition,
-    definition: entry.definition,
-    features: entry.features ?? [],
-    formation: entry.formation ?? [],
-    typicalPlaces: entry.typicalPlaces ?? [],
-    commonConfusions: entry.commonConfusions ?? [],
-    sources: entry.sources,
-    status: entry.status,
-    updatedAt: entry.updatedAt,
-    score,
-    matchedFields
-  }
 }
 
 export class EoqHawdbEngine {
@@ -339,6 +313,7 @@ export class EoqHawdbEngine {
 
   private syncKnowledgeBase(entries: KnowledgeEntry[], hash: string): void {
     this.knowledgeById.clear()
+    this.knowledgeScorer = undefined
     for (const entry of entries) {
       this.knowledgeById.set(entry.id, entry)
     }
@@ -815,13 +790,47 @@ export class EoqHawdbEngine {
     topK = DEFAULT_TOP_K,
     filter?: KnowledgeFilter
   ): KnowledgeSearchResult {
-    const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
-    if (!cleanQuery) {
-      return { query: '', matches: [], total: 0 }
+    const base = this.knowledgeScorer ?? createKnowledgeScorer([...this.knowledgeById.values()])
+    const bm25Scores = this.readKnowledgeBm25(query)
+    const scorer: KnowledgeScorer = {
+      matchesFilter: base.matchesFilter,
+      score: (entry, entryQuery, entryModule) => {
+        const scored = base.score(entry, entryQuery, entryModule)
+        const bm25 = bm25Scores.get(entry.id) ?? 0
+        if (bm25 <= 0) {
+          return scored
+        }
+        return {
+          score: scored.score + bm25 * BM25_WEIGHT,
+          matchedFields: scored.matchedFields.includes('bm25')
+            ? scored.matchedFields
+            : [...scored.matchedFields, 'bm25']
+        }
+      }
     }
-    const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
-    const scorer = this.knowledgeScorer ?? createKnowledgeScorer([...this.knowledgeById.values()])
-    const bm25Scores = new Map<string, number>()
+    const result = rankKnowledgeEntries(
+      [...this.knowledgeById.values()],
+      scorer,
+      query,
+      module,
+      topK,
+      filter
+    )
+    return {
+      ...result,
+      matches: result.matches.map(match => {
+        const relatedConcepts = this.queryRelatedConcepts(match.id)
+        return relatedConcepts.length > 0 ? { ...match, relatedConcepts } : match
+      })
+    }
+  }
+
+  private readKnowledgeBm25(query: string): Map<string, number> {
+    const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
+    const scores = new Map<string, number>()
+    if (!cleanQuery) {
+      return scores
+    }
     try {
       const rows = this.requireDb()
         .querySQL(
@@ -830,44 +839,12 @@ export class EoqHawdbEngine {
         )
         .dicts()
       for (const row of rows) {
-        bm25Scores.set(String(row.id), Number(row.score))
+        scores.set(String(row.id), Number(row.score))
       }
     } catch {
       void 0
     }
-    const ranked: { entry: KnowledgeEntry; score: number; matchedFields: string[] }[] = []
-    for (const entry of this.knowledgeById.values()) {
-      if (entry.status === 'deprecated' || !scorer.matchesFilter(entry, filter)) {
-        continue
-      }
-      const bm25 = bm25Scores.get(entry.id) ?? 0
-      const { score, matchedFields } = scorer.score(entry, cleanQuery, module)
-      const combinedScore = Math.round((bm25 * 15 + score) * 100) / 100
-      if (combinedScore <= 0) {
-        continue
-      }
-      const fields = [...matchedFields]
-      if (bm25 > 0 && !fields.includes('bm25')) {
-        fields.push('bm25')
-      }
-      ranked.push({ entry, score: combinedScore, matchedFields: fields })
-    }
-    ranked.sort(
-      (left, right) =>
-        right.score - left.score || left.entry.name.localeCompare(right.entry.name, 'zh-CN')
-    )
-    const topScore = ranked[0]?.score ?? 0
-    const relevant = ranked.filter(item => item.score >= topScore * KNOWLEDGE_RELATIVE_MIN_SCORE)
-    const topMatches: KnowledgeSearchMatch[] = relevant.slice(0, limit).map(item => {
-      const base = toKnowledgeMatch(item.entry, item.score, item.matchedFields)
-      const relatedConcepts = this.queryRelatedConcepts(item.entry.id)
-      return relatedConcepts.length > 0 ? { ...base, relatedConcepts } : base
-    })
-    return {
-      query: cleanQuery,
-      matches: topMatches,
-      total: relevant.length
-    }
+    return scores
   }
 }
 

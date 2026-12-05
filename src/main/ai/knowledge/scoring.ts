@@ -1,4 +1,4 @@
-import type { KnowledgeEntry } from './index'
+import type { KnowledgeEntry, KnowledgeMatch } from './index'
 
 export interface KnowledgeFilter {
   grade?: string
@@ -16,13 +16,51 @@ const MODULE_WEIGHT = 1.15
 const EXACT_NAME_BONUS = 400
 const EXACT_ALIAS_BONUS = 300
 const LENGTH_NORMALIZATION = 0.75
+const MIN_LENGTH_FACTOR = 0.75
+const MAX_LENGTH_FACTOR = 1.5
 const NAME_WEIGHT = 100
 const ALIAS_WEIGHT = 80
 const KEYWORD_WEIGHT = 45
 const CONTENT_WEIGHT = 12
+const MAX_QUERY_LENGTH = 200
+const DEFAULT_TOP_K = 3
+const MAX_TOP_K = 5
 
 export function normalizeKnowledgeText(value: string): string {
   return value.toLocaleLowerCase('zh-CN').replaceAll(/[\s，。；：、“”‘’！？（）()、/\\|·_-]+/g, '')
+}
+
+function gradeSegments(value: string): string[] {
+  const normalized = normalizeKnowledgeText(value)
+  const parts = normalized.split('·').filter(Boolean)
+  if (parts.length > 1) {
+    return parts
+  }
+  const joined = parts[0] ?? ''
+  for (const prefix of ['高中', '初中']) {
+    if (joined.startsWith(prefix) && joined.length > prefix.length) {
+      return [prefix, joined.slice(prefix.length)]
+    }
+  }
+  return joined ? [joined] : []
+}
+
+function matchesGrade(entryGrade: string, filterGrade: string): boolean {
+  const wanted = gradeSegments(filterGrade)
+  if (wanted.length === 0) {
+    return true
+  }
+  const segments = gradeSegments(entryGrade)
+  return wanted.every(segment =>
+    segments.some(value => value === segment || value.startsWith(segment))
+  )
+}
+
+function matchesEdition(entry: KnowledgeEntry, filterEdition: string): boolean {
+  if (!entry.edition) {
+    return false
+  }
+  return normalizeKnowledgeText(entry.edition) === normalizeKnowledgeText(filterEdition)
 }
 
 export function extractKnowledgeTerms(query: string): string[] {
@@ -80,7 +118,8 @@ function splitFields(entry: KnowledgeEntry): EntryFields {
 
 function lengthFactor(length: number, average: number): number {
   const ratio = length > 0 && average > 0 ? length / average : 1
-  return 1 - LENGTH_NORMALIZATION + LENGTH_NORMALIZATION * ratio
+  const factor = 1 - LENGTH_NORMALIZATION + LENGTH_NORMALIZATION * ratio
+  return Math.min(MAX_LENGTH_FACTOR, Math.max(MIN_LENGTH_FACTOR, factor))
 }
 
 export interface KnowledgeScorer {
@@ -90,23 +129,37 @@ export interface KnowledgeScorer {
 
 export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScorer {
   const fields = new Map<string, EntryFields>()
+  const aliasItems = new Map<string, string[]>()
+  const keywordItems = new Map<string, string[]>()
   let totalName = 0
   let totalAliases = 0
+  let aliasItemCount = 0
   let totalKeywords = 0
+  let keywordItemCount = 0
   let totalContent = 0
   for (const entry of entries) {
     const parts = splitFields(entry)
     fields.set(entry.id, parts)
+    const aliases = entry.aliases.map(alias => normalizeKnowledgeText(alias)).filter(Boolean)
+    const keywords = entry.keywords.map(keyword => normalizeKnowledgeText(keyword)).filter(Boolean)
+    aliasItems.set(entry.id, aliases)
+    keywordItems.set(entry.id, keywords)
     totalName += parts.name.length
-    totalAliases += parts.aliases.length
-    totalKeywords += parts.keywords.length
+    for (const alias of aliases) {
+      totalAliases += alias.length
+      aliasItemCount += 1
+    }
+    for (const keyword of keywords) {
+      totalKeywords += keyword.length
+      keywordItemCount += 1
+    }
     totalContent += parts.content.length
   }
   const count = Math.max(entries.length, 1)
   const averages = {
     name: totalName / count,
-    aliases: totalAliases / count,
-    keywords: totalKeywords / count,
+    aliases: aliasItemCount > 0 ? totalAliases / aliasItemCount : 1,
+    keywords: keywordItemCount > 0 ? totalKeywords / keywordItemCount : 1,
     content: totalContent / count
   }
   const documentFrequency = new Map<string, number>()
@@ -126,6 +179,24 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     }
     return Math.log(1 + count / frequency)
   }
+  const labelScore = (labels: string[], terms: string[], weight: number): number => {
+    if (labels.length === 0) {
+      return 0
+    }
+    const matched = new Set<string>()
+    for (const label of labels) {
+      for (const term of terms) {
+        if (label.includes(term)) {
+          matched.add(term)
+        }
+      }
+    }
+    let total = 0
+    for (const term of matched) {
+      total += inverseFrequency(term)
+    }
+    return weight * total
+  }
   const fieldScore = (text: string, terms: string[], average: number, weight: number): number => {
     if (!text) {
       return 0
@@ -142,8 +213,8 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     const normalizedQuery = normalizeKnowledgeText(query)
     const matchedFields: string[] = []
     const nameScore = fieldScore(parts.name, terms, averages.name, NAME_WEIGHT)
-    const aliasScore = fieldScore(parts.aliases, terms, averages.aliases, ALIAS_WEIGHT)
-    const keywordScore = fieldScore(parts.keywords, terms, averages.keywords, KEYWORD_WEIGHT)
+    const aliasScore = labelScore(aliasItems.get(entry.id) ?? [], terms, ALIAS_WEIGHT)
+    const keywordScore = labelScore(keywordItems.get(entry.id) ?? [], terms, KEYWORD_WEIGHT)
     const contentScore = fieldScore(parts.content, terms, averages.content, CONTENT_WEIGHT)
     let total = nameScore + aliasScore + keywordScore + contentScore
     const exactBonus =
@@ -181,13 +252,73 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
     if (!filter) {
       return true
     }
-    if (filter.grade && !entry.grade.includes(filter.grade)) {
+    if (filter.grade && !matchesGrade(entry.grade, filter.grade)) {
       return false
     }
-    if (filter.edition && entry.edition !== filter.edition) {
+    if (filter.edition && !matchesEdition(entry, filter.edition)) {
       return false
     }
     return true
   }
   return { score, matchesFilter }
+}
+
+export function toKnowledgeMatch(
+  entry: KnowledgeEntry,
+  score: number,
+  matchedFields: string[]
+): KnowledgeMatch {
+  return {
+    id: entry.id,
+    type: entry.type,
+    name: entry.name,
+    module: entry.module,
+    grade: entry.grade,
+    edition: entry.edition,
+    definition: entry.definition,
+    features: entry.features ?? [],
+    formation: entry.formation ?? [],
+    typicalPlaces: entry.typicalPlaces ?? [],
+    commonConfusions: entry.commonConfusions ?? [],
+    sources: entry.sources,
+    status: entry.status,
+    updatedAt: entry.updatedAt,
+    score,
+    matchedFields
+  }
+}
+
+export function rankKnowledgeEntries(
+  entries: KnowledgeEntry[],
+  scorer: KnowledgeScorer,
+  query: string,
+  module?: string,
+  topK = DEFAULT_TOP_K,
+  filter?: KnowledgeFilter
+): { query: string; matches: KnowledgeMatch[]; total: number } {
+  const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
+  if (!cleanQuery) {
+    return { query: '', matches: [], total: 0 }
+  }
+  const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
+  const ranked = entries
+    .filter(entry => entry.status !== 'deprecated' && scorer.matchesFilter(entry, filter))
+    .map(entry => {
+      const result = scorer.score(entry, cleanQuery, module)
+      return { entry, ...result }
+    })
+    .filter(item => item.score > 0)
+    .sort(
+      (left, right) =>
+        right.score - left.score || left.entry.name.localeCompare(right.entry.name, 'zh-CN')
+    )
+  const topScore = ranked[0]?.score ?? 0
+  const relevant = ranked.filter(item => item.score >= topScore * KNOWLEDGE_RELATIVE_MIN_SCORE)
+  return {
+    query: cleanQuery,
+    matches: relevant
+      .slice(0, limit)
+      .map(item => toKnowledgeMatch(item.entry, Math.round(item.score), item.matchedFields)),
+    total: relevant.length
+  }
 }
