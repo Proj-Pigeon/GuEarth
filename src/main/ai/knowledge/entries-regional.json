@@ -26,7 +26,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第一章第一节 多种多样的区域",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -36,7 +36,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-integrity-relation",
@@ -65,7 +66,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第一章第二节 区域整体性和关联性",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -75,7 +76,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-development-stage",
@@ -104,7 +106,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第一章 区域与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -114,7 +116,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-natural-basis",
@@ -143,7 +146,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第二章第一节 区域发展的自然环境基础",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -153,7 +156,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-ecological-fragile",
@@ -190,7 +194,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第二章第二节 生态脆弱区的综合治理",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -200,7 +204,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-resource-exhausted-city",
@@ -237,7 +242,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第二章第三节 资源枯竭型城市的转型发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -247,7 +252,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-urban-radiation",
@@ -276,7 +282,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第三章第一节 城市的辐射功能",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -286,7 +292,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-industrial-structure",
@@ -316,7 +323,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第三章第二节 地区产业结构变化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -326,7 +333,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-watershed-coordination",
@@ -363,7 +371,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第四章第一节 流域内协调发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -373,7 +381,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-resource-allocation",
@@ -402,7 +411,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第四章第二节 资源跨区域调配",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -412,7 +421,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "region-international-cooperation",
@@ -441,7 +451,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 选择性必修2 区域发展 第四章第四节 国际合作",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -451,6 +461,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   }
 ]

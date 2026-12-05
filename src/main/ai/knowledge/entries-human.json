@@ -68,12 +68,13 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-population-migration",
@@ -153,12 +154,13 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章第三节",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-urbanization",
@@ -236,12 +238,13 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章第一节",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-aging",
@@ -347,12 +350,13 @@
     "sources": [
       {
         "title": "人教版高中地理必修第二册第一章第二节",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-census",
@@ -427,12 +431,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第二章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-09"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-central-place-theory",
@@ -476,12 +481,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第二章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-09"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-city-tiers",
@@ -524,12 +530,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第二章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-viirs-night-lights",
@@ -572,12 +579,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第二章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-09"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "urban-rural-settlement",
@@ -606,7 +614,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第一节 乡村和城镇空间结构",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -616,7 +624,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "urban-internal-structure",
@@ -645,7 +654,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第一节 乡村和城镇空间结构",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -655,7 +664,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "urban-counter-urbanization",
@@ -684,7 +694,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第二节 城镇化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -694,7 +704,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "urban-problems",
@@ -723,7 +734,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第二节 城镇化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -733,7 +744,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "urban-culture-landscape",
@@ -763,7 +775,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第二章第三节 地域文化与城乡景观",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -773,7 +785,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-agriculture-location",
@@ -817,12 +830,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第三章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-industry-location",
@@ -866,12 +880,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第三章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-industrial-transfer",
@@ -915,12 +930,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第三章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-location-decision",
@@ -963,12 +979,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第三章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-10-10"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "industry-agri-types",
@@ -998,7 +1015,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第一节 农业区位因素及其变化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1008,7 +1025,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "industry-agglomeration",
@@ -1037,7 +1055,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第二节 工业区位因素及其变化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1047,7 +1065,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "industry-traditional-region",
@@ -1084,7 +1103,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第二节 工业区位因素及其变化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1094,7 +1113,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "industry-new-region",
@@ -1131,7 +1151,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第二节 工业区位因素及其变化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1141,7 +1161,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "industry-service-location",
@@ -1171,7 +1192,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章第三节 服务业区位因素及其变化",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1181,7 +1202,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "industry-location-change",
@@ -1210,7 +1232,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第三章 产业区位因素",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1220,7 +1242,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-transport-layout",
@@ -1264,12 +1287,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第四章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-hsr-development",
@@ -1313,12 +1337,13 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第四章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-modes",
@@ -1348,7 +1373,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1358,7 +1383,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-mode-choice",
@@ -1387,7 +1413,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1397,7 +1423,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-line-location",
@@ -1426,7 +1453,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1436,7 +1463,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-hub-location",
@@ -1474,7 +1502,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1484,7 +1512,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-impact-settlement",
@@ -1513,7 +1542,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1523,7 +1552,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-impact-commerce",
@@ -1553,7 +1583,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1563,7 +1593,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-china-hsr",
@@ -1592,17 +1623,18 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
-        "title": "交通运输部",
-        "url": "https://www.mot.gov.cn/",
+        "title": "交通运输部 国家综合立体交通网规划纲要",
+        "url": "https://xxgk.mot.gov.cn/jigou/zhghs/202102/t20210225_3527909.html",
         "type": "official"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "transport-china-europe-railway",
@@ -1632,17 +1664,18 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第四章 交通运输布局与区域发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
-        "title": "国家发展和改革委员会",
-        "url": "https://www.ndrc.gov.cn/",
+        "title": "国家发展和改革委员会 中欧班列累计开行突破十万列",
+        "url": "https://www.ndrc.gov.cn/fggz/202411/t20241115_1394485.html",
         "type": "official"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "human-sea-level-rise",
@@ -1686,17 +1719,18 @@
     "sources": [
       {
         "title": "人民教育出版社《地理·必修 第二册》第五章",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
-        "title": "中国海平面公报（自然资源部）",
-        "url": "https://www.mnr.gov.cn/",
+        "title": "自然资源部 2023年中国海平面公报",
+        "url": "http://gi.mnr.gov.cn/202404/t20240429_2844012.html",
         "type": "official"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "env-problems",
@@ -1725,7 +1759,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第一节 人类面临的主要环境问题",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1735,7 +1769,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "env-sustainable-development",
@@ -1764,7 +1799,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第二节 走向人地协调——可持续发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1774,7 +1809,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "env-clean-production",
@@ -1804,7 +1840,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第二节 走向人地协调——可持续发展",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1814,7 +1850,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "env-carbon-neutrality",
@@ -1843,17 +1880,18 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第三节 中国国家发展战略举例",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
-        "title": "国家发展和改革委员会",
-        "url": "https://www.ndrc.gov.cn/",
+        "title": "国务院新闻办公室 碳达峰碳中和的中国行动白皮书",
+        "url": "https://www.mee.gov.cn/ywgz/ydqhbh/qhbhlf/202511/t20251108_1132414.shtml",
         "type": "official"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "env-ecological-civilization",
@@ -1883,17 +1921,18 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第三节 中国国家发展战略举例",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
-        "title": "生态环境部",
-        "url": "https://www.mee.gov.cn/",
+        "title": "生态环境部 把碳达峰碳中和纳入生态文明建设整体布局",
+        "url": "https://www.mee.gov.cn/ywdt/hjywnews/202111/t20211117_960678.shtml",
         "type": "official"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "env-major-function-zones",
@@ -1922,7 +1961,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第二册 第五章第三节 中国国家发展战略举例",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1932,6 +1971,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   }
 ]

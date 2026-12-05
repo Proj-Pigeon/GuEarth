@@ -24,7 +24,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第一节 地球和地球仪",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -34,7 +34,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-globe-grid",
@@ -62,7 +63,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第一节 地球和地球仪",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -72,7 +73,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-map-elements",
@@ -100,7 +102,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第三节 地图的阅读",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -110,7 +112,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-contour-reading",
@@ -138,7 +141,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第四节 地形图的判读",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -148,7 +151,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-terrain-profile",
@@ -175,7 +179,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第四节 地形图的判读",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -185,7 +189,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-five-zones",
@@ -212,7 +217,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第一章第二节 地球的运动",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -222,7 +227,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-continents-oceans",
@@ -250,7 +256,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第二章第一节 大洲和大洋",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -260,7 +266,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-sea-land-change",
@@ -287,7 +294,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第二章第二节 海陆的变迁",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -297,7 +304,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-weather-climate",
@@ -324,7 +332,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第三章第一节 多变的天气",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -334,7 +342,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-world-climate",
@@ -363,7 +372,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第三章第四节 世界的气候",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -373,7 +382,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-world-population",
@@ -400,7 +410,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第四章第一节 人口与人种",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -410,7 +420,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-settlement",
@@ -439,7 +450,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第四章第三节 人类的聚居地——聚落",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -449,7 +460,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-development-gap",
@@ -476,7 +488,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级上册 第五章 发展与合作",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -486,7 +498,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-country-japan",
@@ -523,7 +536,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第七章第一节 日本",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -533,7 +546,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-country-india",
@@ -570,7 +584,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第七章第三节 印度",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -580,7 +594,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-country-russia",
@@ -618,7 +633,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第七章第四节 俄罗斯",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -628,7 +643,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-country-usa",
@@ -665,7 +681,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第九章第一节 美国",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -675,7 +691,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-country-brazil",
@@ -712,7 +729,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第九章第二节 巴西",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -722,7 +739,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-country-australia",
@@ -761,7 +779,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 七年级下册 第八章第四节 澳大利亚",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -771,7 +789,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-territory",
@@ -801,7 +820,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第一节 疆域",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -811,7 +830,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-admin",
@@ -839,7 +859,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第一节 疆域",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -849,7 +869,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-population",
@@ -877,7 +898,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第二节 人口",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -887,7 +908,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-ethnic",
@@ -915,7 +937,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第一章第三节 民族",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -925,7 +947,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-terrain",
@@ -954,7 +977,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第一节 地形和地势",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -964,7 +987,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-climate",
@@ -993,7 +1017,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第二节 气候",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1003,7 +1027,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-rivers",
@@ -1032,7 +1057,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第三节 河流",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1042,7 +1067,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-yangtze",
@@ -1079,17 +1105,18 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第三节 河流",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
-        "title": "水利部",
-        "url": "http://www.mwr.gov.cn/",
+        "title": "水利部 长江保护治理会议",
+        "url": "http://www.mwr.gov.cn/xw/slyw/202601/t20260106_2098014.html",
         "type": "official"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-yellow-river",
@@ -1126,17 +1153,18 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第三节 河流",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
-        "title": "水利部",
-        "url": "http://www.mwr.gov.cn/",
+        "title": "水利部 黄河保护治理会议",
+        "url": "http://www.mwr.gov.cn/xw/sjzs/202611/t20261104_2151429.html",
         "type": "official"
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-natural-disaster",
@@ -1165,7 +1193,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第四节 自然灾害",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1175,7 +1203,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-land",
@@ -1204,7 +1233,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第三章第二节 土地资源",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1214,7 +1243,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-water",
@@ -1243,7 +1273,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第三章第三节 水资源",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1253,7 +1283,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-agriculture",
@@ -1282,7 +1313,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第四章第二节 农业",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1292,7 +1323,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-industry",
@@ -1322,7 +1354,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第四章第三节 工业",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1332,7 +1364,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-china-four-regions",
@@ -1361,7 +1394,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级下册 第五章 中国的地理差异",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1371,7 +1404,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "junior-landform-types",
@@ -1402,7 +1436,7 @@
     "sources": [
       {
         "title": "人民教育出版社 义务教育教科书 地理 八年级上册 第二章第一节 地形和地势",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1412,7 +1446,8 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-04"
+    "updatedAt": "2026-12-05",
+    "edition": "人教版"
   },
   {
     "id": "terrain-mountain",
@@ -1427,7 +1462,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第一册 第四章 地貌 / 选择性必修1 第二章 地表形态的塑造",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1442,7 +1477,8 @@
       "内力作用抬升，外力作用侵蚀切割",
       "海拔和相对高度较大，坡度陡",
       "形成山峰、山谷、山脊等组合形态"
-    ]
+    ],
+    "edition": "人教版"
   },
   {
     "id": "terrain-plateau",
@@ -1460,7 +1496,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第一册 第四章 地貌 / 选择性必修1 第二章 地表形态的塑造",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1475,7 +1511,8 @@
       "地壳大面积抬升形成高海拔台面",
       "顶面相对平坦，边缘陡峻",
       "长期侵蚀可切割出沟谷和山地"
-    ]
+    ],
+    "edition": "人教版"
   },
   {
     "id": "terrain-plain",
@@ -1490,7 +1527,7 @@
     "sources": [
       {
         "title": "人民教育出版社 普通高中教科书 地理 必修第一册 第四章 地貌 / 选择性必修1 第二章 地表形态的塑造",
-        "url": "https://www.pep.com.cn/",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1501,6 +1538,7 @@
     ],
     "status": "reviewed",
     "updatedAt": "2026-12-05",
-    "formation": ["河流沉积或地壳沉降形成", "地势低平，起伏较小", "沉积平原常具有深厚的松散沉积物"]
+    "formation": ["河流沉积或地壳沉降形成", "地势低平，起伏较小", "沉积平原常具有深厚的松散沉积物"],
+    "edition": "人教版"
   }
 ]
