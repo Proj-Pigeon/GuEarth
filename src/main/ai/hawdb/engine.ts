@@ -41,6 +41,7 @@ const DEFAULT_TOP_K = 3
 const MAX_TOP_K = 5
 const MAX_RELATED_CONCEPTS = 4
 const RELATIVE_MIN_SCORE = 0.1
+const CURRICULUM_WEIGHT = 0.8
 const EXACT_NAME_BONUS = 400
 const EXACT_ALIAS_BONUS = 300
 const SNAPSHOT_FILE_NAME = 'snapshot.json'
@@ -234,6 +235,9 @@ function scoreEntryFields(
   }
   if (contentScore) {
     matchedFields.push('content')
+  }
+  if (entry.type === 'curriculum') {
+    boost *= CURRICULUM_WEIGHT
   }
   return { boost, matchedFields }
 }

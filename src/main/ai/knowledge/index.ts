@@ -72,6 +72,7 @@ const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
 const MAX_TOP_K = 5
 const RELATIVE_MIN_SCORE = 0.1
+const CURRICULUM_WEIGHT = 0.8
 const EXACT_NAME_BONUS = 400
 const EXACT_ALIAS_BONUS = 300
 
@@ -192,6 +193,9 @@ function scoreEntry(
   }
   if (contentScore) {
     matchedFields.push('content')
+  }
+  if (entry.type === 'curriculum') {
+    score *= CURRICULUM_WEIGHT
   }
   return { score, matchedFields }
 }
