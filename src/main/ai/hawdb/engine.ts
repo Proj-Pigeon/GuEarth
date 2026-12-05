@@ -393,19 +393,19 @@ export class EoqHawdbEngine {
       this.storageMode = 'memory-snapshot'
     } else {
       let diskDb: HawdbDatabase | null = null
-      let schemaReady: boolean
       try {
         diskDb = lib.open(join(this.dbRoot, 'db'), { durability: 'sync_on_every_write' })
         ensureEoqSchema(diskDb)
-        schemaReady = true
-      } catch (error) {
+        db = diskDb
+        dbOwned = true
+        this.storageMode = 'disk'
+      } catch {
         diskDb?.close()
-        lib.close()
-        throw error
+        db = lib.openInMemory()
+        dbOwned = true
+        ensureEoqSchema(db)
+        this.storageMode = 'memory-snapshot'
       }
-      db = diskDb
-      dbOwned = schemaReady
-      this.storageMode = 'disk'
     }
     if (!dbOwned) {
       lib.close()
