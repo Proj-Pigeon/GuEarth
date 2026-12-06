@@ -337,6 +337,7 @@ test(
     await rename(`${dbDir}.healthy`, dbDir)
 
     const restored = new EoqHawdbEngine()
+    let keptId
     try {
       const opened = await restored.open({
         libraryPath: nativeLibraryPath,
@@ -348,8 +349,49 @@ test(
       const contents = opened.memories.map(memory => memory.content)
       assert.ok(contents.includes('健康磁盘库写入的记忆'), contents.join(' | '))
       assert.ok(contents.includes('降级期间写入的记忆'), contents.join(' | '))
+      keptId = opened.memories.find(memory => memory.content === '降级期间写入的记忆')?.id
+      const removedId = opened.memories.find(
+        memory => memory.content === '健康磁盘库写入的记忆'
+      )?.id
+      assert.ok(keptId && removedId)
+      await restored.deleteMemory(removedId)
     } finally {
       restored.close()
+    }
+
+    await rename(dbDir, `${dbDir}.second`)
+    await writeFile(dbDir, 'unavailable')
+    const degradedAgain = new EoqHawdbEngine()
+    try {
+      const opened = await degradedAgain.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'recover-v1'
+      })
+      assert.equal(opened.status.storageMode, 'memory-snapshot')
+      await degradedAgain.addMemory('第二次降级写入的记忆', 'agent')
+    } finally {
+      degradedAgain.close()
+    }
+    await rm(dbDir, { force: true })
+    await rename(`${dbDir}.second`, dbDir)
+
+    const restoredAgain = new EoqHawdbEngine()
+    try {
+      const opened = await restoredAgain.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'recover-v1'
+      })
+      assert.equal(opened.status.storageMode, 'disk')
+      const contents = opened.memories.map(memory => memory.content)
+      assert.ok(contents.includes('降级期间写入的记忆'), contents.join(' | '))
+      assert.ok(contents.includes('第二次降级写入的记忆'), contents.join(' | '))
+      assert.equal(contents.includes('健康磁盘库写入的记忆'), false, contents.join(' | '))
+    } finally {
+      restoredAgain.close()
     }
   }
 )

@@ -162,13 +162,21 @@ async function loadSnapshot(path: string): Promise<SnapshotDocument | null> {
       conversations.push(normalized)
     }
   }
+  const deletedMemoryIds = Array.isArray(parsed.deletedMemoryIds)
+    ? parsed.deletedMemoryIds.filter(id => typeof id === 'string')
+    : []
+  const deletedConversationIds = Array.isArray(parsed.deletedConversationIds)
+    ? parsed.deletedConversationIds.filter(id => typeof id === 'string')
+    : []
   return {
     version: 1,
     savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
     memories: memories.slice(0, MAX_MEMORIES),
     conversations: conversations
       .sort((left, right) => right.updatedAt - left.updatedAt || left.id.localeCompare(right.id))
-      .slice(0, MAX_CONVERSATIONS)
+      .slice(0, MAX_CONVERSATIONS),
+    deletedMemoryIds,
+    deletedConversationIds
   }
 }
 
@@ -306,9 +314,6 @@ export class EoqHawdbEngine {
   }
 
   private async persistSnapshotIfNeeded(): Promise<void> {
-    if (this.storageMode !== 'memory-snapshot') {
-      return
-    }
     const savedAt = Date.now()
     const doc: SnapshotDocument = {
       version: 1,
@@ -318,8 +323,34 @@ export class EoqHawdbEngine {
       deletedMemoryIds: [...this.deletedMemoryIds],
       deletedConversationIds: [...this.deletedConversationIds]
     }
-    await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
-    this.writeMeta('snapshot_synced_at', String(savedAt))
+    try {
+      await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
+      this.writeMeta('snapshot_synced_at', String(savedAt))
+    } catch (error) {
+      if (this.storageMode === 'memory-snapshot') {
+        throw error
+      }
+      console.warn(
+        `[hawdb] 快照镜像写入失败（dbRoot=${this.dbRoot}）：${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+    }
+  }
+
+  private trimMemories(): void {
+    const db = this.requireDb()
+    const rows = db.querySQL('SELECT id FROM eoq_memories ORDER BY created_at DESC, id ASC').dicts()
+    if (rows.length <= MAX_MEMORIES) {
+      return
+    }
+    const staleIds = rows.slice(MAX_MEMORIES).map(row => String(row.id))
+    db.transaction(tx => {
+      for (const id of staleIds) {
+        tx.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
+      }
+    })
+    console.warn(`[hawdb] 记忆超过上限，已丢弃 ${staleIds.length} 条最旧记录`)
   }
 
   private restoreFromSnapshot(snapshot: SnapshotDocument): void {
@@ -367,6 +398,7 @@ export class EoqHawdbEngine {
         )
       }
     })
+    this.trimMemories()
     this.trimConversations()
     this.deletedMemoryIds.clear()
     this.deletedConversationIds.clear()
@@ -484,6 +516,12 @@ export class EoqHawdbEngine {
     const snapshot = await loadSnapshot(this.snapshotPath())
     if (this.storageMode === 'memory-snapshot') {
       if (snapshot) {
+        for (const id of snapshot.deletedMemoryIds ?? []) {
+          this.deletedMemoryIds.add(id)
+        }
+        for (const id of snapshot.deletedConversationIds ?? []) {
+          this.deletedConversationIds.add(id)
+        }
         this.insertMemories(snapshot.memories)
         this.insertConversations(snapshot.conversations)
       } else {
@@ -503,7 +541,7 @@ export class EoqHawdbEngine {
       const snapshotSavedAt = snapshot?.savedAt ?? 0
       if (snapshot && snapshotSavedAt > syncedAt) {
         this.restoreFromSnapshot(snapshot)
-        this.writeMeta('snapshot_synced_at', String(snapshotSavedAt))
+        await this.persistSnapshotIfNeeded()
         this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
         this.writeMeta('migrated_v1', '1')
       } else if (this.readMeta('migrated_v1') !== '1') {
