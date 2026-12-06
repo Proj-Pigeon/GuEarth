@@ -15,6 +15,8 @@ export interface KnowledgeScore {
 }
 
 export const KNOWLEDGE_RELATIVE_MIN_SCORE = 0.1
+export const EDITION_NOTE_MODULE = '教材版本对照'
+const EDITION_QUERY_PATTERN = /(人教|湘教|中图|鲁教|中华地图|部编|教材|版本|册次|编排|目录)/
 export const KNOWLEDGE_MAX_OOV_RATIO = 0.85
 const KNOWLEDGE_MAX_OOV_RATIO_LATIN = 0.5
 const KNOWLEDGE_MIN_TOKEN_COVERAGE = 0.5
@@ -73,6 +75,10 @@ function gradeSegments(value: string): string[] {
   return joined ? [joined] : []
 }
 
+const SENIOR_STAGE = /^高中|^高[一二三]|^必修|^选择性必修/
+const JUNIOR_STAGE = /^初中|^初[一二三]|^[七八九]年级/
+const VOLUME_SEGMENT = /^(必修|选择性必修)/
+
 function gradeStage(value: string): '高中' | '初中' | undefined {
   const segments = gradeSegments(value)
   if (segments.includes('高中')) {
@@ -81,13 +87,17 @@ function gradeStage(value: string): '高中' | '初中' | undefined {
   if (segments.includes('初中')) {
     return '初中'
   }
-  if (segments.some(segment => segment.startsWith('必修'))) {
+  if (segments.some(segment => SENIOR_STAGE.test(segment))) {
     return '高中'
   }
-  if (segments.some(segment => /^[七八九]年级/.test(segment))) {
+  if (segments.some(segment => JUNIOR_STAGE.test(segment))) {
     return '初中'
   }
   return undefined
+}
+
+function isVolumeSegment(segment: string): boolean {
+  return VOLUME_SEGMENT.test(segment)
 }
 
 function matchesGrade(entryGrade: string, filterGrade: string): boolean {
@@ -96,16 +106,17 @@ function matchesGrade(entryGrade: string, filterGrade: string): boolean {
     return true
   }
   const segments = gradeSegments(entryGrade)
+  const filterStage = gradeStage(filterGrade)
+  const volumePinned = wanted.some(segment => isVolumeSegment(segment))
   if (segments.includes('通用')) {
     const entryStage = gradeStage(entryGrade)
     if (!entryStage) {
       return true
     }
-    const filterSegments = gradeSegments(filterGrade)
-    const volumeOnly = filterSegments.some(
-      segment => segment.startsWith('必修') || /^[七八九]年级/.test(segment)
-    )
-    return !volumeOnly && gradeStage(filterGrade) === entryStage
+    return !volumePinned && filterStage === entryStage
+  }
+  if (filterStage && !volumePinned) {
+    return gradeStage(entryGrade) === filterStage
   }
   return wanted.every(segment =>
     segments.some(value => value === segment || value.startsWith(segment))
@@ -143,7 +154,16 @@ function matchesBook(entryBook: string, filterBook: string): boolean {
   return !/[一二三]/.test(wanted) && book.startsWith(wanted)
 }
 
+const MAX_QUERY_TERM_CACHE = 256
+const queryTermCache = new Map<string, string[]>()
+
 export function extractKnowledgeTerms(query: string): string[] {
+  const cached = queryTermCache.get(query)
+  if (cached) {
+    queryTermCache.delete(query)
+    queryTermCache.set(query, cached)
+    return cached
+  }
   const normalized = normalizeKnowledgeText(query)
   const terms = new Set<string>()
   if (normalized) {
@@ -160,7 +180,15 @@ export function extractKnowledgeTerms(query: string): string[] {
   for (let index = 0; index < cjk.length - 1; index += 1) {
     terms.add(cjk.slice(index, index + 2))
   }
-  return [...terms].filter(term => term.length > 0)
+  const extracted = [...terms].filter(term => term.length > 0)
+  if (queryTermCache.size >= MAX_QUERY_TERM_CACHE) {
+    const oldest = queryTermCache.keys().next()
+    if (!oldest.done) {
+      queryTermCache.delete(oldest.value)
+    }
+  }
+  queryTermCache.set(query, extracted)
+  return extracted
 }
 
 interface EntryFields {
@@ -454,8 +482,10 @@ export function rankKnowledgeEntries(
     return { query: '', matches: [], returned: 0, total: 0, candidateTotal: 0 }
   }
   const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
+  const editionAware = Boolean(filter?.edition) || EDITION_QUERY_PATTERN.test(cleanQuery)
   const ranked = entries
-    .filter(entry => entry.status !== 'deprecated' && scorer.matchesFilter(entry, filter))
+    .filter(entry => entry.status === 'reviewed' && scorer.matchesFilter(entry, filter))
+    .filter(entry => editionAware || entry.module !== EDITION_NOTE_MODULE)
     .map(entry => {
       const result = scorer.score(entry, cleanQuery, module)
       const penalty =

@@ -121,7 +121,7 @@ test('entries are well formed and self-consistent', () => {
   }
   assert.deepEqual(problems, [])
   const sectioned = all.filter(item => item.curriculum?.section).length
-  assert.ok(sectioned >= 180, `only ${sectioned} entries carry a section`)
+  assert.ok(sectioned >= 185, `only ${sectioned} entries carry a section`)
 })
 
 test('every curriculum edition records its differences', () => {
@@ -259,6 +259,99 @@ test('queries outside the corpus return nothing', () => {
     assert.equal(result.returned, 0, `${query} should not match`)
     assert.deepEqual(result.matches, [])
   }
+})
+
+test('grade filters in classroom spellings still reach subject content', () => {
+  const cases = [
+    ['高一', '洋流的成因', '洋流'],
+    ['高二', '气候类型怎么判读', '柯本气候分类'],
+    ['高三', '人口迁移的影响', '人口迁移'],
+    ['初中', '经纬网怎么定位', '经纬网定位'],
+    ['七年级', '中国的民族分布特点', '中国的民族'],
+    ['八年级', '黄河下游地上河的原因', '黄河']
+  ]
+  const failures = []
+  for (const [grade, query, expected] of cases) {
+    const result = retrieveKnowledge(query, undefined, 5, { grade })
+    if (!result.matches.some(match => match.name === expected)) {
+      failures.push(
+        `${grade} / ${query} -> ${result.matches.map(m => m.name).join(' / ') || '(无命中)'}`
+      )
+    }
+  }
+  assert.deepEqual(failures, [])
+})
+
+test('grade filters keep their own stage and never widen it', () => {
+  const junior = retrieveKnowledge('洋流的成因', undefined, 5, { grade: '初中' })
+  assert.ok(
+    junior.matches.every(match => match.grade === '初中' || match.grade.includes('通用')),
+    junior.matches.map(match => `${match.name}/${match.grade}`).join(' / ')
+  )
+  assert.equal(
+    junior.matches.some(match => match.name === '洋流'),
+    false,
+    'a junior filter must not surface senior content'
+  )
+})
+
+test('edition notes only surface for edition questions', () => {
+  const plain = ['洋流的成因', '气候类型怎么判读', '喀斯特地貌', '人口迁移']
+  const leaks = []
+  for (const query of plain) {
+    const matches = retrieveKnowledge(query, undefined, 5).matches
+    if (matches.some(match => match.module === '教材版本对照')) {
+      leaks.push(`${query} -> ${matches.map(match => match.name).join(' / ')}`)
+    }
+  }
+  assert.deepEqual(leaks, [])
+  const explicit = retrieveKnowledge('湘教版洋流放在哪一册', undefined, 5)
+  assert.ok(
+    explicit.matches.some(match => match.module === '教材版本对照'),
+    'edition wording must unlock the comparison entries'
+  )
+  const pinned = retrieveKnowledge('洋流的成因', undefined, 5, { edition: '人教版' })
+  assert.ok(pinned.matches.some(match => match.name === '洋流'))
+})
+
+test('structural geology and rock cycle questions reach their entries', () => {
+  const cases = [
+    ['背斜和向斜怎么区分', '背斜与向斜'],
+    ['断层会形成什么地貌', '断层与块状地貌'],
+    ['地垒和地堑的区别', '断层与块状地貌'],
+    ['华山和渭河平原的成因', '渭河平原'],
+    ['岩石圈物质循环的过程', '岩石圈物质循环'],
+    ['三大类岩石是怎么转化的', '三大类岩石'],
+    ['地质构造和构造地貌的区别', '地质构造与构造地貌']
+  ]
+  const failures = []
+  for (const [query, expected] of cases) {
+    const result = retrieveKnowledge(query, undefined, 3)
+    if (result.matches[0]?.name !== expected) {
+      failures.push(`${query} -> ${result.matches.map(m => m.name).join(' / ') || '(无命中)'}`)
+    }
+  }
+  assert.deepEqual(failures, [])
+})
+
+test('unverified draft entries are never served', () => {
+  const drafts = getAllKnowledgeEntries().filter(item => item.status === 'draft')
+  assert.ok(drafts.length > 0, 'the dataset is expected to keep draft entries')
+  const served = []
+  for (const draft of drafts) {
+    for (const query of [draft.name, `${draft.name} 有什么不一样`, draft.module]) {
+      const matches = retrieveKnowledge(query, undefined, 5).matches
+      if (matches.some(match => match.id === draft.id)) {
+        served.push(`${query} -> ${draft.id}`)
+      }
+    }
+  }
+  assert.deepEqual(served, [])
+  const zhonghua = retrieveKnowledge('中华地图版的目录是怎么编排的', undefined, 5)
+  assert.equal(
+    zhonghua.matches.some(match => match.edition === '中华地图版'),
+    false
+  )
 })
 
 test('ranking fields stay consistent', () => {

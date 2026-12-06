@@ -87,7 +87,7 @@ const KNOWLEDGE_TOOL: AiToolDefinition = {
       grade: {
         type: 'string',
         description:
-          '可选，学段或册次过滤，例如“高中·选择性必修一”“初中”，先过滤再打分；通用条目（地图工具）不会被学段过滤排除，高中·通用的教材版本对照条目只在按学段（高中）过滤时保留，按册次过滤会被排除'
+          '可选，学段或册次过滤，例如“高中·选择性必修一”“高一”“初中”，先过滤再打分；高一/高二/高三按高中学段匹配全部高中册次，初一至初三与七至八年级按初中学段匹配，只有册次（必修一、选择性必修二）才排除通用条目；若过滤后只剩通用条目，会自动回退到不过滤结果并标记 filterMissed'
       },
       edition: {
         type: 'string',
@@ -1453,25 +1453,31 @@ async function executeTool(
           ? hawdb.retrieveKnowledge(query, module, topK, activeFilter)
           : retrieveKnowledge(query, module, topK, activeFilter)
       const filtered = hasFilter ? await search(filter) : await search()
+      const isStageChrome = (match: (typeof filtered.matches)[number]) =>
+        match.grade.includes('通用')
+      const lacksSubstance =
+        filtered.matches.length === 0 || filtered.matches.every(match => isStageChrome(match))
       let result: typeof filtered & {
         filterMissed?: boolean
         requestedFilter?: typeof filter
       } = filtered
-      if (hasFilter && filtered.matches.length === 0) {
+      if (hasFilter && lacksSubstance) {
         const baseline = await search()
-        if (baseline.matches.length > 0) {
+        if (baseline.matches.some(match => !isStageChrome(match))) {
           result = { ...baseline, filterMissed: true, requestedFilter: filter }
         }
       }
       outcome =
         result.matches.length > 0
-          ? { ok: true, content: JSON.stringify(result) }
+          ? { ok: true, content: clampToolResult(JSON.stringify(result)) }
           : {
               ok: false,
-              content: JSON.stringify({
-                ...result,
-                error: '本地知识库未命中，请明确告知用户后再决定是否联网搜索'
-              })
+              content: clampToolResult(
+                JSON.stringify({
+                  ...result,
+                  error: '本地知识库未命中，请明确告知用户后再决定是否联网搜索'
+                })
+              )
             }
     } else if (name === 'search_conversations') {
       const query = typeof args.query === 'string' ? args.query.trim().slice(0, 200) : ''

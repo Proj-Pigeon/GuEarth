@@ -30,7 +30,7 @@
       {
         "title": "人教版高中地理章节结构（第三方目录站，逐条核对）",
         "url": "https://www.51jiaoxi.com/versions/163032/",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -60,12 +60,12 @@
       {
         "title": "湘教版必修第一册目录（第三方电子课本站，已核对章名）",
         "url": "http://www.dzkbw.com/books/xjb/dili/gzbxd1c/001.htm",
-        "type": "report"
+        "type": "third-party"
       },
       {
         "title": "湘教版选择性必修1 目录（第三方电子课本站）",
         "url": "https://www.haoduoyun.cc/book/xjb/dili/exb1.shtml",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -94,7 +94,7 @@
       {
         "title": "湘教版必修第一册目录（第三方电子课本站，已核对章名）",
         "url": "http://www.dzkbw.com/books/xjb/dili/gzbxd1c/001.htm",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -123,7 +123,7 @@
       {
         "title": "湘教版选择性必修1 目录（第三方电子课本站，已核对章名）",
         "url": "https://www.haoduoyun.cc/book/xjb/dili/exb1.shtml",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -247,12 +247,12 @@
       {
         "title": "鲁教版高中地理必修第一册目录（第三方电子课本站，已核对单元名）",
         "url": "http://www.dzkbw.com/books/ljb/dili/gzbxd1c/001.htm",
-        "type": "report"
+        "type": "third-party"
       },
       {
         "title": "鲁教版高中地理选择性必修1 目录（第三方电子课本站）",
         "url": "http://www.dzkbw.com/books/ljb/dili/gzxzxbx1/001.htm",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -281,12 +281,12 @@
       {
         "title": "鲁教版高中地理必修第一册目录（第三方电子课本站，已核对单元名）",
         "url": "http://www.dzkbw.com/books/ljb/dili/gzbxd1c/001.htm",
-        "type": "report"
+        "type": "third-party"
       },
       {
         "title": "鲁教版高中地理选择性必修1 目录（第三方电子课本站）",
         "url": "http://www.dzkbw.com/books/ljb/dili/gzxzxbx1/001.htm",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -315,7 +315,7 @@
       {
         "title": "鲁教版高中地理必修第一册目录（第三方电子课本站，已核对单元名）",
         "url": "http://www.dzkbw.com/books/ljb/dili/gzbxd1c/001.htm",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -344,7 +344,7 @@
       {
         "title": "鲁教版高中地理选择性必修1 目录（第三方电子课本站，已核对单元名）",
         "url": "http://www.dzkbw.com/books/ljb/dili/gzxzxbx1/001.htm",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "reviewed",
@@ -380,12 +380,12 @@
       {
         "title": "中华地图版高中地理五册出版信息（第三方课本信息站）",
         "url": "https://www.textbook-info.com/post/2145.html",
-        "type": "report"
+        "type": "third-party"
       },
       {
         "title": "中华地图版教材目录（第三方目录站，修订前版本）",
         "url": "https://www.51jiaoxue.cn/post/8711.html",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "draft",
@@ -414,7 +414,7 @@
       {
         "title": "中华地图版教材目录（第三方目录站，修订前版本）",
         "url": "https://www.51jiaoxue.cn/post/8711.html",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "draft",
@@ -443,7 +443,7 @@
       {
         "title": "中华地图版教材目录（第三方目录站，修订前版本）",
         "url": "https://www.51jiaoxue.cn/post/8711.html",
-        "type": "report"
+        "type": "third-party"
       }
     ],
     "status": "draft",
