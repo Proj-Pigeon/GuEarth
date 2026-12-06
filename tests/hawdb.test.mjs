@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdir, mkdtemp, chmod, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, chmod, rename, rm, writeFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -318,7 +318,8 @@ test(
       healthy.close()
     }
 
-    await chmod(dbDir, 0o500).catch(() => {})
+    await rename(dbDir, `${dbDir}.healthy`)
+    await writeFile(dbDir, 'unavailable')
     const degraded = new EoqHawdbEngine()
     try {
       const opened = await degraded.open({
@@ -332,7 +333,8 @@ test(
     } finally {
       degraded.close()
     }
-    await chmod(dbDir, 0o700).catch(() => {})
+    await rm(dbDir, { force: true })
+    await rename(`${dbDir}.healthy`, dbDir)
 
     const restored = new EoqHawdbEngine()
     try {
