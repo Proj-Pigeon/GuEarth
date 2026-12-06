@@ -36,12 +36,31 @@ import type {
   MemoryRecallMatch
 } from './protocol'
 import { ensureEoqSchema, EOQ_SCHEMA_VERSION } from './schema'
+import { planSnapshotRestore, trimTombstoneIds } from './snapshotMerge'
 
 const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
 const MAX_RELATED_CONCEPTS = 4
 const BM25_WEIGHT = 15
 const SNAPSHOT_FILE_NAME = 'snapshot.json'
+const SNAPSHOT_MIRROR_DEBOUNCE_MS = 2000
+const MAX_SNAPSHOT_TOMBSTONES = 200
+
+function rememberTombstone(store: Set<string>, id: string): void {
+  store.delete(id)
+  store.add(id)
+  if (store.size > MAX_SNAPSHOT_TOMBSTONES) {
+    for (const stale of [...store].slice(0, store.size - MAX_SNAPSHOT_TOMBSTONES)) {
+      store.delete(stale)
+    }
+  }
+}
+
+function seedTombstones(store: Set<string>, ids: string[] | undefined): void {
+  for (const id of trimTombstoneIds(ids ?? [], MAX_SNAPSHOT_TOMBSTONES)) {
+    rememberTombstone(store, id)
+  }
+}
 
 interface SnapshotDocument {
   version: number
@@ -199,6 +218,8 @@ export class EoqHawdbEngine {
   private knowledgeScorer: KnowledgeScorer | undefined
   private readonly deletedMemoryIds = new Set<string>()
   private readonly deletedConversationIds = new Set<string>()
+  private snapshotTimer: ReturnType<typeof setTimeout> | null = null
+  private snapshotDirty = false
 
   private requireDb(): HawdbDatabase {
     if (!this.db) {
@@ -313,7 +334,14 @@ export class EoqHawdbEngine {
     return list
   }
 
-  private async persistSnapshotIfNeeded(): Promise<void> {
+  private clearSnapshotTimer(): void {
+    if (this.snapshotTimer) {
+      clearTimeout(this.snapshotTimer)
+      this.snapshotTimer = null
+    }
+  }
+
+  private async writeSnapshot(): Promise<void> {
     const savedAt = Date.now()
     const doc: SnapshotDocument = {
       version: 1,
@@ -326,6 +354,7 @@ export class EoqHawdbEngine {
     try {
       await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
       this.writeMeta('snapshot_synced_at', String(savedAt))
+      this.snapshotDirty = false
     } catch (error) {
       if (this.storageMode === 'memory-snapshot') {
         throw error
@@ -336,6 +365,36 @@ export class EoqHawdbEngine {
         }`
       )
     }
+  }
+
+  private async persistSnapshotIfNeeded(): Promise<void> {
+    this.clearSnapshotTimer()
+    await this.writeSnapshot()
+  }
+
+  private mirrorSnapshot(immediate: boolean): Promise<void> {
+    this.snapshotDirty = true
+    if (immediate || this.storageMode === 'memory-snapshot') {
+      return this.persistSnapshotIfNeeded()
+    }
+    if (this.snapshotTimer) {
+      return Promise.resolve()
+    }
+    this.snapshotTimer = setTimeout(() => {
+      this.snapshotTimer = null
+      if (!this.db || !this.snapshotDirty) {
+        return
+      }
+      void this.writeSnapshot().catch(error => {
+        console.warn(
+          `[hawdb] 快照镜像延迟写入失败（dbRoot=${this.dbRoot}）：${
+            error instanceof Error ? error.message : String(error)
+          }`
+        )
+      })
+    }, SNAPSHOT_MIRROR_DEBOUNCE_MS)
+    this.snapshotTimer.unref()
+    return Promise.resolve()
   }
 
   private trimMemories(): void {
@@ -355,35 +414,28 @@ export class EoqHawdbEngine {
 
   private restoreFromSnapshot(snapshot: SnapshotDocument): void {
     const db = this.requireDb()
-    for (const id of snapshot.deletedMemoryIds ?? []) {
-      db.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
-    }
-    for (const id of snapshot.deletedConversationIds ?? []) {
-      db.querySQL('DELETE FROM eoq_conversations WHERE id = $1', [id])
-    }
-    const memories = new Map(this.listMemories().map(memory => [memory.id, memory]))
+    const plan = planSnapshotRestore({
+      snapshot,
+      memories: this.listMemories(),
+      conversations: this.readAllConversationsFull(),
+      maxMemories: MAX_MEMORIES,
+      maxConversations: MAX_CONVERSATIONS
+    })
     db.transaction(tx => {
-      for (const memory of snapshot.memories.slice(0, MAX_MEMORIES)) {
-        const current = memories.get(memory.id)
-        if (current && current.createdAt > memory.createdAt) {
-          continue
-        }
+      for (const id of plan.memoryDeletes) {
+        tx.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
+      }
+      for (const memory of plan.memoryUpserts) {
         tx.querySQL('DELETE FROM eoq_memories WHERE id = $1', [memory.id])
         tx.querySQL(
           'INSERT INTO eoq_memories (id, content, source, created_at) VALUES ($1, $2, $3, $4)',
           [memory.id, memory.content, memory.source, memory.createdAt]
         )
       }
-    })
-    const conversations = new Map(
-      this.readAllConversationsFull().map(conversation => [conversation.id, conversation])
-    )
-    db.transaction(tx => {
-      for (const conversation of snapshot.conversations) {
-        const current = conversations.get(conversation.id)
-        if (current && current.updatedAt > conversation.updatedAt) {
-          continue
-        }
+      for (const id of plan.conversationDeletes) {
+        tx.querySQL('DELETE FROM eoq_conversations WHERE id = $1', [id])
+      }
+      for (const conversation of plan.conversationUpserts) {
         tx.querySQL('DELETE FROM eoq_conversations WHERE id = $1', [conversation.id])
         tx.querySQL(
           'INSERT INTO eoq_conversations (id, title, created_at, updated_at, payload_json, search_text) VALUES ($1, $2, $3, $4, $5, $6)',
@@ -402,6 +454,12 @@ export class EoqHawdbEngine {
     this.trimConversations()
     this.deletedMemoryIds.clear()
     this.deletedConversationIds.clear()
+    for (const id of plan.droppedMemoryIds) {
+      rememberTombstone(this.deletedMemoryIds, id)
+    }
+    for (const id of plan.droppedConversationIds) {
+      rememberTombstone(this.deletedConversationIds, id)
+    }
   }
 
   private syncKnowledgeBase(entries: KnowledgeEntry[], hash: string): void {
@@ -516,12 +574,8 @@ export class EoqHawdbEngine {
     const snapshot = await loadSnapshot(this.snapshotPath())
     if (this.storageMode === 'memory-snapshot') {
       if (snapshot) {
-        for (const id of snapshot.deletedMemoryIds ?? []) {
-          this.deletedMemoryIds.add(id)
-        }
-        for (const id of snapshot.deletedConversationIds ?? []) {
-          this.deletedConversationIds.add(id)
-        }
+        seedTombstones(this.deletedMemoryIds, snapshot.deletedMemoryIds)
+        seedTombstones(this.deletedConversationIds, snapshot.deletedConversationIds)
         this.insertMemories(snapshot.memories)
         this.insertConversations(snapshot.conversations)
       } else {
@@ -572,6 +626,8 @@ export class EoqHawdbEngine {
   }
 
   close(): void {
+    this.clearSnapshotTimer()
+    this.snapshotDirty = false
     const db = this.db
     const lib = this.lib
     this.db = null
@@ -645,7 +701,7 @@ export class EoqHawdbEngine {
       [memory.id, memory.content, memory.source, memory.createdAt]
     )
     try {
-      await this.persistSnapshotIfNeeded()
+      await this.mirrorSnapshot(false)
     } catch (error) {
       if (this.storageMode === 'memory-snapshot') {
         try {
@@ -669,10 +725,10 @@ export class EoqHawdbEngine {
     }
     db.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
     if (this.storageMode === 'memory-snapshot') {
-      this.deletedMemoryIds.add(id)
+      rememberTombstone(this.deletedMemoryIds, id)
     }
     try {
-      await this.persistSnapshotIfNeeded()
+      await this.mirrorSnapshot(true)
       return true
     } catch (error) {
       if (this.storageMode === 'memory-snapshot') {
@@ -778,16 +834,16 @@ export class EoqHawdbEngine {
       )
     })
     this.trimConversations()
-    await this.persistSnapshotIfNeeded()
+    await this.mirrorSnapshot(false)
     return this.listConversations()
   }
 
   async deleteConversation(id: string): Promise<StoredAiConversationSummary[]> {
     this.requireDb().querySQL('DELETE FROM eoq_conversations WHERE id = $1', [id])
     if (this.storageMode === 'memory-snapshot') {
-      this.deletedConversationIds.add(id)
+      rememberTombstone(this.deletedConversationIds, id)
     }
-    await this.persistSnapshotIfNeeded()
+    await this.mirrorSnapshot(true)
     return this.listConversations()
   }
 

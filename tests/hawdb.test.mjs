@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, chmod, rename, rm, writeFile } from 'node:fs/promises'
 import { registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import { test } from 'vite-plus/test'
@@ -473,6 +474,170 @@ test(
       assert.equal(knowledge.matches[0]?.id, 'universe-solar-radiation')
     } finally {
       await client.close()
+    }
+  }
+)
+
+const { planSnapshotRestore, trimTombstoneIds } =
+  await import('../src/main/ai/hawdb/snapshotMerge.ts')
+
+function mergeMemory(id, createdAt, content = `记忆 ${id}`) {
+  return { id, content, source: 'user', createdAt }
+}
+
+function mergeConversation(id, updatedAt, title = `会话 ${id}`) {
+  return sampleConversation(id, updatedAt, title, `${title} 的提问`, '')
+}
+
+test('planSnapshotRestore replays tombstones instead of resurrecting deleted records', () => {
+  const plan = planSnapshotRestore({
+    snapshot: {
+      memories: [mergeMemory('a', 10), mergeMemory('b', 20), mergeMemory('c', 30)],
+      conversations: [mergeConversation('x', 100)],
+      deletedMemoryIds: ['b'],
+      deletedConversationIds: ['x']
+    },
+    memories: [mergeMemory('a', 10), mergeMemory('b', 5), mergeMemory('d', 40)],
+    conversations: [mergeConversation('x', 90), mergeConversation('y', 200)],
+    maxMemories: 50,
+    maxConversations: 50
+  })
+  assert.deepEqual([...plan.memoryDeletes].sort(), ['b'])
+  assert.deepEqual(
+    plan.memoryUpserts.map(memory => memory.id),
+    ['c']
+  )
+  assert.deepEqual(plan.conversationDeletes, ['x'])
+  assert.deepEqual(plan.conversationUpserts, [])
+  assert.deepEqual(plan.droppedMemoryIds, [])
+})
+
+test('planSnapshotRestore keeps the newer disk row and caps the merged totals', () => {
+  const plan = planSnapshotRestore({
+    snapshot: {
+      memories: [mergeMemory('old', 1000), mergeMemory('new', 5000), mergeMemory('extra', 4000)],
+      conversations: [],
+      deletedMemoryIds: [],
+      deletedConversationIds: []
+    },
+    memories: [mergeMemory('old', 9000), mergeMemory('keep', 3000)],
+    conversations: [],
+    maxMemories: 3,
+    maxConversations: 50
+  })
+  assert.deepEqual(
+    plan.memoryUpserts.map(memory => memory.id),
+    ['new', 'extra']
+  )
+  assert.deepEqual(plan.droppedMemoryIds, ['keep'])
+  assert.deepEqual(plan.memoryDeletes, ['keep'])
+  const survivors = [...plan.memoryUpserts.map(memory => memory.id), 'old']
+  assert.equal(survivors.length, 3)
+})
+
+test('planSnapshotRestore evicts the oldest rows past the conversation cap', () => {
+  const plan = planSnapshotRestore({
+    snapshot: {
+      memories: [],
+      conversations: [mergeConversation('c1', 100), mergeConversation('c2', 200)],
+      deletedMemoryIds: [],
+      deletedConversationIds: []
+    },
+    memories: [],
+    conversations: [mergeConversation('c3', 300)],
+    maxMemories: 50,
+    maxConversations: 2
+  })
+  assert.deepEqual(
+    plan.conversationUpserts.map(conversation => conversation.id),
+    ['c2']
+  )
+  assert.deepEqual(plan.droppedConversationIds, ['c1'])
+  assert.deepEqual(plan.conversationDeletes, [])
+})
+
+test('trimTombstoneIds deduplicates and keeps only the most recent ids', () => {
+  assert.deepEqual(trimTombstoneIds(['a', 'b', 'a', ''], 3), ['a', 'b'])
+  assert.deepEqual(trimTombstoneIds(['a', 'b', 'c', 'd'], 2), ['c', 'd'])
+  assert.deepEqual(trimTombstoneIds([], 5), [])
+})
+
+async function waitForSnapshot(file, predicate, timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs
+  let latest = null
+  while (Date.now() < deadline) {
+    if (existsSync(file)) {
+      latest = JSON.parse(readFileSync(file, 'utf8'))
+      if (predicate(latest)) {
+        return latest
+      }
+    }
+    await sleep(150)
+  }
+  throw new Error(
+    `snapshot never matched: memories=${JSON.stringify(latest?.memories?.map(m => m.content))} conversations=${JSON.stringify(latest?.conversations?.map(c => c.id))}`
+  )
+}
+
+test(
+  'EoqHawdbEngine mirrors snapshot rows and keeps deleted conversations tombstoned',
+  { timeout: 40_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-mirror-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = join(baseDir, 'eoq-hawdb')
+    const snapshotFile = join(dbRoot, 'snapshot.json')
+    const entries = loadKnowledgeFixtures().slice(0, 12)
+
+    const engine = new EoqHawdbEngine()
+    try {
+      await engine.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'mirror-v1'
+      })
+      await engine.addMemory('镜像同步保留的记忆', 'user')
+      await engine.saveConversation(
+        sampleConversation('mirror-c1', 6000, '洋流与气候', '北大西洋暖流对西欧气候的影响')
+      )
+      const mirrored = await waitForSnapshot(
+        snapshotFile,
+        doc =>
+          doc.memories?.some(memory => memory.content === '镜像同步保留的记忆') &&
+          doc.conversations?.some(conversation => conversation.id === 'mirror-c1')
+      )
+      const stored = mirrored.conversations.find(conversation => conversation.id === 'mirror-c1')
+      assert.ok(stored.messages.length >= 2)
+      await engine.deleteConversation('mirror-c1')
+      const afterDelete = JSON.parse(readFileSync(snapshotFile, 'utf8'))
+      assert.equal(
+        afterDelete.conversations.some(conversation => conversation.id === 'mirror-c1'),
+        false
+      )
+    } finally {
+      engine.close()
+    }
+
+    const reopened = new EoqHawdbEngine()
+    try {
+      const state = await reopened.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'mirror-v1'
+      })
+      assert.equal(
+        state.conversations.some(conversation => conversation.id === 'mirror-c1'),
+        false
+      )
+      assert.ok(state.memories.some(memory => memory.content === '镜像同步保留的记忆'))
+    } finally {
+      reopened.close()
     }
   }
 )
