@@ -264,11 +264,15 @@ test('queries outside the corpus return nothing', () => {
 test('grade filters in classroom spellings still reach subject content', () => {
   const cases = [
     ['高一', '洋流的成因', '洋流'],
+    ['高一', '地球的宇宙环境', '地球的宇宙环境'],
+    ['高一', '地球存在生命的条件', '地球的宇宙环境'],
+    ['高一', '大气的受热过程', '大气的受热过程'],
     ['高二', '气候类型怎么判读', '柯本气候分类'],
     ['高三', '人口迁移的影响', '人口迁移'],
     ['初中', '经纬网怎么定位', '经纬网定位'],
     ['七年级', '中国的民族分布特点', '中国的民族'],
-    ['八年级', '黄河下游地上河的原因', '黄河']
+    ['八年级', '黄河下游地上河的原因', '黄河'],
+    ['八年级', '水循环的环节有哪些', '水循环（八年级）']
   ]
   const failures = []
   for (const [grade, query, expected] of cases) {
