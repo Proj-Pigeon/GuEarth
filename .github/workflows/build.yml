@@ -25,7 +25,7 @@ jobs:
       - name: Build
         run: npm run build
       - name: Test
-        if: always()
+        if: ${{ !cancelled() }}
         run: npm test
 
   windows:
