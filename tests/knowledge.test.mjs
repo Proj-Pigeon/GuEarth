@@ -310,6 +310,11 @@ test('edition notes only surface for edition questions', () => {
     explicit.matches.some(match => match.module === '教材版本对照'),
     'edition wording must unlock the comparison entries'
   )
+  const bareVolume = retrieveKnowledge('洋流在哪一册', undefined, 5)
+  assert.ok(
+    bareVolume.matches.some(match => match.module === '教材版本对照'),
+    'a bare volume question must unlock the comparison entries'
+  )
   const pinned = retrieveKnowledge('洋流的成因', undefined, 5, { edition: '人教版' })
   assert.ok(pinned.matches.some(match => match.name === '洋流'))
 })

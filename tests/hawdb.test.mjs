@@ -199,7 +199,7 @@ test(
       assert.ok(Array.isArray(knowledge.matches[0].relatedConcepts))
       assert.ok(knowledge.matches[0].relatedConcepts.length > 0)
     } finally {
-      engine.close()
+      await engine.close()
     }
 
     const reopenedEngine = new EoqHawdbEngine()
@@ -225,7 +225,7 @@ test(
         ['conv-2']
       )
     } finally {
-      reopenedEngine.close()
+      await reopenedEngine.close()
     }
   }
 )
@@ -264,7 +264,7 @@ test(
       )
       assert.ok(existsSync(join(dbRoot, 'snapshot.json')))
     } finally {
-      engine.close()
+      await engine.close()
     }
 
     const reopened = new EoqHawdbEngine()
@@ -282,7 +282,7 @@ test(
       const found = reopened.searchConversations('喜马拉雅山脉', 5)
       assert.equal(found[0]?.id, 'snap-c1')
     } finally {
-      reopened.close()
+      await reopened.close()
     }
   }
 )
@@ -316,7 +316,7 @@ test(
       assert.equal(opened.status.storageMode, 'disk')
       await healthy.addMemory('健康磁盘库写入的记忆', 'user')
     } finally {
-      healthy.close()
+      await healthy.close()
     }
 
     await rename(dbDir, `${dbDir}.healthy`)
@@ -332,7 +332,7 @@ test(
       assert.equal(opened.status.storageMode, 'memory-snapshot')
       await degraded.addMemory('降级期间写入的记忆', 'agent')
     } finally {
-      degraded.close()
+      await degraded.close()
     }
     await rm(dbDir, { force: true })
     await rename(`${dbDir}.healthy`, dbDir)
@@ -357,7 +357,7 @@ test(
       assert.ok(keptId && removedId)
       await restored.deleteMemory(removedId)
     } finally {
-      restored.close()
+      await restored.close()
     }
 
     await rename(dbDir, `${dbDir}.second`)
@@ -373,7 +373,7 @@ test(
       assert.equal(opened.status.storageMode, 'memory-snapshot')
       await degradedAgain.addMemory('第二次降级写入的记忆', 'agent')
     } finally {
-      degradedAgain.close()
+      await degradedAgain.close()
     }
     await rm(dbDir, { force: true })
     await rename(`${dbDir}.second`, dbDir)
@@ -392,7 +392,7 @@ test(
       assert.ok(contents.includes('第二次降级写入的记忆'), contents.join(' | '))
       assert.equal(contents.includes('健康磁盘库写入的记忆'), false, contents.join(' | '))
     } finally {
-      restoredAgain.close()
+      await restoredAgain.close()
     }
   }
 )
@@ -478,8 +478,7 @@ test(
   }
 )
 
-const { planSnapshotRestore, trimTombstoneIds } =
-  await import('../src/main/ai/hawdb/snapshotMerge.ts')
+const { planSnapshotRestore } = await import('../src/main/ai/hawdb/snapshotMerge.ts')
 
 function mergeMemory(id, createdAt, content = `记忆 ${id}`) {
   return { id, content, source: 'user', createdAt }
@@ -556,12 +555,6 @@ test('planSnapshotRestore evicts the oldest rows past the conversation cap', () 
   assert.deepEqual(plan.conversationDeletes, [])
 })
 
-test('trimTombstoneIds deduplicates and keeps only the most recent ids', () => {
-  assert.deepEqual(trimTombstoneIds(['a', 'b', 'a', ''], 3), ['a', 'b'])
-  assert.deepEqual(trimTombstoneIds(['a', 'b', 'c', 'd'], 2), ['c', 'd'])
-  assert.deepEqual(trimTombstoneIds([], 5), [])
-})
-
 async function waitForSnapshot(file, predicate, timeoutMs = 8000) {
   const deadline = Date.now() + timeoutMs
   let latest = null
@@ -620,7 +613,7 @@ test(
         false
       )
     } finally {
-      engine.close()
+      await engine.close()
     }
 
     const reopened = new EoqHawdbEngine()
@@ -637,7 +630,169 @@ test(
       )
       assert.ok(state.memories.some(memory => memory.content === '镜像同步保留的记忆'))
     } finally {
-      reopened.close()
+      await reopened.close()
+    }
+  }
+)
+
+async function memorySnapshotDbRoot(t, baseDir) {
+  const dbRoot = join(baseDir, 'eoq-hawdb')
+  if (process.platform !== 'win32') {
+    await mkdir(join(dbRoot, 'db'), { recursive: true })
+    await chmod(join(dbRoot, 'db'), 0o500).catch(() => {})
+    t.onTestFinished(() => chmod(join(dbRoot, 'db'), 0o700).catch(() => {}))
+  }
+  return dbRoot
+}
+
+test(
+  'EoqHawdbEngine serializes snapshot mirrors so deletes survive concurrent writes',
+  { timeout: 40_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-race-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = await memorySnapshotDbRoot(t, baseDir)
+    const snapshotFile = join(dbRoot, 'snapshot.json')
+    const entries = loadKnowledgeFixtures().slice(0, 12)
+
+    const engine = new EoqHawdbEngine()
+    try {
+      const opened = await engine.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'race-v1'
+      })
+      assert.equal(opened.status.storageMode, 'memory-snapshot')
+      await engine.addMemory('批次前删除的记忆', 'user')
+      const doomed = engine.listMemories().find(memory => memory.content === '批次前删除的记忆')
+      await engine.saveConversation(
+        sampleConversation('race-c1', 7000, '洋流与气候', '补偿流的成因')
+      )
+
+      await Promise.all([
+        engine.addMemory('批次新增的记忆', 'agent'),
+        engine.saveConversation(
+          sampleConversation('race-c2', 8000, '断层与地貌', '华山与渭河平原的成因')
+        ),
+        engine.deleteMemory(doomed.id),
+        engine.deleteConversation('race-c2')
+      ])
+
+      const doc = JSON.parse(readFileSync(snapshotFile, 'utf8'))
+      assert.equal(
+        doc.conversations.some(conversation => conversation.id === 'race-c2'),
+        false,
+        `a later delete must not be overwritten by the older write: ${JSON.stringify(doc.conversations.map(conversation => conversation.id))}`
+      )
+      assert.ok(doc.deletedConversationIds.includes('race-c2'))
+      assert.equal(
+        doc.conversations.some(conversation => conversation.id === 'race-c1'),
+        true
+      )
+      assert.equal(
+        doc.memories.some(memory => memory.content === '批次前删除的记忆'),
+        false,
+        'deleted memories must stay out of the mirrored snapshot'
+      )
+      assert.ok(doc.memories.some(memory => memory.content === '批次新增的记忆'))
+      assert.equal(doc.deletedMemoryIds.includes(doomed.id), true)
+    } finally {
+      await engine.close()
+    }
+  }
+)
+
+test(
+  'EoqHawdbEngine flushes a debounced snapshot mirror before releasing disk storage',
+  { timeout: 40_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    if (process.platform === 'win32') {
+      t.skip('Windows mirrors every snapshot write immediately')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-close-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = join(baseDir, 'eoq-hawdb')
+    const snapshotFile = join(dbRoot, 'snapshot.json')
+    const entries = loadKnowledgeFixtures().slice(0, 12)
+
+    const engine = new EoqHawdbEngine()
+    const opened = await engine.open({
+      libraryPath: nativeLibraryPath,
+      dbRoot,
+      knowledgeEntries: entries,
+      knowledgeHash: 'close-v1'
+    })
+    assert.equal(opened.status.storageMode, 'disk')
+    await engine.addMemory('关闭前必须落盘的镜像', 'user')
+    await engine.saveConversation(
+      sampleConversation('close-c1', 9000, '岩石圈循环', '三大类岩石怎么转化')
+    )
+    await engine.close()
+
+    const doc = JSON.parse(readFileSync(snapshotFile, 'utf8'))
+    assert.ok(doc.memories.some(memory => memory.content === '关闭前必须落盘的镜像'))
+    assert.equal(doc.conversations[0].id, 'close-c1')
+  }
+)
+
+test(
+  'EoqHawdbEngine keeps every snapshot tombstone so old deletions never resurrect',
+  { timeout: 40_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-tomb-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = await memorySnapshotDbRoot(t, baseDir)
+    await mkdir(dbRoot, { recursive: true })
+    const staleMemories = Array.from({ length: 40 }, (_, index) => `stale-${index}`)
+    const unrelated = Array.from({ length: 200 }, (_, index) => `unrelated-${index}`)
+    const snapshot = {
+      version: 1,
+      savedAt: Date.now(),
+      memories: [
+        { id: 'keeper', content: '仍然保留的记忆', source: 'user', createdAt: 900 },
+        ...staleMemories.map((id, index) => ({
+          id,
+          content: `已删除的记忆 ${id}`,
+          source: 'user',
+          createdAt: 1000 + index
+        }))
+      ],
+      conversations: [sampleConversation('stale-c1', 4000, '已删除的会话', '气旋与反气旋')],
+      deletedMemoryIds: [...staleMemories, ...unrelated],
+      deletedConversationIds: ['stale-c1', ...unrelated]
+    }
+    await writeFile(join(dbRoot, 'snapshot.json'), JSON.stringify(snapshot))
+
+    const engine = new EoqHawdbEngine()
+    try {
+      const opened = await engine.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: loadKnowledgeFixtures().slice(0, 12),
+        knowledgeHash: 'tomb-v1'
+      })
+      assert.equal(opened.status.storageMode, 'memory-snapshot')
+      assert.deepEqual(
+        opened.memories.map(memory => memory.id),
+        ['keeper']
+      )
+      assert.deepEqual(opened.conversations, [])
+    } finally {
+      await engine.close()
     }
   }
 )

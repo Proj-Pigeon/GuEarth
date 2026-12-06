@@ -1456,7 +1456,9 @@ async function executeTool(
       const isStageChrome = (match: (typeof filtered.matches)[number]) =>
         match.grade.includes('通用')
       const lacksSubstance =
-        filtered.matches.length === 0 || filtered.matches.every(match => isStageChrome(match))
+        filtered.matches.length === 0 ||
+        (Boolean(filter.grade || filter.book) &&
+          filtered.matches.every(match => isStageChrome(match)))
       let result: typeof filtered & {
         filterMissed?: boolean
         requestedFilter?: typeof filter

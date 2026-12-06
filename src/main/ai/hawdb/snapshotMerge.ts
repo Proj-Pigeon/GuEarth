@@ -16,11 +16,6 @@ export interface SnapshotMergePlan {
   droppedConversationIds: string[]
 }
 
-export function trimTombstoneIds(ids: Iterable<string>, cap: number): string[] {
-  const unique = [...new Set(ids)].filter(id => typeof id === 'string' && id.length > 0)
-  return cap > 0 ? unique.slice(-cap) : []
-}
-
 interface MergeRows<T> {
   current: T[]
   incoming: T[]

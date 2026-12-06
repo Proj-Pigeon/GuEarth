@@ -16,7 +16,7 @@ export interface KnowledgeScore {
 
 export const KNOWLEDGE_RELATIVE_MIN_SCORE = 0.1
 export const EDITION_NOTE_MODULE = '教材版本对照'
-const EDITION_QUERY_PATTERN = /(人教|湘教|中图|鲁教|中华地图|部编|教材|版本|册次|编排|目录)/
+const EDITION_QUERY_PATTERN = /(人教|湘教|中图|鲁教|中华地图|部编|教材|版本|册|编排|目录)/
 export const KNOWLEDGE_MAX_OOV_RATIO = 0.85
 const KNOWLEDGE_MAX_OOV_RATIO_LATIN = 0.5
 const KNOWLEDGE_MIN_TOKEN_COVERAGE = 0.5

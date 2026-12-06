@@ -36,7 +36,7 @@ import type {
   MemoryRecallMatch
 } from './protocol'
 import { ensureEoqSchema, EOQ_SCHEMA_VERSION } from './schema'
-import { planSnapshotRestore, trimTombstoneIds } from './snapshotMerge'
+import { planSnapshotRestore } from './snapshotMerge'
 
 const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
@@ -44,20 +44,15 @@ const MAX_RELATED_CONCEPTS = 4
 const BM25_WEIGHT = 15
 const SNAPSHOT_FILE_NAME = 'snapshot.json'
 const SNAPSHOT_MIRROR_DEBOUNCE_MS = 2000
-const MAX_SNAPSHOT_TOMBSTONES = 200
 
 function rememberTombstone(store: Set<string>, id: string): void {
-  store.delete(id)
-  store.add(id)
-  if (store.size > MAX_SNAPSHOT_TOMBSTONES) {
-    for (const stale of [...store].slice(0, store.size - MAX_SNAPSHOT_TOMBSTONES)) {
-      store.delete(stale)
-    }
+  if (typeof id === 'string' && id.length > 0) {
+    store.add(id)
   }
 }
 
 function seedTombstones(store: Set<string>, ids: string[] | undefined): void {
-  for (const id of trimTombstoneIds(ids ?? [], MAX_SNAPSHOT_TOMBSTONES)) {
+  for (const id of ids ?? []) {
     rememberTombstone(store, id)
   }
 }
@@ -219,7 +214,9 @@ export class EoqHawdbEngine {
   private readonly deletedMemoryIds = new Set<string>()
   private readonly deletedConversationIds = new Set<string>()
   private snapshotTimer: ReturnType<typeof setTimeout> | null = null
-  private snapshotDirty = false
+  private snapshotRevision = 0
+  private snapshotFlushedRevision = -1
+  private snapshotPump: Promise<void> | null = null
 
   private requireDb(): HawdbDatabase {
     if (!this.db) {
@@ -247,11 +244,12 @@ export class EoqHawdbEngine {
   }
 
   private insertMemories(memories: AgentMemory[]): void {
-    if (memories.length === 0) {
+    const pending = memories.filter(item => !this.deletedMemoryIds.has(item.id))
+    if (pending.length === 0) {
       return
     }
     const existingIds = new Set(this.listMemories().map(item => item.id))
-    const toInsert = memories
+    const toInsert = pending
       .filter(item => !existingIds.has(item.id))
       .slice(0, Math.max(0, MAX_MEMORIES - existingIds.size))
     if (toInsert.length === 0) {
@@ -268,11 +266,12 @@ export class EoqHawdbEngine {
   }
 
   private insertConversations(conversations: StoredAiConversation[]): void {
-    if (conversations.length === 0) {
+    const pending = conversations.filter(item => !this.deletedConversationIds.has(item.id))
+    if (pending.length === 0) {
       return
     }
     const existingIds = new Set(this.listConversations().map(item => item.id))
-    const toInsert = conversations.filter(item => !existingIds.has(item.id))
+    const toInsert = pending.filter(item => !existingIds.has(item.id))
     if (toInsert.length === 0) {
       return
     }
@@ -341,7 +340,7 @@ export class EoqHawdbEngine {
     }
   }
 
-  private async writeSnapshot(): Promise<void> {
+  private async writeSnapshot(revision: number): Promise<boolean> {
     const savedAt = Date.now()
     const doc: SnapshotDocument = {
       version: 1,
@@ -354,7 +353,8 @@ export class EoqHawdbEngine {
     try {
       await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
       this.writeMeta('snapshot_synced_at', String(savedAt))
-      this.snapshotDirty = false
+      this.snapshotFlushedRevision = revision
+      return true
     } catch (error) {
       if (this.storageMode === 'memory-snapshot') {
         throw error
@@ -364,28 +364,53 @@ export class EoqHawdbEngine {
           error instanceof Error ? error.message : String(error)
         }`
       )
+      return false
     }
   }
 
-  private async persistSnapshotIfNeeded(): Promise<void> {
+  private async drainSnapshotRevisions(): Promise<void> {
+    while (this.db && this.snapshotFlushedRevision < this.snapshotRevision) {
+      const revision = this.snapshotRevision
+      if (!(await this.writeSnapshot(revision))) {
+        break
+      }
+    }
+  }
+
+  private queueSnapshotPump(): Promise<void> {
+    if (this.snapshotPump) {
+      return this.snapshotPump
+    }
+    const pump = Promise.resolve().then(() => this.drainSnapshotRevisions())
+    this.snapshotPump = pump
+    return pump.finally(() => {
+      if (this.snapshotPump === pump) {
+        this.snapshotPump = null
+      }
+    })
+  }
+
+  private persistSnapshot(): Promise<void> {
     this.clearSnapshotTimer()
-    await this.writeSnapshot()
+    this.snapshotRevision += 1
+    return this.queueSnapshotPump()
   }
 
   private mirrorSnapshot(immediate: boolean): Promise<void> {
-    this.snapshotDirty = true
+    this.snapshotRevision += 1
     if (immediate || this.storageMode === 'memory-snapshot') {
-      return this.persistSnapshotIfNeeded()
+      this.clearSnapshotTimer()
+      return this.queueSnapshotPump()
     }
     if (this.snapshotTimer) {
       return Promise.resolve()
     }
     this.snapshotTimer = setTimeout(() => {
       this.snapshotTimer = null
-      if (!this.db || !this.snapshotDirty) {
+      if (!this.db) {
         return
       }
-      void this.writeSnapshot().catch(error => {
+      void this.queueSnapshotPump().catch(error => {
         console.warn(
           `[hawdb] 快照镜像延迟写入失败（dbRoot=${this.dbRoot}）：${
             error instanceof Error ? error.message : String(error)
@@ -525,7 +550,7 @@ export class EoqHawdbEngine {
   }
 
   async open(payload: HawdbOpenPayload): Promise<HawdbOpenResult> {
-    this.close()
+    await this.close()
     this.dbRoot = payload.dbRoot
     await mkdir(this.dbRoot, { recursive: true })
     const lib = new HawdbLibrary(payload.libraryPath)
@@ -586,7 +611,7 @@ export class EoqHawdbEngine {
         this.insertMemories(legacyMemories)
         this.insertConversations(legacyConversations)
         if (legacyMemories.length > 0 || legacyConversations.length > 0) {
-          await this.persistSnapshotIfNeeded()
+          await this.persistSnapshot()
         }
       }
       this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
@@ -595,7 +620,7 @@ export class EoqHawdbEngine {
       const snapshotSavedAt = snapshot?.savedAt ?? 0
       if (snapshot && snapshotSavedAt > syncedAt) {
         this.restoreFromSnapshot(snapshot)
-        await this.persistSnapshotIfNeeded()
+        await this.persistSnapshot()
         this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
         this.writeMeta('migrated_v1', '1')
       } else if (this.readMeta('migrated_v1') !== '1') {
@@ -625,13 +650,24 @@ export class EoqHawdbEngine {
     }
   }
 
-  close(): void {
+  async close(): Promise<void> {
     this.clearSnapshotTimer()
-    this.snapshotDirty = false
+    try {
+      if (this.db) {
+        await this.queueSnapshotPump()
+      }
+    } catch (error) {
+      console.warn(
+        `[hawdb] 关闭前快照镜像写入失败（dbRoot=${this.dbRoot}）：${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+    }
     const db = this.db
     const lib = this.lib
     this.db = null
     this.lib = null
+    this.snapshotRevision = this.snapshotFlushedRevision
     this.knowledgeById.clear()
     this.knowledgeScorer = undefined
     try {

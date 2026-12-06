@@ -164,13 +164,13 @@ export class EoqHawdbClient {
   }
 
   private dispatchInProcess<T>(body: RequestBody): Promise<T> {
-    return this.runInProcess(engine => {
+    return this.runInProcess(async engine => {
       switch (body.op) {
         case 'open': {
           return engine.open(body.payload) as Promise<T>
         }
         case 'close': {
-          engine.close()
+          await engine.close()
           return true as T
         }
         case 'status': {

@@ -13,7 +13,7 @@ async function dispatch(request: HawdbWorkerRequest): Promise<unknown> {
       return engine.open(request.payload)
     }
     case 'close': {
-      engine.close()
+      await engine.close()
       return true
     }
     case 'status': {
