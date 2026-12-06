@@ -83,7 +83,23 @@ const KNOWLEDGE_TOOL: AiToolDefinition = {
         type: 'string',
         description: '地理术语、地貌类型、形成机制或典型案例关键词，最长 200 字'
       },
-      module: { type: 'string', description: '可选，教材模块或专题，例如“地表形态的塑造”' },
+      module: { type: 'string', description: '可选，教材模块或专题，例如“地貌与地表形态”' },
+      grade: {
+        type: 'string',
+        description:
+          '可选，学段或册次过滤，例如“高中·选择性必修一”“高一”“初中”，先过滤再打分；高一/高二/高三按高中学段匹配全部高中册次，初一至初三与七至八年级按初中学段匹配，只有册次（必修一、选择性必修二）才排除通用条目；若过滤后只剩通用条目，会自动回退到不过滤结果并标记 filterMissed'
+      },
+      edition: {
+        type: 'string',
+        enum: ['人教版', '湘教版', '中图版', '鲁教版', '中华地图版'],
+        description:
+          '可选，按被引用教材的版本过滤，例如“人教版”返回按该版本编写的条目与该版本的对照条目；“湘教版”这类只命中版本对照条目，问版本差异时才传'
+      },
+      book: {
+        type: 'string',
+        description:
+          '可选，册次过滤，例如“必修一”“选择性必修二”“八年级上册”，也接受教材原名（必修第一册、选择性必修1）；先过滤再打分，教材没有专节的拓展条目会被排除'
+      },
       topK: { type: 'number', description: '可选，返回条目数量，最多 5 条' }
     },
     required: ['query'],
@@ -1426,18 +1442,44 @@ async function executeTool(
       const query = typeof args.query === 'string' ? args.query : ''
       const module = typeof args.module === 'string' ? args.module : undefined
       const topK = typeof args.topK === 'number' ? args.topK : undefined
-      const result = hawdb?.isReady()
-        ? await hawdb.retrieveKnowledge(query, module, topK)
-        : retrieveKnowledge(query, module, topK)
+      const filter = {
+        ...(typeof args.grade === 'string' && args.grade ? { grade: args.grade } : {}),
+        ...(typeof args.edition === 'string' && args.edition ? { edition: args.edition } : {}),
+        ...(typeof args.book === 'string' && args.book ? { book: args.book } : {})
+      }
+      const hasFilter = Object.keys(filter).length > 0
+      const search = (activeFilter?: typeof filter) =>
+        hawdb?.isReady()
+          ? hawdb.retrieveKnowledge(query, module, topK, activeFilter)
+          : retrieveKnowledge(query, module, topK, activeFilter)
+      const filtered = hasFilter ? await search(filter) : await search()
+      const isStageChrome = (match: (typeof filtered.matches)[number]) =>
+        match.grade.includes('通用')
+      const lacksSubstance =
+        filtered.matches.length === 0 ||
+        (Boolean(filter.grade || filter.book) &&
+          filtered.matches.every(match => isStageChrome(match)))
+      let result: typeof filtered & {
+        filterMissed?: boolean
+        requestedFilter?: typeof filter
+      } = filtered
+      if (hasFilter && lacksSubstance) {
+        const baseline = await search()
+        if (baseline.matches.some(match => !isStageChrome(match))) {
+          result = { ...baseline, filterMissed: true, requestedFilter: filter }
+        }
+      }
       outcome =
         result.matches.length > 0
-          ? { ok: true, content: JSON.stringify(result) }
+          ? { ok: true, content: clampToolResult(JSON.stringify(result)) }
           : {
               ok: false,
-              content: JSON.stringify({
-                ...result,
-                error: '本地知识库未命中，请明确告知用户后再决定是否联网搜索'
-              })
+              content: clampToolResult(
+                JSON.stringify({
+                  ...result,
+                  error: '本地知识库未命中，请明确告知用户后再决定是否联网搜索'
+                })
+              )
             }
     } else if (name === 'search_conversations') {
       const query = typeof args.query === 'string' ? args.query.trim().slice(0, 200) : ''

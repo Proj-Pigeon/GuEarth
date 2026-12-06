@@ -1,5 +1,5 @@
 import type { AgentMemory, StoredAiConversationSummary } from '../../../preload'
-import type { KnowledgeEntry, KnowledgeMatch } from '../knowledge'
+import type { KnowledgeEntry, KnowledgeFilter, KnowledgeMatch } from '../knowledge'
 
 export type HawdbStorageMode = 'disk' | 'memory-snapshot'
 
@@ -41,7 +41,9 @@ export interface KnowledgeSearchMatch extends KnowledgeMatch {
 export interface KnowledgeSearchResult {
   query: string
   matches: KnowledgeSearchMatch[]
+  returned: number
   total: number
+  candidateTotal: number
 }
 
 export interface HawdbOpenPayload {
@@ -73,7 +75,7 @@ export type HawdbWorkerRequest =
   | {
       id: number
       op: 'knowledge:retrieve'
-      payload: { query: string; module?: string; topK?: number }
+      payload: { query: string; module?: string; topK?: number; filter?: KnowledgeFilter }
     }
 
 export type HawdbWorkerResponse =

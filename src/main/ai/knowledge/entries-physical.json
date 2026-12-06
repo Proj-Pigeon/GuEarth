@@ -1,0 +1,4988 @@
+[
+  {
+    "id": "universe-earth-in-space",
+    "type": "terminology",
+    "name": "地球的宇宙环境",
+    "aliases": ["宇宙中的地球", "天体系统", "地球存在生命的条件"],
+    "keywords": ["天体系统", "八大行星", "太阳系", "存在生命的条件", "液态水", "适宜温度"],
+    "module": "宇宙中的地球",
+    "grade": "高中·必修一",
+    "definition": "地球是太阳系中一颗既普通又特殊的行星。宇宙中的物质以星云、恒星、行星、卫星、流星体和彗星等天体形式存在，天体之间相互吸引、相互绕转形成天体系统，由低到高依次是地月系、太阳系、银河系和可观测宇宙。地球是目前已知唯一存在生命的天体。",
+    "features": [
+      "八大行星按距日由近及远为水星、金星、地球、火星、木星、土星、天王星、海王星",
+      "水星、金星、地球、火星属类地行星，木星和土星属巨行星，天王星和海王星属远日行星",
+      "八大行星公转具有同向性、共面性和近圆性，小行星带位于火星与木星轨道之间",
+      "地球的特殊性在于存在生命，尤其是高级智慧生命"
+    ],
+    "formation": [
+      "安全的宇宙环境：大小行星各行其道、互不干扰，使地球轨道相对稳定",
+      "稳定的太阳光照：太阳处于壮年期，输出能量变化很小",
+      "日地距离适中使地面获得的太阳辐射适宜，液态水得以稳定存在",
+      "地球的体积和质量适中，引力足以吸引大气并演化出适合生物呼吸的大气成分"
+    ],
+    "commonConfusions": [
+      "判断是否为天体要看它是否独立存在于宇宙空间：流星体是天体，降落地面的陨石不再是天体",
+      "可观测宇宙是迄今人类所能观测到的宇宙范围，不等于整个宇宙",
+      "地月系是最低一级天体系统，月球是地球的卫星而不是行星",
+      "金星是距日第二近的行星、表面温度最高，水星才是距日最近的行星"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章 宇宙中的地球",
+      "section": "第一节 地球的宇宙环境"
+    }
+  },
+  {
+    "id": "universe-solar-radiation",
+    "type": "process",
+    "name": "太阳辐射",
+    "aliases": ["太阳光", "太阳能", "太阳能量"],
+    "keywords": ["能量来源", "电磁波", "核聚变", "太阳能"],
+    "module": "宇宙中的地球",
+    "grade": "高中·必修一",
+    "definition": "太阳源源不断地以电磁波的形式向四周放射能量，这种现象称为太阳辐射。太阳辐射是地球上最主要的能量来源：它为地球提供光和热，维持地表温度，是促进地球上的水、大气运动和生命活动的主要动力，并使许多自然地理现象呈现纬度地带差异。",
+    "features": [
+      "按波长可分为紫外光、可见光和红外光三部分，能量主要集中在波长较短的可见光部分",
+      "太阳辐射为人类提供光和热资源，太阳能是可再生的清洁能源",
+      "到达地表的太阳辐射量随纬度升高而减少，低纬地区获得的热量多于高纬地区"
+    ],
+    "formation": [
+      "太阳是一个巨大炽热的气体星球，主要成分是氢和氦，其内部在高温高压下发生核聚变反应",
+      "核聚变把氢聚变为氦，释放出巨大能量，以电磁波形式向宇宙空间放射",
+      "太阳光到达地球约需8分钟，地面吸收后升温，再通过地面辐射把热量传给地球上的大气"
+    ],
+    "commonConfusions": [
+      "太阳辐射强弱不等同于气温高低，青藏高原太阳辐射强但海拔高、气温低",
+      "太阳辐射是持续稳定的能量输出，太阳活动则是太阳大气的剧烈变化，两者不是一回事",
+      "煤、石油等矿物燃料是地质历史时期生物固定以后积累下来的太阳能，不是太阳直接照射形成的"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章 宇宙中的地球",
+      "section": "第二节 太阳对地球的影响"
+    }
+  },
+  {
+    "id": "universe-solar-activity",
+    "type": "process",
+    "name": "太阳活动",
+    "aliases": ["黑子", "耀斑", "太阳风", "日珥"],
+    "keywords": ["太阳活动周期", "磁暴", "极光", "无线电干扰"],
+    "module": "宇宙中的地球",
+    "grade": "高中·必修一",
+    "definition": "太阳大气层中发生的剧烈变化，主要标志是黑子和耀斑。太阳活动具有周期性，会扰动地球磁场和电离层，影响无线电短波通信、卫星运行与输电网络安全，也会在两极地区引发极光。",
+    "features": [
+      "黑子出现在光球层，温度比周围区域低而显得暗，其数量的变化是太阳活动强弱的标志",
+      "耀斑出现在色球层，短时间内释放巨大能量，是太阳活动最激烈的显示",
+      "日珥出现在色球层，太阳风出现在日冕层，太阳风到达地球会引发磁暴"
+    ],
+    "formation": [
+      "太阳大气中的物质运动与磁场变化共同驱动太阳活动，磁场结构扭转、重联时集中释放能量",
+      "太阳活动增强时抛出的高能带电粒子到达地球，扰动地球磁场产生磁暴，并冲击电离层",
+      "高能带电粒子沿地球磁场线进入两极高空，与高层大气分子碰撞发光形成极光"
+    ],
+    "commonConfusions": [
+      "黑子看起来暗是因为温度相对较低，并不是真的黑，其温度仍远高于地表",
+      "太阳活动周期是统计意义上的平均周期，单个周期长度存在波动，并非绝对固定"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "中国气象局",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章 宇宙中的地球",
+      "section": "第二节 太阳对地球的影响"
+    }
+  },
+  {
+    "id": "universe-geological-time",
+    "type": "terminology",
+    "name": "地质年代",
+    "aliases": ["地球的历史", "地质年代表"],
+    "keywords": ["宙代纪世", "古生代", "中生代", "新生代", "生物演化"],
+    "module": "宇宙中的地球",
+    "grade": "高中·必修一",
+    "definition": "地球自形成以来所经历的演化历史被划分为宙、代、纪、世等单位，形成地质年代表。研究地质年代的主要依据是地层中保存的化石，不同时代的生物面貌不同，地层与化石共同记录了地球环境与生命的演化过程。",
+    "features": [
+      "前寒武纪占地球历史的绝大部分时间，是地球形成、大气与海洋出现、生命起源和演化的阶段",
+      "古生代海洋无脊椎动物繁盛，中期出现鱼类和蕨类植物，晚期形成重要成煤期",
+      "中生代爬行动物（恐龙）繁盛，裸子植物为主，是重要的成煤和成油期",
+      "新生代哺乳动物与被子植物繁盛，第四纪出现人类"
+    ],
+    "formation": [
+      "地球内部放射性元素衰变释放热量，驱动岩浆活动与板块运动，不断改变地表形态",
+      "生物遗体在沉积地层中保存为化石，不同化石组合成为划分和对比地质年代的依据",
+      "大气成分由早期缺氧逐步演化为富氧，与生物的光合作用密切相关"
+    ],
+    "commonConfusions": [
+      "地质年代单位由大到小为宙、代、纪、世，不能把\"代\"与\"纪\"的顺序颠倒",
+      "化石主要保存在沉积岩中，岩浆岩和变质岩中一般难以找到可用的化石"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章 宇宙中的地球",
+      "section": "第三节 地球的历史"
+    }
+  },
+  {
+    "id": "universe-earth-layers",
+    "type": "terminology",
+    "name": "地球圈层结构",
+    "aliases": ["地球内部圈层", "地球外部圈层", "莫霍面", "古登堡面"],
+    "keywords": ["地壳", "地幔", "地核", "大气圈", "水圈", "生物圈"],
+    "module": "宇宙中的地球",
+    "grade": "高中·必修一",
+    "definition": "地球由内部圈层和外部圈层构成。内部圈层自外向内分为地壳、地幔和地核，划分依据是地震波传播速度的突变；外部圈层包括大气圈、水圈和生物圈，三者相互渗透、相互影响，共同构成人类赖以生存的自然环境。",
+    "features": [
+      "莫霍面是地壳与地幔的分界，地震波在此处纵波和横波速度都明显增加",
+      "古登堡面是地幔与地核的分界，横波在此处完全消失，纵波速度骤降",
+      "地壳厚度不均，大陆地壳较厚、海洋地壳较薄，青藏高原是地壳最厚的地区之一",
+      "外部圈层中大气圈、水圈、生物圈相互联系，构成地球表层系统"
+    ],
+    "formation": [
+      "地球形成初期处于熔融状态，重物质下沉形成地核，轻物质上浮形成地壳和地幔",
+      "放射性元素衰变产生的热量使地球内部保持高温，维持圈层的分层结构",
+      "外部圈层由地球内部气体释放、水汽凝结以及生命的出现逐步形成"
+    ],
+    "commonConfusions": [
+      "岩石圈不等于地壳，岩石圈包括地壳和上地幔顶部（软流层以上部分）",
+      "横波不能在液体中传播，因此地震时横波无法通过外核，这是判断地核状态的重要依据"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第一章 宇宙中的地球",
+      "section": "第四节 地球的圈层结构"
+    }
+  },
+  {
+    "id": "earth-rotation",
+    "type": "process",
+    "name": "地球自转",
+    "aliases": ["自转", "昼夜交替"],
+    "keywords": ["昼夜", "太阳东升西落", "地转偏向力"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第一节 地球的自转和公转"
+    },
+    "definition": "地球绕自转轴自西向东旋转，周期约为一个恒星日。地球自转产生昼夜交替，并使地表水平运动物体发生地转偏向。",
+    "features": ["同一时刻不同经度地方时不同", "北半球水平运动物体向右偏，南半球向左偏"],
+    "commonConfusions": ["昼夜交替主要由地球自转造成，四季变化主要与地球公转和黄赤交角有关"],
+    "sources": [
+      {
+        "title": "NASA Space Place: Seasons",
+        "url": "https://spaceplace.nasa.gov/seasons/en/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "地球绕地轴自西向东旋转，地轴与公转轨道面约成66.5°的夹角",
+      "自转使地球表面不同经度先后朝向太阳，产生昼夜交替和地方时差异",
+      "自转产生的偏向效应使地表水平运动物体在北半球向右偏、南半球向左偏"
+    ]
+  },
+  {
+    "id": "earth-revolution",
+    "type": "process",
+    "name": "地球公转",
+    "aliases": ["公转", "绕日运动"],
+    "keywords": ["轨道", "太阳", "四季", "黄赤交角"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第一节 地球的自转和公转"
+    },
+    "definition": "地球沿近似椭圆轨道绕太阳运行，公转和地轴倾斜共同造成太阳直射点周年移动以及季节变化。",
+    "features": [
+      "地轴方向在周年运动中近似保持不变",
+      "同一地点一年中正午太阳高度和昼夜长短发生周期变化"
+    ],
+    "sources": [
+      {
+        "title": "NASA Space Place: Seasons",
+        "url": "https://spaceplace.nasa.gov/seasons/en/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "地球沿近似椭圆的轨道绕太阳运行，公转周期为一个回归年",
+      "地轴在公转过程中倾斜方向近似不变，使太阳直射点在南北回归线之间往返移动",
+      "公转与地轴倾斜共同造成同一地点正午太阳高度和昼夜长短的周年变化"
+    ]
+  },
+  {
+    "id": "earth-tilt",
+    "type": "process",
+    "name": "黄赤交角",
+    "aliases": ["地轴倾角", "地球倾角"],
+    "keywords": ["23°26′", "太阳直射点", "回归线", "极圈"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第一节 地球的自转和公转"
+    },
+    "definition": "地球自转轴相对于公转轨道面法线存在约23°26′的倾角。它与地球公转共同导致太阳直射点在南北回归线之间移动。",
+    "features": ["决定太阳直射点的南北移动范围", "是季节变化和昼夜长短周年变化的重要原因"],
+    "sources": [
+      {
+        "title": "NASA Space Place: Seasons",
+        "url": "https://spaceplace.nasa.gov/seasons/en/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "地轴与公转轨道面的垂线存在约23°26′的夹角，即黄赤交角",
+      "地轴倾斜方向在公转过程中基本保持不变，因此太阳直射点的移动范围被限定在南北回归线之间",
+      "黄赤交角的长期变化会改变回归线位置和五带范围"
+    ]
+  },
+  {
+    "id": "solar-declination",
+    "type": "process",
+    "name": "太阳直射点",
+    "aliases": ["太阳直射纬度", "太阳直射位置"],
+    "keywords": ["赤道", "回归线", "夏至", "冬至", "分点"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第一节 地球的自转和公转"
+    },
+    "definition": "太阳直射点是太阳光线与地球表面垂直的位置。由于黄赤交角和地球公转，直射点在南北回归线之间作周年移动。",
+    "features": ["春分和秋分附近位于赤道", "北半球夏至附近到达北回归线，冬至附近到达南回归线"],
+    "sources": [
+      {
+        "title": "美国海军天文台地球季节数据",
+        "url": "https://aa.usno.navy.mil/data/Earth_Seasons",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "地球公转与地轴倾斜共同作用，使太阳直射点在一个回归年内往返于南北回归线之间",
+      "直射点位置决定当地正午太阳高度和昼长，是季节变化的直接原因",
+      "直射点移动速度在二分前后较快、二至前后较慢"
+    ]
+  },
+  {
+    "id": "solar-equinox",
+    "type": "process",
+    "name": "春分和秋分",
+    "aliases": ["二分日", "分点"],
+    "keywords": ["赤道直射", "昼夜等长", "春分", "秋分"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第一节 地球的自转和公转"
+    },
+    "definition": "春分和秋分是太阳直射点位于赤道附近的时段，全球大多数地区昼夜长度接近相等。",
+    "features": ["太阳直射赤道附近", "太阳从正东方向附近升起、从正西方向附近落下是近似描述"],
+    "sources": [
+      {
+        "title": "NASA: Embracing the Equinox",
+        "url": "https://science.nasa.gov/solar-system/skywatching/night-sky-network/embracing-the-equinox/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "太阳直射赤道，晨昏线通过南北两极，全球昼夜接近等长",
+      "春分约在3月21日前后，秋分约在9月23日前后",
+      "二分日前后太阳大致从正东升起、正西落下"
+    ]
+  },
+  {
+    "id": "solar-solstice",
+    "type": "process",
+    "name": "夏至和冬至",
+    "aliases": ["二至日", "至点"],
+    "keywords": ["回归线", "昼长", "夜长", "极昼", "极夜"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第一节 地球的自转和公转"
+    },
+    "definition": "夏至和冬至是太阳直射点到达北回归线或南回归线附近的时段，分别对应相应半球白昼最长或最短的时段。",
+    "features": ["北半球夏至附近北半球昼长达到年内较大值", "南北半球季节相反"],
+    "sources": [
+      {
+        "title": "美国海军天文台地球季节数据",
+        "url": "https://aa.usno.navy.mil/data/Earth_Seasons",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "夏至太阳直射北回归线，北半球昼最长；冬至太阳直射南回归线，北半球昼最短",
+      "夏至约在6月22日前后，冬至约在12月22日前后",
+      "二至前后极圈内分别出现极昼和极夜"
+    ]
+  },
+  {
+    "id": "daylight-length",
+    "type": "process",
+    "name": "昼夜长短变化",
+    "aliases": ["昼长变化", "日照时长"],
+    "keywords": ["纬度", "季节", "昼长", "太阳高度"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第二节 地球运动的地理意义"
+    },
+    "definition": "昼夜长短取决于太阳直射点位置和观察地纬度。某半球朝向太阳时，该半球通常昼长夜短，且纬度越高季节性差异越明显。",
+    "features": ["赤道附近全年昼夜接近等长", "高纬度地区可能出现极昼和极夜"],
+    "sources": [
+      {
+        "title": "NASA Space Place: Seasons",
+        "url": "https://spaceplace.nasa.gov/seasons/en/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "太阳直射点所在半球昼长夜短，且纬度越高昼夜差别越大",
+      "赤道全年昼夜平分，不受直射点南北移动影响",
+      "极圈以内出现极昼或极夜，是昼夜长短变化最极端的情形"
+    ]
+  },
+  {
+    "id": "solar-noon-altitude",
+    "type": "process",
+    "name": "正午太阳高度",
+    "aliases": ["太阳高度角", "正午太阳高度角"],
+    "keywords": ["纬度差", "太阳直射点", "天顶", "太阳高度"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第二节 地球运动的地理意义"
+    },
+    "definition": "正午太阳高度是当地地方时正午前后太阳光线与当地水平面的夹角。它受观察地纬度和太阳直射点纬度共同影响。",
+    "features": ["太阳直射处正午太阳高度最大", "离直射点纬度差越大，正午太阳高度通常越小"],
+    "sources": [
+      {
+        "title": "NASA Space Place: Seasons",
+        "url": "https://spaceplace.nasa.gov/seasons/en/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "正午太阳高度取决于当地纬度与太阳直射点纬度之差，差值越小高度越大",
+      "太阳直射处正午太阳高度为90°，向南北两侧递减",
+      "可用“90°减去当地纬度与直射点纬度的差值”估算正午太阳高度"
+    ]
+  },
+  {
+    "id": "local-time",
+    "type": "process",
+    "name": "地方时",
+    "aliases": ["地方太阳时", "经度时差"],
+    "keywords": ["经度", "15度", "UTC", "时差"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动",
+      "section": "第二节 地球运动的地理意义"
+    },
+    "definition": "地方时是以当地太阳位置为依据的时间。同一时刻经度不同的地点地方时不同，通常每相差15度经度约相差1小时。",
+    "features": ["东经地点地方时通常早于西经地点", "地方时不等同于统一划分的标准时区时间"],
+    "sources": [
+      {
+        "title": "美国海军天文台时间系统资料",
+        "url": "https://aa.usno.navy.mil/faq/uts",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "地球自西向东自转，东边地点先看到日出，地方时较早",
+      "经度每相差15°，地方时相差1小时；每相差1°，相差4分钟",
+      "为避免各地时间混乱，按经度划分时区并采用区时"
+    ]
+  },
+  {
+    "id": "curriculum-earth-motion",
+    "type": "curriculum",
+    "name": "地球的运动教学模块",
+    "aliases": ["地球运动章节", "太阳光照教学"],
+    "keywords": ["自转", "公转", "太阳直射点", "昼夜", "时区"],
+    "module": "地球的运动",
+    "grade": "高中·选择性必修一",
+    "definition": "本模块围绕地球自转、公转、黄赤交角、太阳直射点、昼夜长短、正午太阳高度和地方时等内容组织教学。",
+    "features": [
+      "适合使用太阳模拟时间、晨昏线和太阳量查询工具",
+      "推荐结合夏至、冬至和分点进行对比"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "教育部普通高中课程标准通知",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第一章 地球的运动"
+    }
+  },
+  {
+    "id": "pressure-belts",
+    "type": "process",
+    "name": "全球气压带",
+    "aliases": ["七个气压带", "气压带"],
+    "keywords": ["赤道低压", "副热带高压", "副极地低压", "极地高压", "三圈环流"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "definition": "全球气压带是受地球受热不均、地球自转和大气环流共同影响形成的纬向气压分布带。典型划分包括赤道低压带、副热带高压带、副极地低压带和极地高压带。",
+    "features": ["气压带大体呈纬向分布", "气压带会随太阳直射点季节性南北移动"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "太阳辐射随纬度分布不均，赤道地区受热多、空气上升，近地面形成低压带",
+      "副热带地区空气下沉堆积，近地面形成高压带",
+      "极地冷却下沉形成高压带，副极地地区冷暖空气交汇抬升形成低压带"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第二节 气压带和风带"
+    },
+    "typicalPlaces": [
+      {
+        "name": "亚马孙平原",
+        "longitude": -60,
+        "latitude": -3,
+        "note": "赤道低压带控制，全年多雨"
+      },
+      {
+        "name": "撒哈拉沙漠",
+        "longitude": 10,
+        "latitude": 23,
+        "note": "副热带高压带控制，全年干旱"
+      }
+    ]
+  },
+  {
+    "id": "wind-belts",
+    "type": "process",
+    "name": "全球风带",
+    "aliases": ["六个风带", "行星风系"],
+    "keywords": ["信风", "西风", "极地东风", "三圈环流"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "definition": "全球风带是在气压带之间形成的盛行风带，主要包括东北信风、东南信风、中纬西风和极地东风等。",
+    "features": ["风向受气压梯度力和地转偏向力共同影响", "风带与气候类型和洋流分布密切相关"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "空气由高压带流向低压带，受地转偏向力影响形成稳定的盛行风",
+      "信风由副热带高压带吹向赤道低压带，北半球为东北信风、南半球为东南信风",
+      "中纬西风由副热带高压带吹向副极地低压带，极地东风由极地高压带吹向副极地低压带"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第二节 气压带和风带"
+    },
+    "typicalPlaces": [
+      {
+        "name": "西欧平原",
+        "longitude": 4,
+        "latitude": 50.5,
+        "note": "西风带控制，全年温和湿润"
+      },
+      {
+        "name": "加勒比海",
+        "longitude": -75,
+        "latitude": 15,
+        "note": "东北信风控制，盛行偏东风"
+      }
+    ]
+  },
+  {
+    "id": "atmosphere-heating",
+    "type": "process",
+    "name": "大气的受热过程",
+    "aliases": ["大气受热", "削弱作用", "保温作用", "大气逆辐射"],
+    "keywords": ["太阳辐射", "地面辐射", "大气逆辐射", "昼夜温差", "霜冻", "温室大棚"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·必修一",
+    "definition": "大气的受热过程可概括为\"太阳暖大地、大地暖大气、大气还大地\"。太阳辐射穿过大气时受到吸收、反射和散射的削弱，大部分到达地面使地面增温；地面以长波辐射把热量传给大气，近地面大气主要、直接的热源是地面；大气再以大气逆辐射把热量返还地面，对地面起保温作用。",
+    "features": [
+      "太阳辐射是短波辐射，穿过透明大气时在可见光波段损耗最少，因此大气对太阳辐射的削弱作用是选择性的",
+      "地面辐射是长波辐射，几乎全部被近地面大气中的水汽和二氧化碳吸收，因此对流层气温通常随海拔升高而降低",
+      "大气逆辐射把部分热量返还地面，补偿地面辐射损失的热量，起保温作用",
+      "云量越多，白天削弱越强、夜间保温越强，昼夜温差越小"
+    ],
+    "formation": [
+      "地面吸收太阳辐射后增温，是近地面大气获得热量的直接来源",
+      "水汽和二氧化碳选择性吸收长波辐射，使热量保留在大气下层",
+      "大气向外辐射时指向地面的部分形成大气逆辐射，构成保温效应"
+    ],
+    "commonConfusions": [
+      "大气的根本能量来源是太阳辐射，但近地面大气主要、直接的热源是地面",
+      "晴天白天削弱弱、夜晚保温弱，昼夜温差大，所以秋冬晴朗的凌晨易出现霜冻",
+      "温室大棚主要靠阻挡棚内热量散失保温，并不是增加了到达棚内的太阳辐射",
+      "对流层气温通常随海拔升高而降低是因为直接热源在地面，不能理解为高空离太阳更近所以更热",
+      "晴朗微风的夜间地面辐射冷却快，近地面可能出现上暖下冷的逆温，此时气温随高度升高而上升"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "中国气象局气象科普资源",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气",
+      "section": "第二节 大气受热过程和大气运动"
+    }
+  },
+  {
+    "id": "coriolis-effect",
+    "type": "process",
+    "name": "地转偏向力",
+    "aliases": ["科里奥利力", "地转偏向"],
+    "keywords": ["北半球右偏", "南半球左偏", "赤道", "风向"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气",
+      "section": "第二节 大气受热过程和大气运动"
+    },
+    "definition": "地转偏向力是地球自转参考系中运动物体表现出的偏转效应。它使北半球水平运动物体向右偏，南半球向左偏，赤道附近效应较弱。",
+    "features": [
+      "不改变物体运动速度的大小，主要改变运动方向",
+      "对风、洋流和大型天气系统的运动方向有重要影响"
+    ],
+    "sources": [
+      {
+        "title": "NOAA Ocean Service: Coriolis Effect",
+        "url": "https://oceanservice.noaa.gov/education/tutorial_currents/04currents1.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "地球自转使地表水平运动的物体在自转参考系中发生方向偏转",
+      "北半球向右偏、南半球向左偏，赤道附近偏转最弱",
+      "地转偏向力只改变运动方向、不改变速度，影响风、洋流和天气系统的旋转方向"
+    ]
+  },
+  {
+    "id": "thermal-circulation",
+    "type": "process",
+    "name": "热力环流",
+    "aliases": ["热力环流示意", "海陆风"],
+    "keywords": ["冷热不均", "气压差", "上升气流", "下沉气流", "海陆风"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气",
+      "section": "第二节 大气受热过程和大气运动"
+    },
+    "definition": "热力环流是由地表冷热不均造成空气垂直运动和水平气压差，进而形成空气循环的现象。海陆风、山谷风和城市热岛环流都可用其解释。",
+    "features": ["受热处空气膨胀上升，近地面形成相对低压", "冷却处空气下沉，近地面形成相对高压"],
+    "sources": [
+      {
+        "title": "中国气象局气象科普资源",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "地表受热不均使空气产生垂直运动，受热处上升、冷却处下沉",
+      "上升处近地面空气减少形成低压，下沉处近地面空气堆积形成高压",
+      "水平气压差驱动空气由高压流向低压，与垂直运动共同构成闭合环流"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "渤海西岸",
+        "longitude": 118.5,
+        "latitude": 38.6,
+        "note": "海陆风昼夜方向反转的典型海岸"
+      }
+    ]
+  },
+  {
+    "id": "monsoon",
+    "type": "process",
+    "name": "季风",
+    "aliases": ["季风环流", "夏季风", "冬季风"],
+    "keywords": ["海陆热力差异", "季节反转", "亚洲季风", "降水"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "definition": "季风是盛行风向随季节发生明显反转或显著变化的风系，形成通常与海陆热力差异、气压带风带季节移动和地形共同有关。",
+    "features": [
+      "夏季陆地升温快，常形成由海向陆的湿润气流",
+      "冬季陆地降温快，常形成由陆向海的较干冷气流"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "海陆热力性质差异使冬季大陆形成高压、夏季形成低压，导致盛行风向随季节反转",
+      "气压带风带的季节移动加强了季风环流",
+      "亚洲东部和南部海陆对比最显著，季风最为典型"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第二节 气压带和风带"
+    },
+    "typicalPlaces": [
+      {
+        "name": "南亚（印度半岛）",
+        "longitude": 78,
+        "latitude": 20,
+        "note": "西南季风与东北季风交替，干湿季分明"
+      },
+      {
+        "name": "中国东部季风区",
+        "longitude": 116.5,
+        "latitude": 33,
+        "note": "东亚季风典型区，冬夏风向反转"
+      }
+    ]
+  },
+  {
+    "id": "front",
+    "type": "process",
+    "name": "锋面",
+    "aliases": ["冷锋", "暖锋", "准静止锋"],
+    "keywords": ["冷气团", "暖气团", "锋面雨", "天气变化"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第一节 常见天气系统"
+    },
+    "definition": "锋面是冷暖气团相遇形成的狭窄过渡带。冷锋、暖锋和准静止锋的移动方向和抬升方式不同，会造成不同的云雨和气温变化。",
+    "features": ["暖气团沿锋面上升可形成云雨", "锋面附近天气变化通常比单一气团内部更明显"],
+    "sources": [
+      {
+        "title": "中国气象局气象科普资源",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "冷暖气团相遇时，暖空气因密度小而沿锋面抬升",
+      "冷锋移动快、暖锋移动慢，抬升方式和云雨分布不同",
+      "暖空气上升冷却凝结，使锋面附近常出现云雨和天气变化"
+    ]
+  },
+  {
+    "id": "cyclone-anticyclone",
+    "type": "process",
+    "name": "气旋与反气旋",
+    "aliases": ["低压", "高压", "温带气旋"],
+    "keywords": ["辐合", "辐散", "上升", "下沉", "天气系统"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第一节 常见天气系统"
+    },
+    "definition": "气旋中心气压较低，近地面空气通常辐合上升；反气旋中心气压较高，近地面空气通常辐散下沉。两者是重要的天气系统。",
+    "features": [
+      "气旋上升运动有利于云雨形成",
+      "反气旋下沉运动通常对应较稳定天气，但高压边缘也可能带来强风"
+    ],
+    "sources": [
+      {
+        "title": "中国气象局气象科普资源",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "气旋中心气压低，四周空气向中心辐合并上升，利于成云致雨",
+      "反气旋中心气压高，空气由中心向外辐散并下沉，天气多晴朗",
+      "受地转偏向力影响，北半球气旋逆时针旋转、反气旋顺时针旋转"
+    ]
+  },
+  {
+    "id": "koppen-climate",
+    "type": "process",
+    "name": "柯本气候分类",
+    "aliases": ["Köppen气候分类"],
+    "keywords": ["气温", "降水", "植被", "气候区"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "definition": "柯本气候分类以气温和降水的年内变化为主要依据，并结合植被分布特征划分全球气候类型。",
+    "features": [
+      "通过月均气温和降水季节分配识别气候类型",
+      "同一气候类型仍可能受海拔、洋流和局地地形影响而表现不同"
+    ],
+    "sources": [
+      {
+        "title": "NOAA Climate.gov",
+        "url": "https://www.climate.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "以月平均气温和降水量的年内变化为主要指标划分气候类型",
+      "结合自然植被的分布特征确定各气候类型的界线",
+      "采用统一的全球标准，便于不同地区之间比较"
+    ]
+  },
+  {
+    "id": "climate-tropical-rainforest",
+    "type": "process",
+    "name": "热带雨林气候",
+    "aliases": ["热带湿润气候"],
+    "keywords": ["全年高温多雨", "赤道低压", "热带雨林"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "definition": "热带雨林气候全年高温，降水全年较多且季节变化小，常分布在赤道附近低纬地区。",
+    "features": ["常年受赤道低压或上升气流影响", "植被通常具有多层、常绿和物种丰富等特征"],
+    "sources": [
+      {
+        "title": "NOAA Climate.gov",
+        "url": "https://www.climate.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "常年受赤道低压带控制，盛行上升气流，水汽容易凝结",
+      "全年高温多雨，气温年较差小，降水季节分配较均匀",
+      "主要分布在南美亚马孙平原、非洲刚果盆地和东南亚等赤道附近地区"
+    ]
+  },
+  {
+    "id": "climate-tropical-savanna",
+    "type": "process",
+    "name": "热带草原气候",
+    "aliases": ["热带干湿季气候", "萨瓦纳气候"],
+    "keywords": ["干湿季", "热带草原", "赤道低压", "信风"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "definition": "热带草原气候全年高温，有明显干湿季，通常位于赤道低压带和信风带交替控制的区域。",
+    "features": ["湿季受赤道低压带控制，降水集中", "干季受信风带控制，降水稀少"],
+    "sources": [
+      {
+        "title": "NOAA Climate.gov",
+        "url": "https://www.climate.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "赤道低压带和信风带交替控制，形成明显的干湿季",
+      "湿季受赤道低压带控制，盛行上升气流，降水集中",
+      "干季受信风带控制，气流较干，降水稀少"
+    ]
+  },
+  {
+    "id": "climate-tropical-desert",
+    "type": "process",
+    "name": "热带沙漠气候",
+    "aliases": ["热带干旱气候"],
+    "keywords": ["全年高温少雨", "副热带高压", "沙漠", "寒流"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "definition": "热带沙漠气候全年高温、降水稀少，常分布在副热带高压控制区，也可受寒流、信风离岸和大陆位置影响。",
+    "features": ["空气下沉不利于云雨形成", "大陆西岸寒流可能加强沿岸干旱"],
+    "sources": [
+      {
+        "title": "NOAA Climate.gov",
+        "url": "https://www.climate.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "常年受副热带高压带或信风带控制，盛行下沉气流",
+      "空气下沉增温，水汽难以凝结，降水稀少",
+      "大陆西岸沿岸寒流降温减湿，进一步加剧干旱"
+    ]
+  },
+  {
+    "id": "climate-monsoon-subtropical",
+    "type": "process",
+    "name": "亚热带季风气候",
+    "aliases": ["亚热带湿润气候", "亚热带季风湿润气候"],
+    "keywords": ["夏季高温多雨", "冬季温和少雨", "季风", "亚热带"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "definition": "亚热带季风气候通常夏季高温多雨、冬季温和，降水季节分配受季风和锋面活动影响。",
+    "features": ["雨热同期", "海陆位置和季风强弱会造成区域差异"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "海陆热力性质差异形成季风，夏季风由海洋吹向陆地",
+      "夏季受来自海洋的暖湿气流影响，高温多雨",
+      "冬季受大陆冷高压影响，气温较低但降水较少，雨热同期"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "typicalPlaces": [
+      {
+        "name": "上海",
+        "longitude": 121.5,
+        "latitude": 31.2,
+        "note": "夏季高温多雨、冬季温和少雨"
+      },
+      {
+        "name": "广州",
+        "longitude": 113.3,
+        "latitude": 23.1,
+        "note": "亚热带季风向南过渡到热带季风"
+      }
+    ]
+  },
+  {
+    "id": "climate-mediterranean",
+    "type": "process",
+    "name": "地中海气候",
+    "aliases": ["地中海型气候"],
+    "keywords": ["夏季炎热干燥", "冬季温和多雨", "副热带高压", "西风带"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "definition": "地中海气候夏季受副热带高压控制而炎热干燥，冬季受西风带或锋面活动影响而温和多雨。",
+    "features": ["雨热不同期", "大陆西岸中低纬地区较典型"],
+    "sources": [
+      {
+        "title": "NOAA Climate.gov",
+        "url": "https://www.climate.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06",
+    "formation": [
+      "夏季受副热带高压带控制，盛行下沉气流，炎热干燥",
+      "冬季副热带高压带向赤道方向移动，受西风带控制，温和多雨",
+      "主要分布在南北纬30°—40°的大陆西岸"
+    ]
+  },
+  {
+    "id": "climate-oceanic",
+    "type": "process",
+    "name": "温带海洋性气候",
+    "aliases": ["海洋性气候"],
+    "keywords": ["全年温和湿润", "西风带", "海洋影响", "年温差小"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "definition": "温带海洋性气候受海洋调节和西风影响，通常全年温和湿润、年温差较小，降水季节分配较均匀。",
+    "features": ["沿大陆西岸中纬度地区较典型", "暖流和海洋性气流可增强温和湿润特征"],
+    "sources": [
+      {
+        "title": "NOAA Climate.gov",
+        "url": "https://www.climate.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "常年受西风带控制，海洋气流持续输入",
+      "海洋的调节作用使气温年较差小，全年温和湿润",
+      "沿岸暖流增强增温增湿效应，降水季节分配较均匀"
+    ]
+  },
+  {
+    "id": "climate-temperate-monsoon",
+    "type": "process",
+    "name": "温带季风气候",
+    "aliases": ["温带季风"],
+    "keywords": ["夏季高温多雨", "冬季寒冷干燥", "季风", "温带"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "definition": "温带季风气候夏季受来自海洋的湿润气流影响，冬季受来自大陆的冷干气流影响，四季变化明显。",
+    "features": ["雨热同期", "冬夏风向和性质差异明显", "降水年际变化可能较大"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "海陆热力性质差异形成季风，冬季风由大陆吹向海洋",
+      "夏季受来自海洋的暖湿气流影响，高温多雨",
+      "冬季受来自大陆的冷干气流影响，寒冷干燥，四季分明"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "typicalPlaces": [
+      {
+        "name": "北京",
+        "longitude": 116.4,
+        "latitude": 39.9,
+        "note": "夏季高温多雨、冬季寒冷干燥"
+      }
+    ]
+  },
+  {
+    "id": "climate-temperate-continental",
+    "type": "process",
+    "name": "温带大陆性气候",
+    "aliases": ["温带大陆性气候区"],
+    "keywords": ["年温差大", "降水少", "大陆内部", "距海远"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "definition": "温带大陆性气候受大陆内部位置和海洋水汽影响弱等因素影响，通常年温差较大，降水较少且季节差异明显。",
+    "features": [
+      "距海远和地形阻挡会削弱海洋水汽输入",
+      "自然植被常随水分条件由森林过渡到草原和荒漠"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "深居大陆内部，距海远，海洋水汽难以到达",
+      "气温年较差大，降水少且集中于夏季",
+      "自然植被随水分条件由森林向草原、荒漠过渡"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    }
+  },
+  {
+    "id": "curriculum-atmosphere",
+    "type": "curriculum",
+    "name": "地球上的大气教学模块",
+    "aliases": ["大气模块", "气候教学"],
+    "keywords": ["气压带", "风带", "季风", "天气系统", "气候"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·必修一",
+    "definition": "本模块以必修一第二章为主，讲大气受热过程与大气运动（热力环流、风）；气压带和风带、常见天气系统与气候类型的成因在选择性必修一第三章展开。",
+    "features": [
+      "可结合气压带风带、季风、降水雨带、锋面气旋和气候图层",
+      "回答气候成因时应结合气压带风带、海陆位置和地形"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "教育部普通高中课程标准通知",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气"
+    }
+  },
+  {
+    "id": "atmosphere-pressure",
+    "type": "terminology",
+    "name": "气压",
+    "aliases": ["大气压强", "气压场"],
+    "keywords": ["空气重量", "高压", "低压", "气压梯度"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第二章 地球上的大气",
+      "section": "第二节 大气受热过程和大气运动"
+    },
+    "definition": "气压是单位面积上空气柱产生的压力。气压差是空气产生水平运动和形成风的重要原因之一。",
+    "features": ["近地面气压受海拔、温度和空气密度影响", "等压线疏密可反映水平气压梯度大小"],
+    "sources": [
+      {
+        "title": "中国气象局气象科普资源",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "空气受重力作用对地面产生压力，形成气压",
+      "海拔升高时上方空气柱变短，气压降低",
+      "气温和空气密度变化会引起同一高度上的气压差异"
+    ]
+  },
+  {
+    "id": "atmosphere-precipitation",
+    "type": "process",
+    "name": "降水",
+    "aliases": ["降水类型", "降水形成"],
+    "keywords": ["水汽上升", "凝结", "对流雨", "地形雨", "锋面雨"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·必修一",
+    "definition": "降水是大气中的水汽在上升、冷却和凝结后，以雨、雪、雹等形式降落到地面的过程。",
+    "features": ["空气上升冷却是形成降水的重要条件", "对流、地形和锋面是常见的上升机制"],
+    "sources": [
+      {
+        "title": "NOAA JetStream",
+        "url": "https://www.noaa.gov/jetstream",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "空气上升过程中膨胀冷却，水汽达到饱和后凝结成云滴",
+      "云滴不断增大到空气无法托举时降落到地面",
+      "对流、地形抬升和锋面抬升是空气上升的主要机制"
+    ]
+  },
+  {
+    "id": "orographic-rain",
+    "type": "process",
+    "name": "地形雨",
+    "aliases": ["地形抬升降水", "迎风坡降水"],
+    "keywords": ["迎风坡", "背风坡", "地形抬升", "焚风"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·必修一",
+    "definition": "湿润气流遇到山地被迫抬升，冷却凝结并形成降水的过程称为地形雨。山地背风侧可能形成相对干燥的雨影区。",
+    "features": ["迎风坡通常较湿润", "降水差异还受风向、季节、山体高度和水汽来源影响"],
+    "sources": [
+      {
+        "title": "中国气象局气象科普资源",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "湿润气流遇到山地被迫沿迎风坡抬升",
+      "气流抬升冷却凝结，在迎风坡形成较多降水",
+      "气流越过山顶后在背风坡下沉增温，形成相对干燥的雨影区"
+    ]
+  },
+  {
+    "id": "place-sahara",
+    "type": "place",
+    "name": "撒哈拉沙漠",
+    "aliases": ["撒哈拉", "Sahara"],
+    "keywords": ["沙漠", "热带沙漠气候", "风成地貌", "副热带高压"],
+    "module": "大气运动与天气气候",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第三章 大气的运动",
+      "section": "第三节 气压带和风带对气候的影响"
+    },
+    "definition": "撒哈拉沙漠是全球典型的热带沙漠区域，可用于联系副热带高压、干旱气候、风成地貌和水循环。",
+    "typicalPlaces": [
+      {
+        "name": "撒哈拉沙漠",
+        "longitude": 10,
+        "latitude": 23,
+        "note": "北非热带沙漠和风成地貌典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NASA Earth Observatory",
+        "url": "https://earthobservatory.nasa.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "常年受副热带高压带控制，盛行下沉气流，降水稀少",
+      "东北信风由内陆吹向海洋，携带水汽少",
+      "西岸加那利寒流降温减湿，加强沿岸干旱"
+    ]
+  },
+  {
+    "id": "water-cycle",
+    "type": "process",
+    "name": "水循环",
+    "aliases": ["全球水循环", "水分循环"],
+    "keywords": ["蒸发", "降水", "径流", "下渗", "水汽输送"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水",
+      "section": "第一节 水循环"
+    },
+    "definition": "水循环是水在地球各圈层之间通过蒸发、凝结、降水、径流、下渗和蒸腾等过程不断迁移和转化的循环。",
+    "features": ["海陆间水循环联系海洋和陆地", "水循环影响能量交换、地貌塑造和生态系统"],
+    "sources": [
+      {
+        "title": "USGS Water Cycle Diagrams",
+        "url": "https://www.usgs.gov/water-science-school/science/water-cycle-diagrams",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "太阳辐射驱动水面和陆面蒸发，植物蒸腾也向大气输送水汽",
+      "水汽随大气环流输送，遇冷凝结形成降水",
+      "降水通过地表径流和下渗返回海洋与地下，海陆间、陆地内和海上内三种循环共同构成全球水循环"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "长江中下游平原",
+        "longitude": 117,
+        "latitude": 30.5,
+        "note": "降水、径流、蒸发与下渗联系完整的流域"
+      }
+    ]
+  },
+  {
+    "id": "runoff",
+    "type": "process",
+    "name": "地表径流",
+    "aliases": ["径流", "地表水流"],
+    "keywords": ["降水", "流域", "汇流", "河流", "产流"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水",
+      "section": "第一节 水循环"
+    },
+    "definition": "地表径流是降水或融水沿地表流动并汇入河流、湖泊或海洋的水流。其大小受降水、下垫面、植被、坡度和人类活动影响。",
+    "features": ["地表径流是河流补给的重要来源", "植被减少和地表硬化通常会改变产流和汇流过程"],
+    "sources": [
+      {
+        "title": "USGS Water Science School",
+        "url": "https://www.usgs.gov/special-topics/water-science-school",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "降水量超过下渗和蒸发能力时，多余水分沿地表流动形成径流",
+      "地形坡度大、植被稀疏、地表硬化会加快产流和汇流",
+      "径流汇入河湖或海洋，是水循环和地貌塑造的重要环节"
+    ]
+  },
+  {
+    "id": "river-basin",
+    "type": "process",
+    "name": "流域与分水岭",
+    "aliases": ["流域", "分水线", "水系"],
+    "keywords": ["集水区", "河网", "分水岭", "河流"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水",
+      "section": "第一节 水循环"
+    },
+    "definition": "流域是汇集地表水和地下水并流入同一水体的区域，分水岭是相邻流域之间的分界线。",
+    "features": ["流域具有相对完整的水文联系", "地形起伏决定地表径流汇流方向和分水岭位置"],
+    "sources": [
+      {
+        "title": "USGS Water Science School",
+        "url": "https://www.usgs.gov/special-topics/water-science-school",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "地形起伏决定地表水的汇流方向，形成以分水岭为界的集水区域",
+      "降水通过坡面径流和河网汇集到同一出口",
+      "分水岭两侧的河流分别流向不同水体，互不汇合"
+    ]
+  },
+  {
+    "id": "ocean-current",
+    "type": "process",
+    "name": "洋流",
+    "aliases": ["海流", "海洋环流"],
+    "keywords": ["暖流", "寒流", "风海流", "密度流", "上升流"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第四章 水的运动",
+      "section": "第二节 洋流"
+    },
+    "definition": "洋流是海水沿相对稳定方向的大规模运动，主要受盛行风、海水密度差异、地转偏向力和海陆轮廓等影响。",
+    "features": ["暖流和寒流会影响沿岸气温与降水", "洋流可输送热量和营养盐，并影响渔场分布"],
+    "sources": [
+      {
+        "title": "NOAA Ocean Service: Ocean Currents",
+        "url": "https://oceanservice.noaa.gov/education/tutorial_currents/welcome.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "盛行风通过摩擦力驱动表层海水运动，形成风海流",
+      "海水温度和盐度差异造成密度差异，驱动深层环流",
+      "地转偏向力和海陆轮廓改变流向，使洋流形成环流系统"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "黑潮",
+        "longitude": 138,
+        "latitude": 31,
+        "note": "北太平洋西部暖流，沿日本东岸北上"
+      },
+      {
+        "name": "墨西哥湾暖流",
+        "longitude": -75,
+        "latitude": 35,
+        "note": "北大西洋西部强暖流"
+      }
+    ]
+  },
+  {
+    "id": "enso",
+    "type": "process",
+    "name": "厄尔尼诺与拉尼娜",
+    "aliases": ["ENSO", "El Niño", "La Niña"],
+    "keywords": ["赤道太平洋", "海温异常", "沃克环流", "年际变化"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第四章 水的运动",
+      "section": "第三节 海—气相互作用"
+    },
+    "definition": "ENSO 是热带太平洋海气系统的年际变化。厄尔尼诺通常表现为中东部热带太平洋海温偏暖，拉尼娜通常表现为该区域海温偏冷，并伴随大气环流变化。",
+    "features": [
+      "会通过海气相互作用影响全球部分地区降水和温度",
+      "不是每年发生，也不是单一地点的天气现象"
+    ],
+    "sources": [
+      {
+        "title": "NOAA Education: El Niño and La Niña",
+        "url": "https://www.noaa.gov/education/resource-collections/weather-atmosphere/el-nino",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "热带太平洋海气相互作用异常，信风强度变化引起海温异常",
+      "厄尔尼诺期间信风减弱，东太平洋海温偏高，沃克环流减弱",
+      "拉尼娜期间信风增强，东太平洋海温偏低",
+      "海温异常通过大气环流遥相关影响全球部分地区的降水和气温"
+    ]
+  },
+  {
+    "id": "water-evaporation",
+    "type": "process",
+    "name": "蒸发与蒸腾",
+    "aliases": ["蒸散发", "水分蒸发"],
+    "keywords": ["水循环", "太阳辐射", "植被", "水汽"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水",
+      "section": "第一节 水循环"
+    },
+    "definition": "蒸发是液态水转化为水汽的过程，蒸腾是植物向大气释放水汽的过程，二者共同构成陆地水分返回大气的重要途径。",
+    "features": ["受温度、风速、湿度、辐射和植被影响", "蒸腾作用将生态系统与水循环联系起来"],
+    "sources": [
+      {
+        "title": "USGS Water Cycle Diagrams",
+        "url": "https://www.usgs.gov/water-science-school/science/water-cycle-diagrams",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "太阳辐射为蒸发提供所需热量",
+      "气温高、风速大、空气湿度低时蒸发更强",
+      "植物通过气孔蒸腾释放水汽，受植被覆盖度和土壤水分影响"
+    ]
+  },
+  {
+    "id": "water-infiltration",
+    "type": "process",
+    "name": "下渗与地下水",
+    "aliases": ["下渗", "地下径流"],
+    "keywords": ["土壤", "孔隙", "地下水", "径流", "水循环"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水",
+      "section": "第一节 水循环"
+    },
+    "definition": "下渗是水从地表进入土壤或岩石孔隙的过程，部分下渗水可补给地下水并形成地下径流。",
+    "features": ["土壤渗透性、植被和地表覆盖影响下渗", "城市硬化地面通常减少下渗并增加地表径流"],
+    "sources": [
+      {
+        "title": "USGS Water Science School",
+        "url": "https://www.usgs.gov/special-topics/water-science-school",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "水分在重力作用下通过土壤和岩石孔隙进入地下",
+      "土壤质地疏松、植被覆盖好、坡度平缓时下渗较强",
+      "下渗水在含水层中储存，并可通过地下径流补给河流"
+    ]
+  },
+  {
+    "id": "water-river-supply",
+    "type": "process",
+    "name": "河流补给类型",
+    "aliases": ["雨水补给", "季节性积雪融水补给", "冰川融水补给", "湖泊水补给", "地下水补给"],
+    "keywords": ["河流径流", "降水", "融水", "湖泊", "地下水", "汛期", "春汛"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第四章 水的运动",
+      "section": "第一节 陆地水体及其相互关系"
+    },
+    "definition": "河流补给是河流获得水量的过程，常见类型包括雨水补给、季节性积雪融水和冰川融水补给、湖泊水补给和地下水补给，不同补给方式决定径流季节变化。",
+    "features": [
+      "雨水补给常与降水季节一致",
+      "冰雪融水补给在高温季节可能增强",
+      "地下水补给通常相对稳定"
+    ],
+    "sources": [
+      {
+        "title": "USGS Water Science School",
+        "url": "https://www.usgs.gov/special-topics/water-science-school",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "雨水补给受降水季节控制，汛期通常与雨季一致",
+      "季节性积雪融水补给受春季升温控制，形成春汛；冰川融水补给受夏季高温控制，汛期集中在夏季",
+      "湖泊水补给对河流径流起调节作用，使汛期流量减小、枯水期流量增大",
+      "地下水补给相对稳定，是枯水期河流的重要水源"
+    ]
+  },
+  {
+    "id": "curriculum-water",
+    "type": "curriculum",
+    "name": "地球上的水教学模块",
+    "aliases": ["水圈模块", "水循环与洋流"],
+    "keywords": ["水循环", "河流", "洋流", "海气相互作用"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·必修一",
+    "definition": "本模块以必修一第三章为主，讲水循环、海水的性质与海水的运动；陆地水体及其相互关系、洋流机制与海—气相互作用在选择性必修一第四章展开。",
+    "features": ["可结合洋流图层和未来 ENSO 图层", "动态地震和海洋数据应与稳定知识条目分开"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "教育部普通高中课程标准通知",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水"
+    }
+  },
+  {
+    "id": "place-great-barrier-reef",
+    "type": "place",
+    "name": "大堡礁",
+    "aliases": ["澳大利亚大堡礁", "Great Barrier Reef"],
+    "keywords": ["珊瑚礁", "海洋生态", "澳大利亚", "海岸"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·选择性必修一",
+    "definition": "澳大利亚大堡礁是世界著名珊瑚礁系统，可用于讨论海洋环境、珊瑚礁形成条件和海洋生态保护。",
+    "typicalPlaces": [
+      {
+        "name": "大堡礁",
+        "longitude": 147.7,
+        "latitude": -18.3,
+        "note": "热带海洋珊瑚礁生态系统典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Australian Institute of Marine Science",
+        "url": "https://www.aims.gov.au/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "珊瑚虫在温暖、清澈、盐度正常的浅海环境中堆积骨骼形成礁体",
+      "珊瑚生长需要充足光照和适宜水温，水质清洁是重要条件",
+      "长期的地质稳定与海平面变化共同塑造了礁体的规模"
+    ]
+  },
+  {
+    "id": "warm-cold-current",
+    "type": "process",
+    "name": "暖流与寒流",
+    "aliases": ["暖洋流", "寒洋流"],
+    "keywords": ["洋流性质", "沿岸气候", "渔场", "海温"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第四章 水的运动",
+      "section": "第二节 洋流"
+    },
+    "definition": "暖流通常把较低纬度的热量输送到较高纬度，寒流通常把较高纬度的冷水带向较低纬度。二者会影响沿岸气候、雾和渔场。",
+    "features": ["暖流通常增温增湿", "寒流通常降温减湿，并可能与上升流共同形成渔场"],
+    "sources": [
+      {
+        "title": "NOAA Ocean Service: Ocean Currents",
+        "url": "https://oceanservice.noaa.gov/education/tutorial_currents/welcome.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "洋流流经海区的水温高于或低于同纬度周边海水，据此分为暖流和寒流",
+      "暖流使沿岸增温增湿，寒流使沿岸降温减湿",
+      "寒流与上升流结合时可将营养盐带到表层，形成渔场"
+    ]
+  },
+  {
+    "id": "upwelling",
+    "type": "process",
+    "name": "上升流",
+    "aliases": ["海水上升流", "沿岸上升流"],
+    "keywords": ["深层海水", "营养盐", "渔场", "离岸风"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第四章 水的运动",
+      "section": "第二节 洋流"
+    },
+    "definition": "上升流是深层海水向上运动的过程，常把低温且富含营养盐的海水带到表层。沿岸上升流可形成重要渔场。",
+    "features": ["常与风场、海岸方向和地转偏向力有关", "表层海水温度较低但生物生产力可能较高"],
+    "sources": [
+      {
+        "title": "NOAA Ocean Service: Upwelling",
+        "url": "https://oceanservice.noaa.gov/facts/upwelling.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "离岸风把表层海水吹离海岸，深层海水上涌补充",
+      "地转偏向力影响沿岸上升流的强度和位置",
+      "深层海水富含营养盐，上涌后促进浮游生物繁殖和鱼类聚集"
+    ]
+  },
+  {
+    "id": "place-amazon",
+    "type": "place",
+    "name": "亚马孙河流域",
+    "aliases": ["亚马孙盆地", "Amazon Basin"],
+    "keywords": ["热带雨林", "水循环", "河流流域", "赤道低压"],
+    "module": "水体运动与海气相互作用",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第三章 地球上的水",
+      "section": "第一节 水循环"
+    },
+    "definition": "亚马孙河流域是赤道附近大型流域和热带雨林区域，可用于联系热带雨林气候、水循环和流域整体性。",
+    "typicalPlaces": [
+      {
+        "name": "亚马孙河流域",
+        "longitude": -60,
+        "latitude": -3,
+        "note": "赤道热带雨林和大型流域典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NASA Earth Observatory",
+        "url": "https://earthobservatory.nasa.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "流域位于赤道附近，全年高温多雨，降水补给充沛",
+      "流域面积广大、支流众多，地表径流汇集量大",
+      "热带雨林通过蒸腾参与水循环，形成降水的陆面再循环"
+    ]
+  },
+  {
+    "id": "term-landform",
+    "type": "terminology",
+    "name": "地貌",
+    "aliases": ["地表形态"],
+    "keywords": ["地形", "地表", "形态", "成因"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "地貌是地球表面各种形态的总称，既包括山地、高原、平原等宏观地表形态，也包括由内外力作用形成的具体地貌形态。",
+    "features": [
+      "强调地表形态",
+      "需要结合形成过程和作用力分析",
+      "可从形态、物质组成和成因进行判读"
+    ],
+    "commonConfusions": ["地形更强调地表高低起伏和空间形态，地貌通常还包含成因和演化过程"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "内力作用（地壳运动、岩浆活动）塑造地表的宏观起伏",
+      "外力作用（风化、侵蚀、搬运、沉积）改造地表细节",
+      "内外力长期共同作用形成多样的地貌类型"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
+  },
+  {
+    "id": "term-weathering",
+    "type": "terminology",
+    "name": "风化作用",
+    "aliases": ["岩石风化"],
+    "keywords": ["物理风化", "化学风化", "生物风化", "岩石破碎"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "风化作用是地表或接近地表的岩石在温度变化、水、空气和生物等因素作用下发生破碎、分解或性质改变的过程。",
+    "features": [
+      "发生在岩石所在位置附近",
+      "可以是物理破碎，也可以是化学分解",
+      "为侵蚀、搬运和沉积提供物质"
+    ],
+    "commonConfusions": ["风化不等同于风力侵蚀，风化强调原地破碎或分解，侵蚀强调外力对物质的剥蚀"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "温度变化、冻融和盐类结晶使岩石发生物理破碎",
+      "水、氧气和生物作用使矿物发生化学分解",
+      "风化产物为侵蚀、搬运和沉积提供物质来源"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
+  },
+  {
+    "id": "landform-karst",
+    "type": "landform",
+    "name": "喀斯特地貌",
+    "aliases": ["岩溶地貌", "石灰岩地貌"],
+    "keywords": ["溶蚀", "石灰岩", "峰林", "溶洞", "地下河"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "喀斯特地貌是可溶性岩石，尤其是石灰岩，在水的溶蚀和侵蚀作用下形成的一类地貌。",
+    "formation": [
+      "可溶性岩石为地貌发育提供物质基础",
+      "水中含有的弱酸性物质增强对石灰岩的溶蚀",
+      "地表水和地下水共同塑造溶沟、峰林、溶洞和地下河等形态"
+    ],
+    "features": [
+      "常见峰林、峰丛、溶沟、溶洞、地下河等形态",
+      "地表和地下水文联系明显",
+      "发育程度受岩性、气候、构造和水循环影响"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "桂林漓江",
+        "longitude": 110.3,
+        "latitude": 25.3,
+        "note": "中国南方喀斯特峰林和峰丛景观的典型区域"
+      },
+      {
+        "name": "贵州荔波",
+        "longitude": 107.9,
+        "latitude": 25.4,
+        "note": "典型喀斯特自然景观区域"
+      }
+    ],
+    "commonConfusions": ["喀斯特地貌的主要成因是可溶性岩石与水的化学溶蚀，不应只概括为流水冲刷"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      },
+      {
+        "title": "义务教育地理课程标准（2022年版）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    }
+  },
+  {
+    "id": "landform-yadan",
+    "type": "landform",
+    "name": "雅丹地貌",
+    "aliases": ["风蚀垄槽地貌", "雅丹", "魔鬼城"],
+    "keywords": ["风蚀", "干旱", "垄槽", "风化", "风力侵蚀"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "雅丹地貌是干旱地区较松软沉积物或岩层经长期风化、风力侵蚀和流水偶尔冲刷，形成的垄槽相间地貌。",
+    "formation": [
+      "干旱环境使植被稀少、地表物质易受侵蚀",
+      "风力沿优势方向长期吹蚀并扩大软弱部位",
+      "差异侵蚀使坚硬部分保留为垄，较软部分形成槽或沟"
+    ],
+    "features": [
+      "通常位于干旱或极干旱地区",
+      "地貌形态常呈垄槽相间并具有方向性",
+      "地表物质和岩性差异会影响侵蚀形态"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "敦煌雅丹国家地质公园",
+        "longitude": 93.17,
+        "latitude": 40.45,
+        "note": "中国西北干旱区雅丹地貌典型案例"
+      }
+    ],
+    "commonConfusions": ["雅丹地貌主要体现风力侵蚀和差异侵蚀，不应简单等同于风积沙丘"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    }
+  },
+  {
+    "id": "landform-danxia",
+    "type": "landform",
+    "name": "丹霞地貌",
+    "aliases": ["丹霞地形", "红层地貌"],
+    "keywords": ["红色砂岩", "砾岩", "差异侵蚀", "方山", "赤壁"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "丹霞地貌通常指以红色陆相碎屑岩为基础，在构造抬升、流水侵蚀和重力崩塌等作用下形成的红色峰、壁、谷和洞穴组合景观。",
+    "formation": [
+      "红色砂岩或砾岩等岩性提供物质基础",
+      "构造抬升使地表获得侵蚀势能",
+      "流水切割、风化和崩塌共同塑造陡崖、峰丛和峡谷"
+    ],
+    "features": [
+      "常见红色岩壁、方山、峰柱和峡谷",
+      "岩层节理与流水侵蚀共同控制形态",
+      "不同地区的具体形态受岩性和构造条件影响"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "广东丹霞山",
+        "longitude": 113.73,
+        "latitude": 25.03,
+        "note": "丹霞地貌命名地和典型案例"
+      },
+      {
+        "name": "福建泰宁",
+        "longitude": 117.2,
+        "latitude": 26.9,
+        "note": "中国东南红层地貌典型区域"
+      }
+    ],
+    "commonConfusions": ["丹霞地貌不是所有红色山地的统称，岩性、构造和侵蚀组合共同构成其地貌特征"],
+    "sources": [
+      {
+        "title": "联合国教科文组织世界地质公园资料入口",
+        "url": "https://www.unesco.org/en/iggp/geoparks",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "id": "landform-loess",
+    "type": "landform",
+    "name": "黄土地貌",
+    "aliases": ["黄土高原地貌", "黄土沟壑"],
+    "keywords": ["黄土", "水土流失", "沟壑", "塬梁峁", "流水侵蚀"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "黄土地貌是以黄土沉积物为主要物质基础，在流水侵蚀、重力作用和人类活动等影响下形成的沟壑、塬、梁、峁等地貌组合。",
+    "formation": [
+      "风力搬运和沉积形成较厚黄土层",
+      "黄土垂直节理发育且遇水易被侵蚀",
+      "降水集中和地表径流切割形成沟壑网络"
+    ],
+    "features": [
+      "沟壑纵横",
+      "塬、梁、峁等地貌形态明显",
+      "水土流失强度受降水、坡度、植被和土地利用影响"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "黄土高原",
+        "longitude": 110,
+        "latitude": 37.5,
+        "note": "中国黄土地貌和水土流失研究的典型区域"
+      }
+    ],
+    "commonConfusions": ["黄土高原的沟壑形成不能只归因于黄土沉积，还需结合流水侵蚀和降水条件"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "义务教育地理课程标准（2022年版）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    }
+  },
+  {
+    "id": "landform-delta",
+    "type": "landform",
+    "name": "三角洲",
+    "aliases": ["河口三角洲", "河口沉积地貌"],
+    "keywords": ["河口", "沉积", "分汊", "泥沙", "入海"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "三角洲是河流入海或入湖处，因流速降低、泥沙沉积并在河口附近逐渐堆积形成的沉积地貌。",
+    "formation": [
+      "河流携带泥沙进入较开阔的河口水域",
+      "流速降低使部分泥沙沉积",
+      "波浪、潮汐和沿岸流会影响沉积物的再搬运与三角洲形态"
+    ],
+    "features": [
+      "常见河网分汊",
+      "地势低平、沉积物较新",
+      "形态和发育程度受河流来沙、流量、海岸动力和海平面变化影响"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "长江三角洲",
+        "longitude": 121,
+        "latitude": 31,
+        "note": "中国东部典型河口三角洲区域"
+      },
+      {
+        "name": "尼罗河三角洲",
+        "longitude": 31,
+        "latitude": 31.2,
+        "note": "世界典型河口三角洲"
+      }
+    ],
+    "commonConfusions": [
+      "三角洲形成于河流入海或入湖的沉积环境，冲积扇主要形成于河流出山口等陆地环境"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    }
+  },
+  {
+    "id": "landform-alluvial-fan",
+    "type": "landform",
+    "name": "冲积扇",
+    "aliases": ["洪积扇", "山麓冲积扇"],
+    "keywords": ["出山口", "沉积", "扇形", "河流", "颗粒"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "冲积扇是河流或洪流出山口后，坡度减小、流速降低，携带的砾石和泥沙在山麓堆积形成的扇形地貌。",
+    "formation": [
+      "河流从山地进入地势较平缓的山前地带",
+      "坡度和流速下降导致搬运能力减弱",
+      "砾石、砂和细颗粒物由近及远逐渐沉积"
+    ],
+    "features": [
+      "平面上常呈扇形",
+      "顶部靠近出山口、沉积物较粗",
+      "扇缘沉积物相对较细，常与多个冲积扇连接形成冲积平原"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "祁连山山麓冲积扇",
+        "longitude": 99,
+        "latitude": 39,
+        "note": "中国西北山前干旱区冲积扇典型区域"
+      }
+    ],
+    "commonConfusions": ["冲积扇主要位于出山口或山前地带，三角洲主要位于河流入海或入湖处"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "义务教育地理课程标准（2022年版）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    }
+  },
+  {
+    "id": "landform-glacial",
+    "type": "landform",
+    "name": "冰川地貌",
+    "aliases": ["冰蚀地貌", "冰碛地貌"],
+    "keywords": ["冰川", "冰蚀", "冰碛", "U形谷", "角峰", "冰斗"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "冰川地貌是冰川运动对地表进行侵蚀、搬运和堆积形成的地貌，包括冰蚀地貌和冰碛地貌。",
+    "formation": [
+      "冰体在重力作用下缓慢流动",
+      "冰川底部和两侧对基岩产生磨蚀与掘蚀",
+      "冰川消融后，冰川搬运的碎屑物发生堆积"
+    ],
+    "features": [
+      "冰蚀地貌可见U形谷、冰斗和角峰",
+      "冰碛物粒径混杂、磨圆度通常较低",
+      "现代冰川地貌常见于高纬度和高海拔地区"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "青藏高原冰川区",
+        "longitude": 88,
+        "latitude": 32,
+        "note": "高海拔冰川和冰川地貌集中区域"
+      },
+      {
+        "name": "阿尔卑斯山",
+        "longitude": 10,
+        "latitude": 46.5,
+        "note": "欧洲典型山地冰川区域"
+      }
+    ],
+    "commonConfusions": ["U形谷主要与冰川侵蚀有关，V形谷主要与河流下切有关"],
+    "sources": [
+      {
+        "title": "USGS Educational Resources",
+        "url": "https://www.usgs.gov/educational-resources",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "id": "landform-volcanic",
+    "type": "landform",
+    "name": "火山地貌",
+    "aliases": ["火山地形", "火山锥"],
+    "keywords": ["岩浆", "喷发", "熔岩", "火山口", "火山锥"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "火山地貌是岩浆沿地壳裂隙或火山通道喷出或侵入后形成的地貌，包括火山锥、火山口、熔岩台地等。",
+    "formation": [
+      "地壳内部岩浆沿构造薄弱带上升",
+      "熔岩、火山灰和火山碎屑物在地表堆积",
+      "多次喷发和侵蚀改造共同形成火山地貌组合"
+    ],
+    "features": [
+      "常见火山锥、火山口和熔岩流遗迹",
+      "分布与板块边界和热点等岩浆活动区有关",
+      "不同岩浆黏度和喷发方式会形成不同形态"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "富士山",
+        "longitude": 138.7,
+        "latitude": 35.4,
+        "note": "日本典型层状火山"
+      },
+      {
+        "name": "夏威夷火山群",
+        "longitude": -155.3,
+        "latitude": 19.4,
+        "note": "热点和盾状火山典型区域"
+      }
+    ],
+    "commonConfusions": [
+      "火山地貌的形成与岩浆活动直接相关，但并非所有火山都位于板块边界，热点也可形成火山"
+    ],
+    "sources": [
+      {
+        "title": "USGS Educational Resources",
+        "url": "https://www.usgs.gov/educational-resources",
+        "type": "official"
+      },
+      {
+        "title": "NPS Geology",
+        "url": "https://www.nps.gov/subjects/geology/park-maps.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05"
+  },
+  {
+    "id": "process-plate-boundary",
+    "type": "process",
+    "name": "板块边界与地貌",
+    "aliases": ["板块构造", "板块运动"],
+    "keywords": ["汇聚边界", "离散边界", "转换边界", "地震", "火山", "山脉", "海沟"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "definition": "板块边界是岩石圈板块相互作用的地带，板块的汇聚、离散和相对错动会形成山脉、海沟、洋中脊、断层以及地震和火山活动带。",
+    "features": [
+      "汇聚边界可形成褶皱山脉、海沟和火山弧",
+      "离散边界常形成洋中脊或裂谷",
+      "转换边界以相对水平错动和地震活动为主要特征"
+    ],
+    "formation": [
+      "地幔对流、板块俯冲和洋底扩张等过程驱动板块运动",
+      "板块相互作用使地壳发生挤压、张裂或剪切",
+      "长期构造作用与岩浆活动共同塑造大型地貌"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "安第斯山脉",
+        "longitude": -70,
+        "latitude": -20,
+        "note": "海洋板块俯冲形成的大陆边缘山脉和火山带"
+      },
+      {
+        "name": "东非大裂谷",
+        "longitude": 36,
+        "latitude": 2,
+        "note": "大陆裂谷发育的典型区域"
+      }
+    ],
+    "commonConfusions": ["地震和火山常集中在板块边界，但分布并非完全重合；热点火山是重要例外"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    }
+  },
+  {
+    "id": "plate-convergence",
+    "type": "process",
+    "name": "汇聚型板块边界",
+    "aliases": ["汇聚边界", "俯冲边界"],
+    "keywords": ["碰撞", "俯冲", "海沟", "山脉", "火山弧"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "汇聚型板块边界是板块相向运动的边界。海洋板块俯冲到另一板块之下可形成海沟和火山弧，两个大陆板块碰撞可形成大型褶皱山脉。",
+    "features": ["地震活动常较强且震源深度分布范围较大", "海洋板块俯冲区常同时出现海沟和火山带"],
+    "sources": [
+      {
+        "title": "USGS: Plate Tectonics and People",
+        "url": "https://pubs.usgs.gov/gip/dynamic/tectonics.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "两板块相向运动，密度较大的海洋板块俯冲到另一板块之下",
+      "俯冲带形成海沟，上方常发育岛弧或海岸山脉",
+      "挤压导致岩层褶皱、断裂和岩浆活动，地震频繁"
+    ]
+  },
+  {
+    "id": "plate-divergence",
+    "type": "process",
+    "name": "离散型板块边界",
+    "aliases": ["离散边界", "张裂边界"],
+    "keywords": ["洋中脊", "裂谷", "洋底扩张", "岩浆上涌"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "离散型板块边界是板块相背运动的边界，软流层物质上涌并形成新的岩石圈，常见地貌包括洋中脊和大陆裂谷。",
+    "features": ["洋中脊是海洋地壳形成的重要区域", "大陆离散阶段可形成裂谷和火山活动带"],
+    "sources": [
+      {
+        "title": "USGS: Plate Tectonics and People",
+        "url": "https://pubs.usgs.gov/gip/dynamic/tectonics.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "板块张裂，软流层物质上涌形成新的洋壳",
+      "洋中脊是海底扩张的中心，两侧洋壳对称增宽",
+      "大陆内部张裂可形成裂谷和火山活动带"
+    ]
+  },
+  {
+    "id": "transform-boundary",
+    "type": "process",
+    "name": "转换型板块边界",
+    "aliases": ["转换边界", "走滑断层"],
+    "keywords": ["水平错动", "剪切", "断层", "地震"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "转换型板块边界是两个板块沿边界相对水平错动的区域，通常不直接产生或消耗大量岩石圈，但可能发生强烈地震。",
+    "features": ["以剪切和走滑运动为主", "地表常见线性断层和错动地貌"],
+    "sources": [
+      {
+        "title": "USGS: Plate Tectonics and People",
+        "url": "https://pubs.usgs.gov/gip/dynamic/tectonics.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "两板块沿边界水平错动，运动方向相反",
+      "剪切作用形成走滑断层",
+      "断层错动引发地震，地表出现线性错动地貌"
+    ]
+  },
+  {
+    "id": "earthquake-focus-epicenter",
+    "type": "terminology",
+    "name": "震源与震中",
+    "aliases": ["震源", "震中", "地震位置"],
+    "keywords": ["地震", "地下", "地表", "震源深度"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "definition": "震源是地球内部最初发生破裂和释放能量的位置，震中是震源在地表的垂直投影点。",
+    "features": [
+      "震源深度是震源到地表的垂直距离",
+      "震中不是地震真正发生的地下位置",
+      "震中距是震中到地表观测点的距离，与震源深度无关"
+    ],
+    "sources": [
+      {
+        "title": "USGS Earthquake Hazards Program",
+        "url": "https://earthquake.usgs.gov/learn/glossary/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06",
+    "formation": [
+      "岩层破裂错动的位置为震源，其在地面的垂直投影为震中",
+      "震源深度是震源到地表的垂直距离，影响地面震动强度和破坏范围",
+      "浅源地震破坏性强，深源地震影响范围更广"
+    ]
+  },
+  {
+    "id": "geologic-structure",
+    "type": "terminology",
+    "name": "地质构造与构造地貌",
+    "aliases": ["地质构造", "构造地貌"],
+    "keywords": ["褶皱", "断层", "岩层变形", "岩层变位", "地壳运动"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "地质构造是地壳运动在岩层中留下的变形和变位痕迹，基本类型为褶皱和断层；由地质构造直接塑造的地表形态称为构造地貌。",
+    "features": [
+      "褶皱包括背斜和向斜，断层常形成地垒和地堑",
+      "判断构造类型要看岩层形态与新老关系，不能只看地表高低",
+      "构造地貌是内力塑造与外力改造共同作用的结果"
+    ],
+    "formation": [
+      "地壳水平运动产生的挤压力使岩层发生塑性弯曲，形成褶皱",
+      "挤压力或张力超过岩石强度时岩层断裂，并沿断裂面发生明显位移形成断层",
+      "内力抬升断裂块、外力侵蚀谷地，差异作用最终决定地表形态"
+    ],
+    "commonConfusions": [
+      "地质构造不等于地貌类型：喀斯特、雅丹等由外力作用主导，褶皱和断层才是地质构造",
+      "出现地形倒置时，背斜可能成谷、向斜可能成山，岩层新老关系才是判读依据"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "喜马拉雅山脉",
+        "longitude": 86.9,
+        "latitude": 28,
+        "note": "板块挤压形成的大型褶皱山系"
+      },
+      {
+        "name": "渭河平原",
+        "longitude": 108.9,
+        "latitude": 34.3,
+        "note": "断层下陷形成的地堑式谷地平原"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06"
+  },
+  {
+    "id": "fold-anticline-syncline",
+    "type": "terminology",
+    "name": "背斜与向斜",
+    "aliases": ["背斜", "向斜", "褶曲", "褶皱构造"],
+    "keywords": ["岩层上拱", "岩层下弯", "中心老两翼新", "地形倒置", "储油构造", "隧道选址"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "背斜是岩层向上拱起的褶皱，中心岩层老、两翼新；向斜是岩层向下弯曲的褶皱，中心岩层新、两翼老。",
+    "features": [
+      "背斜岩层上拱，向斜岩层下弯，二者常相间出现",
+      "初始地貌多为背斜成山、向斜成谷",
+      "侵蚀时间较长会出现地形倒置，即背斜成谷、向斜成山"
+    ],
+    "formation": [
+      "水平挤压使具有塑性的岩层发生连续弯曲",
+      "背斜顶部受张力，岩石破碎易被侵蚀，逐渐形成谷地",
+      "向斜槽部受挤压，岩性坚实不易被侵蚀，反而保留为山岭"
+    ],
+    "commonConfusions": [
+      "判读背斜和向斜以岩层新老关系为准，不能只看地表是山还是谷",
+      "背斜是良好的储油储气构造，向斜槽部利于储水，找水和找油的位置相反",
+      "隧道选址一般选背斜：岩层向上拱成天然拱形，结构稳定且不易积水",
+      "采石场宜选背斜顶部：背斜顶部受张力裂隙发育，岩石破碎易于开采"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "川东平行岭谷",
+        "longitude": 106.5,
+        "latitude": 29.6,
+        "note": "背斜成山、向斜成谷相间排列的褶皱构造区"
+      },
+      {
+        "name": "阿尔卑斯山",
+        "longitude": 10,
+        "latitude": 46.5,
+        "note": "板块挤压形成的褶皱山系"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06"
+  },
+  {
+    "id": "fault-block-landform",
+    "type": "landform",
+    "name": "断层与块状地貌",
+    "aliases": ["断层", "地垒", "地堑", "断块山"],
+    "keywords": ["断裂面", "相对位移", "上升岩块", "下降岩块", "泉水", "工程选址"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "断层是岩层断裂并沿断裂面发生明显位移的地质构造；两条断层之间相对上升的岩块形成地垒，多为块状山地，相对下降的岩块形成地堑，多为谷地或低地。",
+    "features": [
+      "判断断层的关键是断裂面两侧岩块是否有明显相对位移",
+      "地垒常形成陡峻的块状山地，地堑常形成平原、谷地或湖盆",
+      "断层线附近岩石破碎，易被风化侵蚀，泉水和湖泊常沿断层线带状分布"
+    ],
+    "formation": [
+      "挤压力或张力超过岩石强度时岩体发生破裂",
+      "两侧岩块沿断裂面相对错动，形成上升或下降的断块",
+      "差异升降与外力侵蚀叠加，塑造出断块山与断陷谷地的组合地貌"
+    ],
+    "commonConfusions": [
+      "只有破裂而无明显位移的裂隙属于节理，不能判读为断层",
+      "地垒形成的块状山与褶皱山、火山的成因不同，不能统称褶皱山系",
+      "铁路、水库和大坝等工程应避开断层，而不是利用断层线选址"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "华山",
+        "longitude": 110.1,
+        "latitude": 34.5,
+        "note": "秦岭北麓大断层相对上升形成的块状山地"
+      },
+      {
+        "name": "泰山",
+        "longitude": 117.1,
+        "latitude": 36.25,
+        "note": "断块抬升形成的典型地垒式山地"
+      },
+      {
+        "name": "汾河谷地",
+        "longitude": 112,
+        "latitude": 37.3,
+        "note": "断层下陷形成的地堑谷地"
+      },
+      {
+        "name": "东非大裂谷",
+        "longitude": 36,
+        "latitude": 2,
+        "note": "大陆断裂拉伸下陷形成的巨型地堑带"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06"
+  },
+  {
+    "id": "place-huashan",
+    "type": "place",
+    "name": "华山",
+    "aliases": ["西岳华山", "华山地垒"],
+    "keywords": ["地垒", "断块山", "秦岭", "陡崖"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "华山是秦岭北麓大断层相对上升的岩块形成的地垒式断块山，以陡崖和险峻山脊著称。",
+    "features": [
+      "北侧沿断层陡崖直落，山形与平原之间高差突变",
+      "山体由花岗岩构成，垂直节理发育形成陡峭崖壁",
+      "是地垒与块状山地的典型教学案例"
+    ],
+    "formation": [
+      "岩块沿秦岭北麓断裂相对上升，形成断块山",
+      "抬升后流水侵蚀与重力崩塌沿节理切割崖坡",
+      "差异升降使华山与渭河平原形成陡峻的山前边界"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "华山",
+        "longitude": 110.1,
+        "latitude": 34.5,
+        "note": "秦岭北麓断层上升形成的块状山地"
+      }
+    ],
+    "commonConfusions": ["华山属于断层形成的块状山地，不是板块挤压形成的褶皱山脉"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06"
+  },
+  {
+    "id": "place-weihe-graben",
+    "type": "place",
+    "name": "渭河平原",
+    "aliases": ["关中平原", "渭河地堑"],
+    "keywords": ["地堑", "断陷", "渭河", "冲积平原"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "渭河平原是秦岭与黄土高原之间断层下陷形成的地堑式谷地，后期由渭河及其支流的沉积作用填充成平原。",
+    "features": [
+      "东西狭长，两侧以陡崖与山地、高原相接",
+      "沉积层厚，平原表面由河流冲积物构成",
+      "与华山、黄土高原的升降差异构成典型断块组合"
+    ],
+    "formation": [
+      "岩块沿两侧断裂相对下陷，形成地堑构造",
+      "渭河等河流携带泥沙在低洼处不断堆积",
+      "构造下陷与流水沉积共同塑造出现代平原形态"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "渭河平原",
+        "longitude": 108.9,
+        "latitude": 34.3,
+        "note": "断层下陷形成的地堑谷地平原"
+      }
+    ],
+    "commonConfusions": [
+      "渭河平原的成因要先说断层下陷（地堑），再说流水沉积，只答冲积平原并不完整"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06"
+  },
+  {
+    "id": "rock-types",
+    "type": "terminology",
+    "name": "三大类岩石",
+    "aliases": ["岩石分类", "岩浆岩", "沉积岩", "变质岩"],
+    "keywords": ["花岗岩", "玄武岩", "石灰岩", "大理岩", "层理构造", "化石"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第一节 塑造地表形态的力量"
+    },
+    "definition": "按成因岩石分为岩浆岩、沉积岩和变质岩三大类：岩浆冷却凝固形成岩浆岩，沉积物固结成岩形成沉积岩，已有岩石在高温高压下发生变质形成变质岩。",
+    "features": [
+      "侵入型岩浆岩如花岗岩，结晶颗粒较粗；喷出型岩浆岩如玄武岩，常含气孔",
+      "沉积岩具有层理构造，可能保留化石，常见石灰岩、砂岩和页岩",
+      "变质岩多具片理构造，常见大理岩、石英岩和片麻岩"
+    ],
+    "formation": [
+      "岩浆侵入地壳或喷出地表后温度降低，矿物结晶形成岩浆岩",
+      "岩石经风化、侵蚀、搬运后沉积，压实固结形成沉积岩",
+      "地壳运动或岩浆侵入带来高温高压，使已有岩石的成分和结构发生改变"
+    ],
+    "commonConfusions": [
+      "石灰岩属于沉积岩，大理岩是石灰岩变质形成的变质岩",
+      "只有岩浆岩直接来自岩浆，沉积岩和变质岩都由已有物质改造而成",
+      "化石主要保存在沉积岩中，岩浆岩的高温环境难以保留生物遗体"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "夏威夷火山群",
+        "longitude": -155.3,
+        "latitude": 19.4,
+        "note": "岩浆喷出冷却形成喷出型岩浆岩的区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06"
+  },
+  {
+    "id": "rock-cycle",
+    "type": "process",
+    "name": "岩石圈物质循环",
+    "aliases": ["地壳物质循环", "岩石循环"],
+    "keywords": ["冷却凝固", "外力作用", "变质作用", "重熔再生", "循环图判读"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第一节 塑造地表形态的力量"
+    },
+    "definition": "岩石圈物质循环是岩浆、三大类岩石和沉积物之间通过内力作用与外力作用不断相互转化的过程，实现了地壳物质的迁移和能量的转换。",
+    "features": [
+      "岩浆岩只能由岩浆冷却凝固形成，指向岩浆岩的箭头代表内力作用中的冷却凝固",
+      "三大类岩石都可以经重熔再生回到岩浆，沉积岩和变质岩都由已有物质改造而成",
+      "循环贯穿岩石圈、水圈、大气圈和生物圈，是地表形态塑造的重要机制"
+    ],
+    "formation": [
+      "岩浆在上侵过程中冷却凝固，形成侵入型或喷出型岩浆岩",
+      "裸露的岩石经风化、侵蚀、搬运、堆积和固结成岩，转化为沉积岩",
+      "高温高压条件下已有岩石发生变质作用，转化为变质岩",
+      "岩石在地下深处重熔再生，重新回到岩浆状态"
+    ],
+    "commonConfusions": [
+      "判读循环图先确定岩浆：一般有三个来向（三大类岩石重熔再生）和一个去向（冷却凝固生成岩浆岩）",
+      "指向沉积岩的箭头代表外力作用，指向变质岩的箭头代表变质作用，不能混用",
+      "岩石圈物质循环是双向多环节的过程，不存在从沉积岩直接变成岩浆岩的路径"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06"
+  },
+  {
+    "id": "place-guilin",
+    "type": "place",
+    "name": "桂林漓江",
+    "aliases": ["漓江", "桂林喀斯特"],
+    "keywords": ["喀斯特", "峰林", "峰丛", "广西"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "桂林漓江是中国南方喀斯特峰林、峰丛和河流景观的典型案例。",
+    "typicalPlaces": [
+      {
+        "name": "桂林漓江",
+        "longitude": 110.3,
+        "latitude": 25.3,
+        "note": "喀斯特峰林与河流组合景观"
+      }
+    ],
+    "sources": [
+      {
+        "title": "UNESCO 世界遗产中心（中国南方喀斯特）",
+        "url": "https://whc.unesco.org/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "features": ["喀斯特峰林、峰丛沿漓江两岸分布，是亚热带湿润气候下流水溶蚀的产物"],
+    "formation": [
+      "亚热带湿润气候降水丰沛，流水溶蚀作用强烈",
+      "厚层可溶性碳酸盐岩为喀斯特发育提供物质基础",
+      "长期溶蚀形成峰林、峰丛和溶洞等景观"
+    ]
+  },
+  {
+    "id": "place-danxia-mountain",
+    "type": "place",
+    "name": "广东丹霞山",
+    "aliases": ["丹霞山", "丹霞地貌命名地"],
+    "keywords": ["丹霞", "红层", "砂岩", "广东"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "广东丹霞山是红色陆相碎屑岩经构造抬升、流水侵蚀和崩塌改造形成的丹霞地貌典型区域。",
+    "typicalPlaces": [
+      {
+        "name": "广东丹霞山",
+        "longitude": 113.73,
+        "latitude": 25.03,
+        "note": "丹霞地貌命名地和典型案例"
+      }
+    ],
+    "sources": [
+      {
+        "title": "UNESCO Global Geoparks",
+        "url": "https://www.unesco.org/en/iggp/geoparks",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "红色砂砾岩层在湿热气候下受流水侵蚀",
+      "岩层垂直节理发育，侵蚀主要沿节理进行",
+      "形成顶平、身陡、麓缓的丹霞地貌"
+    ]
+  },
+  {
+    "id": "place-loess-plateau",
+    "type": "place",
+    "name": "黄土高原",
+    "aliases": ["黄土高原地区", "黄土沟壑区"],
+    "keywords": ["黄土", "沟壑", "水土流失", "塬梁峁"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "黄土高原是研究风力沉积、流水侵蚀和水土保持关系的典型区域。",
+    "typicalPlaces": [
+      {
+        "name": "黄土高原",
+        "longitude": 110,
+        "latitude": 37.5,
+        "note": "黄土地貌和水土流失典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "义务教育地理课程标准（2022年版）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582354066450.pdf",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "地质时期风力搬运粉尘堆积，形成深厚黄土层",
+      "黄土质地疏松、垂直节理发育，易被流水侵蚀",
+      "植被破坏与暴雨集中加剧水土流失，切割出沟壑地貌"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    }
+  },
+  {
+    "id": "place-yangtze-delta",
+    "type": "place",
+    "name": "长江三角洲",
+    "aliases": ["长三角", "长江口三角洲"],
+    "keywords": ["三角洲", "河口", "沉积", "长江"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "长江三角洲是河流入海后泥沙沉积和海岸动力共同作用形成的典型河口三角洲区域。",
+    "typicalPlaces": [
+      {
+        "name": "长江三角洲",
+        "longitude": 121,
+        "latitude": 31,
+        "note": "中国东部典型河口三角洲"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "长江携带大量泥沙，在入海口流速减慢处沉积",
+      "海潮顶托使泥沙迅速堆积",
+      "长期沉积形成地势低平的三角洲平原"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    }
+  },
+  {
+    "id": "place-himalaya",
+    "type": "place",
+    "name": "喜马拉雅山脉",
+    "aliases": ["喜马拉雅", "青藏高原南缘"],
+    "keywords": ["板块碰撞", "褶皱山", "高山", "印度板块"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "喜马拉雅山脉是印度板块与欧亚板块持续汇聚碰撞形成的世界著名高大褶皱山脉。",
+    "typicalPlaces": [
+      {
+        "name": "喜马拉雅山脉",
+        "longitude": 86.9,
+        "latitude": 28,
+        "note": "大陆板块碰撞和高山地貌典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "USGS Plate Tectonics",
+        "url": "https://pubs.usgs.gov/gip/dynamic/tectonics.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "印度板块与欧亚板块碰撞挤压",
+      "地壳强烈抬升并发生褶皱变形",
+      "持续抬升伴随频繁地震和高山冰川作用"
+    ]
+  },
+  {
+    "id": "place-east-african-rift",
+    "type": "place",
+    "name": "东非大裂谷",
+    "aliases": ["东非裂谷", "非洲大陆裂谷"],
+    "keywords": ["裂谷", "离散边界", "大陆张裂", "火山"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "东非大裂谷是大陆岩石圈张裂和离散作用发育的典型区域，伴有断层、火山和湖泊等地貌。",
+    "typicalPlaces": [
+      {
+        "name": "东非大裂谷",
+        "longitude": 36,
+        "latitude": 2,
+        "note": "大陆裂谷发育的典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "USGS Plate Tectonics",
+        "url": "https://pubs.usgs.gov/gip/dynamic/tectonics.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "非洲板块内部张裂，地壳断裂下陷",
+      "岩浆上涌形成火山活动",
+      "裂谷带持续扩张，是大陆裂解的重要证据"
+    ]
+  },
+  {
+    "id": "place-andes",
+    "type": "place",
+    "name": "安第斯山脉",
+    "aliases": ["安第斯", "南美洲西部山脉"],
+    "keywords": ["俯冲", "海沟", "火山弧", "南美洲"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "安第斯山脉位于南美洲西缘，是海洋板块向南美大陆板块之下俯冲形成的大陆边缘山脉和火山带。",
+    "typicalPlaces": [
+      {
+        "name": "安第斯山脉",
+        "longitude": -70,
+        "latitude": -20,
+        "note": "海洋板块俯冲型山脉和火山带"
+      }
+    ],
+    "sources": [
+      {
+        "title": "USGS Plate Tectonics",
+        "url": "https://pubs.usgs.gov/gip/dynamic/tectonics.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": ["纳斯卡板块俯冲到南美板块之下", "挤压抬升形成高大山脉", "伴随强烈火山活动和地震"]
+  },
+  {
+    "id": "place-hawaii",
+    "type": "place",
+    "name": "夏威夷火山群",
+    "aliases": ["夏威夷", "热点火山"],
+    "keywords": ["热点", "盾状火山", "熔岩", "太平洋"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第一节 塑造地表形态的力量"
+    },
+    "definition": "夏威夷火山群是热点火山作用形成的典型区域，可用于说明火山并不全部分布在板块边界。",
+    "typicalPlaces": [
+      {
+        "name": "夏威夷火山群",
+        "longitude": -155.3,
+        "latitude": 19.4,
+        "note": "热点和盾状火山典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "USGS Volcano Hazards Program",
+        "url": "https://www.usgs.gov/programs/VHP",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "地幔热点上涌，岩浆喷出形成火山",
+      "板块移动使火山依次形成，远离热点后停止活动",
+      "形成链状排列的火山岛群"
+    ]
+  },
+  {
+    "id": "place-alps",
+    "type": "place",
+    "name": "阿尔卑斯山",
+    "aliases": ["阿尔卑斯", "欧洲冰川地貌"],
+    "keywords": ["冰川", "U形谷", "冰斗", "欧洲"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "阿尔卑斯山是研究山地冰川、冰蚀地貌和高山垂直自然带的典型区域。",
+    "typicalPlaces": [
+      {
+        "name": "阿尔卑斯山",
+        "longitude": 10,
+        "latitude": 46.5,
+        "note": "欧洲典型山地冰川区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NPS Glaciers and Glacial Landforms",
+        "url": "https://www.nps.gov/subjects/geology/glacial-landforms.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "非洲板块与欧亚板块碰撞挤压",
+      "岩层发生褶皱和逆冲推覆",
+      "后期冰川作用塑造出角峰和U形谷"
+    ]
+  },
+  {
+    "id": "river-v-shaped-valley",
+    "type": "landform",
+    "name": "V形谷",
+    "aliases": ["河流侵蚀谷", "河谷"],
+    "keywords": ["河流下切", "流水侵蚀", "峡谷", "山地"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "V形谷是河流下切侵蚀较强、侧向侵蚀较弱时形成的谷地横剖面形态，常见于河流上游山区。",
+    "features": ["谷底狭窄、谷坡较陡", "可结合河流纵剖面和地形坡度判读"],
+    "commonConfusions": ["V形谷主要与河流下切有关，U形谷主要与冰川侵蚀有关"],
+    "sources": [
+      {
+        "title": "NPS Park Landforms",
+        "url": "https://www.nps.gov/subjects/geology/landforms.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "河流上游落差大、流速快，以下蚀作用为主",
+      "下蚀使谷底不断加深，谷坡变陡",
+      "形成横剖面呈V形的峡谷"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "虎跳峡",
+        "longitude": 100.1,
+        "latitude": 27.2,
+        "note": "金沙江深切形成的典型 V 形峡谷"
+      }
+    ]
+  },
+  {
+    "id": "river-floodplain",
+    "type": "landform",
+    "name": "河漫滩",
+    "aliases": ["洪泛平原", "河流泛滥平原"],
+    "keywords": ["河流侧蚀", "泛滥", "沉积", "河谷"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "河漫滩是河流洪水期可能被淹没、由河流沉积物堆积形成的谷底平缓地带。",
+    "features": ["地势低平、沉积物较新", "通常位于河道两侧，受洪水和河流摆动影响"],
+    "sources": [
+      {
+        "title": "USGS Water Science School",
+        "url": "https://www.usgs.gov/special-topics/water-science-school",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "洪水期河水漫出河床，流速骤减",
+      "泥沙在河床两侧沉积",
+      "长期沉积形成地势低平的河漫滩"
+    ]
+  },
+  {
+    "id": "river-terrace",
+    "type": "landform",
+    "name": "河流阶地",
+    "aliases": ["阶地", "河流侵蚀阶地"],
+    "keywords": ["河流下切", "地壳抬升", "基准面下降", "阶梯状"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "河流阶地是河流谷地两侧呈阶梯状分布的平坦地面，通常由河流下切、地壳抬升或基准面变化使旧河漫滩相对抬高形成。",
+    "features": ["阶地面相对平坦，阶地前缘较陡", "多级阶地可反映河流和构造的阶段性变化"],
+    "sources": [
+      {
+        "title": "USGS National Geologic Map Database",
+        "url": "https://ngmdb.usgs.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "地壳抬升或侵蚀基准面下降使河流下切增强",
+      "原河漫滩被下切后高出一般洪水位",
+      "多级阶地反映地壳抬升的阶段性"
+    ]
+  },
+  {
+    "id": "river-meander",
+    "type": "landform",
+    "name": "曲流与牛轭湖",
+    "aliases": ["河曲", "牛轭湖", "曲流地貌"],
+    "keywords": ["侧蚀", "沉积", "凹岸", "凸岸", "河流"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "曲流是河道弯曲摆动形成的河流形态，凹岸流速较大、侵蚀较强，凸岸流速较小、沉积较多；曲流被截弯取直后可形成牛轭湖。",
+    "features": ["凹岸侵蚀、凸岸沉积是常用判读规律", "常见于河流中下游坡度较缓地段"],
+    "sources": [
+      {
+        "title": "USGS Water Science School",
+        "url": "https://www.usgs.gov/special-topics/water-science-school",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "河流中下游坡度缓，侧蚀作用增强",
+      "凹岸侵蚀、凸岸沉积使河道弯曲加剧",
+      "曲流颈部被切断后废弃河道形成牛轭湖"
+    ]
+  },
+  {
+    "id": "coastal-cliff",
+    "type": "landform",
+    "name": "海蚀崖和海蚀平台",
+    "aliases": ["海蚀地貌", "海蚀崖"],
+    "keywords": ["海浪侵蚀", "海岸", "海蚀洞", "海蚀柱"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "海蚀崖和海蚀平台是海浪长期冲蚀海岸基岩形成的海岸侵蚀地貌。海蚀洞、海蚀拱桥和海蚀柱可由差异侵蚀进一步形成。",
+    "features": ["常见于基岩海岸", "海蚀平台通常位于海蚀崖前缘的较平坦岩面"],
+    "sources": [
+      {
+        "title": "NPS Beaches and Coastal Landforms",
+        "url": "https://www.nps.gov/subjects/geology/coastal-landforms.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "海浪冲击基岩海岸，掏蚀坡脚形成海蚀穴",
+      "上部岩体失去支撑后崩塌形成海蚀崖",
+      "崖前被侵蚀出的平坦岩面成为海蚀平台"
+    ]
+  },
+  {
+    "id": "dune",
+    "type": "landform",
+    "name": "沙丘",
+    "aliases": ["风积沙丘", "新月形沙丘"],
+    "keywords": ["风力搬运", "风积", "沙漠", "迎风坡", "背风坡"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "沙丘是风力搬运的沙粒在风速减弱、障碍物或地表条件变化处堆积形成的风积地貌。",
+    "features": ["形态受风向、风速、沙源和植被影响", "新月形沙丘常具有向下风向突出的翼部"],
+    "sources": [
+      {
+        "title": "NPS Park Landforms",
+        "url": "https://www.nps.gov/subjects/geology/landforms.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "风力搬运沙粒，遇障碍物或风速减弱时沉积",
+      "沙粒在迎风坡被吹扬、越过顶部后在背风坡堆积",
+      "形成迎风坡缓、背风坡陡的沙丘形态"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "塔克拉玛干沙漠",
+        "longitude": 83,
+        "latitude": 39,
+        "note": "流动沙丘广布，风向与沙丘形态对应"
+      }
+    ]
+  },
+  {
+    "id": "glacial-u-valley",
+    "type": "landform",
+    "name": "U形谷",
+    "aliases": ["冰川槽谷", "冰蚀谷"],
+    "keywords": ["冰川侵蚀", "冰蚀", "谷地", "冰川"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "U形谷是山地冰川运动过程中对原有谷地进行强烈磨蚀和掘蚀后形成的宽阔谷地。",
+    "features": ["谷底较宽、谷坡较陡，横剖面近似U形", "常可见冰川擦痕、悬谷和冰碛物"],
+    "sources": [
+      {
+        "title": "NPS Glaciers and Glacial Landforms",
+        "url": "https://www.nps.gov/subjects/geology/glacial-landforms.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "冰川沿谷地移动，刨蚀谷底和谷壁",
+      "侵蚀使谷底拓宽、谷壁陡峭",
+      "冰川消融后留下横剖面近似U形的谷地"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "盖朗厄尔峡湾",
+        "longitude": 7.2,
+        "latitude": 62.1,
+        "note": "冰川 U 形谷被海水淹没形成峡湾"
+      }
+    ]
+  },
+  {
+    "id": "karst-cave",
+    "type": "landform",
+    "name": "溶洞与地下河",
+    "aliases": ["岩溶洞穴", "地下水溶蚀"],
+    "keywords": ["喀斯特", "地下水", "溶蚀", "石钟乳", "石笋"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "溶洞与地下河是地下水沿可溶性岩石裂隙流动并长期溶蚀、侵蚀形成的地下喀斯特形态。",
+    "features": ["洞穴沉积物可形成石钟乳、石笋等形态", "地下水位和岩层裂隙会影响洞穴发育"],
+    "sources": [
+      {
+        "title": "NPS Park Landforms",
+        "url": "https://www.nps.gov/subjects/geology/landforms.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "含二氧化碳的水沿岩石裂隙溶蚀可溶性岩层",
+      "溶蚀不断扩大形成洞穴和地下河",
+      "碳酸钙沉积形成石钟乳、石笋等洞穴沉积物"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "桂林芦笛岩",
+        "longitude": 110.3,
+        "latitude": 25.3,
+        "note": "碳酸盐岩溶洞与地下河典型发育区"
+      }
+    ]
+  },
+  {
+    "id": "curriculum-landform",
+    "type": "curriculum",
+    "name": "地表形态的塑造教学模块",
+    "aliases": ["地貌模块", "地表形态章节"],
+    "keywords": ["内力作用", "外力作用", "地貌", "板块", "流水", "风化"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "本模块以必修一第四章为主，讲喀斯特、河流、风沙、海岸等常见地貌类型；塑造地表形态的内力作用、板块构造与河流地貌发育机制在选择性必修一第二章展开。",
+    "features": [
+      "可结合板块、地震火山和地貌案例进行空间解释",
+      "地貌回答应同时说明形态证据和形成过程"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "教育部普通高中课程标准通知",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌"
+    }
+  },
+  {
+    "id": "place-grand-canyon",
+    "type": "place",
+    "name": "科罗拉多大峡谷",
+    "aliases": ["美国大峡谷", "Grand Canyon"],
+    "keywords": ["河流下切", "峡谷", "科罗拉多河", "流水侵蚀"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "科罗拉多大峡谷是河流长期下切侵蚀并受地壳抬升影响形成的峡谷地貌典型案例。",
+    "typicalPlaces": [
+      {
+        "name": "科罗拉多大峡谷",
+        "longitude": -112.1,
+        "latitude": 36.1,
+        "note": "河流下切和地层出露的典型峡谷"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NPS Grand Canyon Geology",
+        "url": "https://www.nps.gov/grca/learn/nature/geologicformations.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "科罗拉多河长期下切侵蚀",
+      "岩层近水平且较坚硬，形成阶梯状谷壁",
+      "地壳抬升加速下切，暴露出多层岩层"
+    ]
+  },
+  {
+    "id": "place-norway-fjord",
+    "type": "place",
+    "name": "挪威峡湾",
+    "aliases": ["挪威峡湾地貌", "峡湾"],
+    "keywords": ["冰川侵蚀", "U形谷", "海岸", "峡湾"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "definition": "挪威峡湾是冰川槽谷被海水淹没后形成的典型海岸地貌，可用于联系冰川侵蚀和海岸地貌。",
+    "typicalPlaces": [
+      {
+        "name": "挪威峡湾",
+        "longitude": 7,
+        "latitude": 61,
+        "note": "冰川槽谷与海岸组合景观"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NPS Glaciers and Glacial Landforms",
+        "url": "https://www.nps.gov/subjects/geology/glacial-landforms.htm",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "冰川沿谷地下蚀形成U形谷",
+      "冰川消融后海水侵入谷地",
+      "形成狭长、水深、岸壁陡峭的峡湾"
+    ]
+  },
+  {
+    "id": "place-mariana-trench",
+    "type": "place",
+    "name": "马里亚纳海沟",
+    "aliases": ["Mariana Trench"],
+    "keywords": ["海沟", "俯冲", "板块边界", "太平洋"],
+    "module": "地貌与地表形态",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第二章 地表形态的塑造",
+      "section": "第二节 构造地貌的形成"
+    },
+    "definition": "马里亚纳海沟是海洋板块俯冲环境中的深海沟，可用于解释汇聚型板块边界和海沟形成。",
+    "typicalPlaces": [
+      {
+        "name": "马里亚纳海沟",
+        "longitude": 142.2,
+        "latitude": 11.3,
+        "note": "海洋板块俯冲形成的深海沟"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NOAA Ocean Exploration",
+        "url": "https://oceanexplorer.noaa.gov/facts/mariana-trench.html",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "太平洋板块俯冲到菲律宾海板块之下",
+      "俯冲带形成极深的海沟",
+      "伴随火山岛弧发育和频繁地震"
+    ]
+  },
+  {
+    "id": "place-nile-delta",
+    "type": "place",
+    "name": "尼罗河三角洲",
+    "aliases": ["尼罗河口", "Nile Delta"],
+    "keywords": ["三角洲", "河口", "沉积", "埃及"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "尼罗河三角洲是世界典型的河口三角洲，适合用于说明河流入海后的沉积和三角洲农业区域。",
+    "typicalPlaces": [
+      {
+        "name": "尼罗河三角洲",
+        "longitude": 31,
+        "latitude": 31.2,
+        "note": "世界典型河口三角洲"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NASA Earth Observatory",
+        "url": "https://earthobservatory.nasa.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "尼罗河携带泥沙在入海口沉积",
+      "地中海潮汐作用弱，泥沙堆积较快",
+      "形成扇形三角洲平原"
+    ]
+  },
+  {
+    "id": "place-ganges-delta",
+    "type": "place",
+    "name": "恒河—布拉马普特拉三角洲",
+    "aliases": ["孟加拉三角洲", "恒河三角洲"],
+    "keywords": ["三角洲", "河口", "沉积", "孟加拉湾"],
+    "module": "地貌与地表形态",
+    "grade": "高中·必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第四章 地貌",
+      "section": "第一节 常见地貌类型"
+    },
+    "definition": "恒河—布拉马普特拉三角洲是大型河流沉积和海岸动力共同作用形成的三角洲区域，也是洪水和海平面变化研究案例。",
+    "typicalPlaces": [
+      {
+        "name": "恒河—布拉马普特拉三角洲",
+        "longitude": 90,
+        "latitude": 23.5,
+        "note": "世界大型河口三角洲和洪泛区"
+      }
+    ],
+    "sources": [
+      {
+        "title": "NASA Earth Observatory",
+        "url": "https://earthobservatory.nasa.gov/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "恒河与布拉马普特拉河携带大量泥沙在孟加拉湾汇合沉积",
+      "季风强降水带来丰沛径流和泥沙",
+      "潮汐作用使三角洲不断向海推进"
+    ]
+  },
+  {
+    "id": "veg-vegetation-environment",
+    "type": "process",
+    "name": "植被与环境",
+    "aliases": ["植被"],
+    "keywords": ["植物群落", "垂直结构", "生态特征", "环境适应"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "植被是覆盖一个地区的植物群落的总称。植被与自然环境相互作用：热量和水分条件决定植被的类型与分布，植被的形态特征也反映出当地环境，同时植被通过截留降水、固持土壤、调节大气成分改造着自然环境。",
+    "features": [
+      "天然植被具有垂直结构，森林可分为乔木层、灌木层和草本层",
+      "植物通过叶片大小、根系深浅、茎干形态等生态特征适应所在环境的水热条件",
+      "植被覆盖率高的地区水土流失较轻，空气湿度较大，局部气候更为湿润"
+    ],
+    "formation": [
+      "热量条件沿纬度变化，水分条件沿经度变化，共同决定植被的地带性分布",
+      "地形通过海拔和坡向改变水热组合，形成山地垂直植被带",
+      "土壤的肥力与质地影响植物生长，植物残体又反过来补充土壤有机质"
+    ],
+    "commonConfusions": [
+      "植被与土壤是相互影响的，不能认为只有环境单方面决定植被",
+      "人工植被与天然植被的垂直结构和物种组成差异明显，不能等同看待"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第一节 植被"
+    }
+  },
+  {
+    "id": "veg-forest",
+    "type": "terminology",
+    "name": "森林植被",
+    "aliases": ["森林", "热带雨林", "常绿阔叶林", "落叶阔叶林", "针叶林"],
+    "keywords": ["乔木", "垂直结构", "季相", "板状根"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "以乔木为主体的植被类型，按所在气候带分为热带雨林、常绿阔叶林、落叶阔叶林和针叶林。不同森林类型的物种组成、垂直结构和季相变化差异明显，是气候条件最直接的反映。",
+    "features": [
+      "热带雨林分布在热带雨林气候区，终年常绿，垂直结构复杂，常见板状根和藤本植物",
+      "常绿阔叶林分布在亚热带季风气候区，叶片革质、表面有光泽，终年常绿",
+      "落叶阔叶林分布在温带季风气候区，季相变化明显，冬季落叶以减少水分蒸腾",
+      "针叶林分布在寒温带和亚寒带，叶片呈针状、表面有蜡质，耐寒耐旱"
+    ],
+    "formation": [
+      "热带雨林气候全年高温多雨，充足的水热条件支撑起多层结构的复杂森林",
+      "温带季风气候冬季寒冷干燥，落叶阔叶林通过落叶减少冬季的水分蒸腾",
+      "亚热带季风气候冬季温和，常绿阔叶林的革质叶片可减少水分散失并保持光合作用"
+    ],
+    "commonConfusions": [
+      "常绿阔叶林全年保持绿色、叶片寿命较长，落叶阔叶林有明显的集中季节性落叶",
+      "针叶林并非只分布在高纬度，山地一定海拔以上也会出现针叶林带"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-06",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第一节 植被"
+    }
+  },
+  {
+    "id": "veg-grassland",
+    "type": "terminology",
+    "name": "草原植被",
+    "aliases": ["草原", "温带草原", "热带草原"],
+    "keywords": ["草本植物", "旱生", "萨瓦纳"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "以草本植物为主体的植被类型，主要分布在半湿润到半干旱地区。草原植被可分为温带草原和热带草原，前者分布在温带大陆性气候区，后者分布在热带草原气候区。",
+    "features": [
+      "草本植物占优势，乔木稀疏，群落垂直结构简单",
+      "植物具有耐旱特征，根系发达、叶片狭小，以适应较少的降水",
+      "热带草原干湿季分明，湿季草木繁茂、干季草木枯黄，大型食草动物随季节迁移"
+    ],
+    "formation": [
+      "降水量不足以维持森林生长，但又多于荒漠，形成以草本为主的植被",
+      "温带草原受温带大陆性气候控制，夏季温暖、冬季寒冷，降水集中于夏季",
+      "热带草原受赤道低压带和信风带交替控制，形成明显的干湿季"
+    ],
+    "commonConfusions": [
+      "草原与荒漠的分界取决于降水量，草原区降水多于荒漠区，植被覆盖度也更高",
+      "热带草原不是热带雨林退化而来，而是由其自身的气候条件决定"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第一节 植被"
+    }
+  },
+  {
+    "id": "veg-desert",
+    "type": "terminology",
+    "name": "荒漠植被",
+    "aliases": ["荒漠", "沙漠植被"],
+    "keywords": ["旱生植物", "根系发达", "叶片退化"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "分布在极端干旱地区的植被类型，植物以超旱生的灌木、半灌木为主。荒漠植被通过发达的根系、退化的叶片和特殊的生理机制适应缺水环境，覆盖度低，地表大面积裸露。",
+    "features": [
+      "根系极为发达，有的植物根系深度超过地上部分数倍，以获取深层地下水",
+      "叶片退化为鳞片状或刺状，减少蒸腾面积，部分植物以茎进行光合作用",
+      "植被覆盖度低，群落结构简单，植物分布稀疏且常呈斑块状"
+    ],
+    "formation": [
+      "深居内陆或受副热带高压控制，降水稀少、蒸发强烈，水分成为植物生长的限制因素",
+      "昼夜温差大、风力强劲，地表物质疏松，易形成风蚀和沙丘地貌",
+      "植物在长期自然选择中形成耐旱、耐盐碱的形态与生理适应"
+    ],
+    "commonConfusions": [
+      "荒漠不等于沙漠，荒漠还包括砾漠、岩漠和盐漠，沙漠只是其中沙质的一种",
+      "荒漠植被虽然稀疏，但并非没有生态价值，对防风固沙具有重要作用"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第一节 植被"
+    }
+  },
+  {
+    "id": "soil-profile",
+    "type": "terminology",
+    "name": "土壤剖面",
+    "aliases": ["土壤层次"],
+    "keywords": ["腐殖质层", "淋溶层", "淀积层", "母质层"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "从地面垂直向下直到母岩的土壤纵断面。典型的土壤剖面自上而下可分为有机层、腐殖质层、淋溶层、淀积层、母质层和母岩层，各层的颜色、质地和结构反映了成土过程的差异。",
+    "features": [
+      "有机层位于地表，主要由枯枝落叶等未分解的有机物质组成",
+      "腐殖质层颜色较暗，有机质含量高，是土壤肥力最集中的层次",
+      "淋溶层受降水淋洗，可溶性物质下移，颜色较浅、质地较粗",
+      "淀积层接受上层淋溶下来的物质，质地黏重、颜色较深",
+      "母质层为风化的疏松岩石碎屑，母岩层为未风化的基岩"
+    ],
+    "formation": [
+      "地表有机质在微生物作用下分解形成腐殖质，向下积累形成腐殖质层",
+      "降水下渗把可溶性物质和细颗粒从上层带到下层，形成淋溶层与淀积层的分化",
+      "下伏岩石风化形成母质，为土壤发育提供矿物质基础"
+    ],
+    "commonConfusions": [
+      "淋溶层与淀积层的位置不能颠倒，淋溶在上、淀积在下",
+      "土壤剖面层次并非所有土壤都完整发育，年轻土壤或侵蚀严重处层次可能缺失"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第二节 土壤"
+    }
+  },
+  {
+    "id": "soil-forming-factors",
+    "type": "process",
+    "name": "成土因素",
+    "aliases": ["土壤形成因素"],
+    "keywords": ["母质", "气候", "生物", "地形", "时间"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "土壤是在母质、气候、生物、地形和时间的共同作用下形成的。母质提供矿物质基础，气候决定水热条件与风化强度，生物是土壤有机质的来源，地形影响水热再分配，时间决定发育程度。",
+    "features": [
+      "母质决定土壤的矿物组成和初始养分状况",
+      "气候通过热量和降水控制风化速度、有机质分解速率和淋溶强度",
+      "生物（尤其是植物和微生物）是土壤有机质的主要来源，也是养分循环的关键",
+      "地形通过坡度、坡向改变水分和热量的分配，影响土层厚度",
+      "时间决定土壤发育的程度，发育时间越长，剖面层次越分明"
+    ],
+    "formation": [
+      "岩石经风化作用形成成土母质，释放出植物可吸收的矿质养分",
+      "植物根系吸收养分并在死亡后归还地表，微生物分解形成腐殖质",
+      "降水下渗与蒸发交替进行，驱动物质的淋溶与淀积，塑造土壤剖面",
+      "上述过程随时间推移不断累积，使土壤由粗变细、由薄变厚"
+    ],
+    "commonConfusions": [
+      "成土因素中的\"生物\"主要指植被和土壤微生物，不是泛指所有生物",
+      "气候是成土的主导因素，但不能忽视母质和地形的局部影响"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第二节 土壤"
+    }
+  },
+  {
+    "id": "soil-black",
+    "type": "terminology",
+    "name": "黑土",
+    "aliases": ["东北黑土"],
+    "keywords": ["有机质", "腐殖质", "肥沃", "商品粮基地"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "在温带半湿润草原化草甸植被下发育的深色土壤，因腐殖质层深厚、颜色暗黑而得名。我国东北平原的黑土有机质含量高、结构良好，是重要的商品粮生产基地，但也面临水土流失和土壤退化的威胁。",
+    "features": [
+      "腐殖质层深厚，有机质含量高，土壤颜色暗黑",
+      "土壤结构良好，通气透水性适宜，保水保肥能力强",
+      "土层深厚、肥力高，适宜玉米、大豆、小麦等作物生长"
+    ],
+    "formation": [
+      "温带季风气候夏季温暖多雨、冬季寒冷漫长，有机质分解慢、积累多",
+      "草原化草甸植被每年提供大量根系和残体，在微生物作用下形成深厚腐殖质层",
+      "地形平坦、母质多为黄土状沉积物，利于深厚土层的发育"
+    ],
+    "commonConfusions": [
+      "黑土与黑钙土并非完全相同，黑土更强调腐殖质积累与草甸过程",
+      "黑土肥力高不等于可以无限开发，长期高强度耕作会导致有机质下降"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "绥化",
+        "longitude": 126.99,
+        "latitude": 46.65,
+        "note": "黑龙江省松嫩平原黑土区，我国重要商品粮基地"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "自然资源部",
+        "url": "https://www.mnr.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第二节 土壤"
+    }
+  },
+  {
+    "id": "soil-red",
+    "type": "terminology",
+    "name": "红壤",
+    "aliases": ["红壤土"],
+    "keywords": ["酸性", "有机质少", "改良", "南方低山丘陵"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "在亚热带季风气候常绿阔叶林下发育的土壤，因富含氧化铁而呈红色。红壤酸性强、有机质含量低、质地黏重，需要增施有机肥、施用石灰和种植绿肥等措施改良。",
+    "features": [
+      "颜色呈红色或棕红色，富含铁铝氧化物",
+      "酸性较强，有效养分含量不足",
+      "质地黏重、通气性差，雨季易积水、旱季易板结"
+    ],
+    "formation": [
+      "亚热带季风气候高温多雨，化学风化强烈，盐基离子大量淋失",
+      "铁铝氧化物在土壤中相对富集，使土壤呈现红色",
+      "有机质分解快、积累少，导致腐殖质层较薄"
+    ],
+    "commonConfusions": [
+      "红壤颜色红是因为氧化铁富集，不是因为有机质多，恰恰相反其有机质偏少",
+      "红壤经过长期耕作和改良可以成为高产水稻土，不能简单等同于低产土壤",
+      "红壤与砖红壤不是同一种土壤：砖红壤发育在热带雨林和季雨林下，富铝化更强、颜色更深"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "南昌",
+        "longitude": 115.89,
+        "latitude": 28.68,
+        "note": "江西省红壤丘陵区，我国红壤分布典型地区"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "自然资源部",
+        "url": "https://www.mnr.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第二节 土壤"
+    }
+  },
+  {
+    "id": "soil-paddy",
+    "type": "terminology",
+    "name": "水稻土",
+    "aliases": [],
+    "keywords": ["人工土壤", "水耕熟化", "犁底层"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "在长期种植水稻、周期性淹水与排水条件下形成的人工土壤。水稻土是人类农业活动改造自然土壤的产物，具有明显的犁底层和锈色斑纹，是我国南方重要的耕作土壤。",
+    "features": [
+      "具有耕作层和紧实的犁底层，利于保水保肥",
+      "长期淹水使土壤处于还原状态，出现青灰色和锈色斑纹",
+      "有机质含量因长期施用有机肥和秸秆还田而保持在较高水平"
+    ],
+    "formation": [
+      "在红壤、冲积土等自然土壤基础上，经长期水耕熟化改造形成",
+      "周期性淹水与排水交替，使铁锰发生还原淋溶与氧化淀积",
+      "耕作、施肥、灌溉等农业措施不断塑造土壤的理化性质"
+    ],
+    "commonConfusions": [
+      "水稻土是人为土壤，与自然发育的红壤有本质区别，不能混为一谈",
+      "水稻土不只分布在南方，北方稻区也有分布"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第二节 土壤"
+    }
+  },
+  {
+    "id": "disaster-flood",
+    "type": "process",
+    "name": "洪涝灾害",
+    "aliases": ["洪涝", "洪水", "内涝"],
+    "keywords": ["暴雨", "水位上涨", "季风", "防洪"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "因降水过多或江河水位上涨、淹没农田与城镇而造成的灾害，包括洪水和内涝两种形式。我国洪涝灾害主要发生在东部季风区的江河中下游平原，具有范围广、频率高、损失大的特点。",
+    "features": [
+      "洪水指江河湖泊水位上涨、水流冲出堤岸造成的淹没",
+      "内涝指地表积水不能及时排出而造成的积涝",
+      "我国东部季风区夏季降水集中，长江中下游、黄淮海平原和珠江三角洲是多发区"
+    ],
+    "formation": [
+      "季风气候降水集中在夏季且年际变化大，短时间强降水易超出河道与排水能力",
+      "台风登陆带来暴雨，加剧沿海和南方地区的洪涝风险",
+      "中下游平原地势低平、河道弯曲、泄洪不畅，地表径流汇集快",
+      "围湖造田、城市硬化地面增多，削弱了调蓄和入渗能力"
+    ],
+    "commonConfusions": [
+      "洪涝灾害不只在南方发生，北方河流同样可能因暴雨发生洪水",
+      "内涝与洪水成因相关但表现形式不同，城市内涝主要与排水能力不足有关"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "武汉",
+        "longitude": 114.31,
+        "latitude": 30.59,
+        "note": "长江中下游平原，江河交汇、湖泊众多，洪涝多发"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "水利部",
+        "url": "http://www.mwr.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第一节 气象灾害"
+    }
+  },
+  {
+    "id": "disaster-drought",
+    "type": "process",
+    "name": "干旱灾害",
+    "aliases": ["旱灾", "干旱"],
+    "keywords": ["降水偏少", "水资源短缺", "农业减产"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "因长期降水偏少、水资源不足而影响生产生活的灾害。干旱既是气候现象也是灾害，我国干旱灾害以华北、华南、西南和江淮地区较为突出，对农业生产和城乡供水影响显著。",
+    "features": [
+      "持续时间长、影响范围广，常伴随高温和蒸发加剧",
+      "华北地区春旱突出，长江中下游可能出现伏旱",
+      "西南地区喀斯特地貌广布，地表水渗漏严重，易发生持续性干旱"
+    ],
+    "formation": [
+      "季风进退异常导致降水偏少或雨季推迟，是干旱的直接原因",
+      "气温偏高、蒸发强烈，加剧水分亏缺",
+      "水资源时空分布不均，水利调蓄能力不足会放大干旱影响"
+    ],
+    "commonConfusions": [
+      "干旱与旱灾不同，干旱是气候状态，旱灾是干旱对人类社会造成损失的结果",
+      "降水总量不少的地区也可能因季节分配不均发生干旱",
+      "西北地区常年干旱少雨，属于干旱气候区；旱灾多发区指降水年际变化大、偶发缺水造成损失的地区，两者不能等同"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "中国气象局",
+        "url": "https://www.cma.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第一节 气象灾害"
+    }
+  },
+  {
+    "id": "disaster-coldwave",
+    "type": "process",
+    "name": "寒潮",
+    "aliases": ["寒潮灾害"],
+    "keywords": ["强冷空气", "降温", "大风", "霜冻"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "由强冷空气迅速入侵造成大范围剧烈降温、大风和雨雪天气的现象。我国寒潮主要发生在秋末、冬季和初春，冷空气多源自西伯利亚和蒙古高原，对农业、交通和人体健康造成影响。",
+    "features": [
+      "降温幅度大。按《寒潮等级》国家标准，日最低气温24小时内降温幅度达到8℃以上（或48小时内达到10℃以上、72小时内达到12℃以上），且最低气温降至4℃以下；中学教材常用口径为24小时内降温10℃以上、最低气温降至5℃以下。两套阈值并存，答题以教材表述为准，引用国家标准时按国标数值",
+      "影响范围广，可自北向南席卷我国大部分地区",
+      "北方多风雪、南方多低温阴雨，常造成霜冻和道路结冰"
+    ],
+    "formation": [
+      "冬季亚欧大陆中高纬度地区强烈辐射冷却，形成冷高压并不断堆积冷空气",
+      "冷高压南下时冷空气快速推进，与暖空气交汇形成锋面，带来大风降温",
+      "我国北方距冷空气源地近，寒潮影响更为直接和剧烈"
+    ],
+    "commonConfusions": [
+      "寒潮不等于普通降温，需要达到一定的降温幅度和最低气温标准才称为寒潮",
+      "寒潮并非只有危害，适度的低温可冻死越冬害虫，对农业也有有利一面"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "中国气象局 寒潮定义和标准",
+        "url": "https://www.cma.gov.cn/2011xzt/kpbd/ColdWave/2018050901/201811/t20181119_483585.html",
+        "type": "official"
+      },
+      {
+        "title": "GB/T 21987-2017 寒潮等级",
+        "url": "https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=281837158DBE246DB45186DDEA6C4470",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第一节 气象灾害"
+    }
+  },
+  {
+    "id": "disaster-typhoon",
+    "type": "process",
+    "name": "台风灾害",
+    "aliases": ["台风", "热带气旋"],
+    "keywords": ["强风", "暴雨", "风暴潮", "东南沿海"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "台风是发生在西北太平洋和南海、强烈发展的热带气旋，中心附近最大风力达12级及以上（国家标准中12—13级称台风，更强一级称强台风、超强台风），其带来的强风、暴雨和风暴潮会造成灾害。我国台风灾害主要影响东南沿海地区，多发于夏秋季节，是沿海地区最严重的自然灾害之一。",
+    "features": [
+      "中心附近风力极强，可摧毁建筑、拔起树木、破坏海上设施",
+      "台风带来强降水，易引发洪涝和滑坡、泥石流等次生灾害",
+      "风暴潮使沿海水位骤升，可造成海水倒灌和海岸侵蚀",
+      "台风眼区风力小、天气晴朗，眼壁区风雨最强"
+    ],
+    "formation": [
+      "热带洋面水温一般需达到26℃以上，海水大量蒸发提供充沛水汽和热量",
+      "地转偏向力使气流辐合上升并旋转，形成低压涡旋并不断加强",
+      "台风登陆后失去海洋水汽供应，摩擦力增大，强度迅速减弱"
+    ],
+    "commonConfusions": [
+      "台风与气旋不是同一概念，台风是热带气旋的一种，属于强烈的低气压系统",
+      "台风眼内天气平静不代表台风结束，眼壁过后风雨会再次增强",
+      "按《热带气旋等级》国家标准，台风只指中心附近最大风力12—13级的热带气旋，风力更强的称为强台风和超强台风"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "温州",
+        "longitude": 120.7,
+        "latitude": 28,
+        "note": "浙江东南沿海，台风登陆频繁"
+      },
+      {
+        "name": "湛江",
+        "longitude": 110.36,
+        "latitude": 21.27,
+        "note": "广东西部沿海，雷州半岛台风影响显著"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "中国气象局 热带气旋等级划分",
+        "url": "https://www.cma.gov.cn/2011xzt/2012zhuant/20120627/2012060507/202111/t20211104_4206285.html",
+        "type": "official"
+      },
+      {
+        "title": "GB/T 19201-2006 热带气旋等级",
+        "url": "https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=016555C8A7A7F9EDDF96CE84A88EAFC6",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第一节 气象灾害"
+    }
+  },
+  {
+    "id": "disaster-landslide",
+    "type": "process",
+    "name": "滑坡",
+    "aliases": ["山体滑坡"],
+    "keywords": ["斜坡", "重力", "滑动面", "地质灾害"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "斜坡上的岩体或土体在重力作用下沿一定的滑动面整体下滑的现象。滑坡多发生在山区，暴雨、地震和人类工程活动是主要诱发因素，常造成道路中断、房屋掩埋和人员伤亡。",
+    "features": [
+      "滑动体沿滑动面整体下滑，坡面出现明显的滑坡壁和滑坡台阶",
+      "多发于地形坡度大、岩土体破碎、地下水丰富的山区",
+      "常与泥石流、崩塌相伴发生，形成灾害链"
+    ],
+    "formation": [
+      "斜坡岩土体在重力作用下处于不稳定状态，是滑坡发生的基础条件",
+      "暴雨使岩土体含水量增加、抗剪强度降低，是主要诱发因素",
+      "地震震动和开挖坡脚、坡顶加载等人类活动会破坏斜坡稳定性"
+    ],
+    "commonConfusions": [
+      "滑坡与崩塌不同，滑坡是整体下滑，崩塌是岩块脱离母体翻滚坠落",
+      "滑坡不一定发生在陡峭山坡，缓坡在特定地质条件下也可能滑动"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "武隆",
+        "longitude": 107.76,
+        "latitude": 29.33,
+        "note": "重庆武隆，喀斯特山区滑坡灾害典型地区"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "自然资源部",
+        "url": "https://www.mnr.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第二节 地质灾害"
+    }
+  },
+  {
+    "id": "disaster-debris-flow",
+    "type": "process",
+    "name": "泥石流",
+    "aliases": [],
+    "keywords": ["松散物质", "暴雨", "沟谷", "地质灾害"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "在山区沟谷中，由暴雨或冰雪融水激发、携带大量泥沙和石块的特殊洪流。泥石流具有突发性强、流速快、破坏力大的特点，我国西南山区和西北山区是泥石流多发区。",
+    "features": [
+      "流体中固体物质含量高，密度大、冲击力强",
+      "沿沟谷呈阵性流动，常形成龙头并堆积于沟口",
+      "多发于地形陡峻、松散堆积物丰富、降水集中的山区"
+    ],
+    "formation": [
+      "沟谷上游有丰富的松散固体物质，如风化碎屑、滑坡堆积物",
+      "地形坡度大、沟谷纵坡陡，为泥石流提供势能条件",
+      "暴雨或冰雪融水提供充足水源，是泥石流的主要激发因素",
+      "植被破坏和不合理的工程建设会加剧泥石流的发生"
+    ],
+    "commonConfusions": [
+      "泥石流与洪水的区别在于固体物质含量，泥石流携带大量泥沙石块",
+      "泥石流不只由暴雨引发，冰雪融水和溃决洪水同样可以激发"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "舟曲",
+        "longitude": 104.37,
+        "latitude": 33.79,
+        "note": "甘肃舟曲，2010年特大山洪泥石流灾害发生地"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "自然资源部",
+        "url": "https://www.mnr.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第二节 地质灾害"
+    }
+  },
+  {
+    "id": "disaster-earthquake",
+    "type": "process",
+    "name": "地震灾害",
+    "aliases": ["地震"],
+    "keywords": ["震级", "烈度", "余震", "地震带"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "由地壳快速释放能量引起地面震动的现象，强烈地震会造成建筑物倒塌、地表破坏和人员伤亡。地震的破坏程度用烈度衡量，能量大小用震级表示，两者含义不同。",
+    "features": [
+      "震级表示地震释放能量的大小，一次地震只有一个震级",
+      "烈度表示地面受破坏的程度，同一次地震在不同地点烈度不同",
+      "我国地震主要分布在环太平洋地震带和地中海—喜马拉雅地震带经过的地区",
+      "强震后常伴随多次余震，次生灾害包括滑坡、火灾和堰塞湖"
+    ],
+    "formation": [
+      "板块相互挤压、碰撞或错动，岩层积累应力并突然释放，产生地震波",
+      "板块边界与地貌的活跃地带是地震集中分布的区域",
+      "断层活动使岩层破裂错动，能量以地震波形式向四周传播"
+    ],
+    "commonConfusions": [
+      "震级与烈度不能混用，震级描述能量、烈度描述破坏",
+      "地震本身是自然灾害，但房屋抗震能力差会显著放大灾害损失"
+    ],
+    "typicalPlaces": [
+      {
+        "name": "汶川",
+        "longitude": 103.58,
+        "latitude": 31.48,
+        "note": "四川汶川，2008年8.0级大地震震中"
+      }
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "中国地震局",
+        "url": "https://www.cea.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第二节 地质灾害"
+    }
+  },
+  {
+    "id": "disaster-mitigation",
+    "type": "process",
+    "name": "防灾减灾",
+    "aliases": ["灾害防御"],
+    "keywords": ["监测预警", "工程措施", "非工程措施", "应急预案"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "为减轻自然灾害造成的损失而采取的预防、监测、预警、应急处置和恢复重建等措施。防灾减灾包括工程措施和非工程措施，需要政府、社会和公众共同参与。",
+    "features": [
+      "工程措施包括修建水库、堤防、护坡、拦挡坝和抗震加固等",
+      "非工程措施包括灾害监测预警、应急预案、宣传教育、保险和土地利用规划",
+      "灾前预防、灾中应急、灾后恢复构成完整的防灾减灾体系"
+    ],
+    "formation": [
+      "通过灾害风险评估识别高风险区域，为规划和设防提供依据",
+      "建立监测网络和预警系统，争取提前疏散和避险的时间",
+      "通过工程设防提高承灾体抗灾能力，降低同等致灾强度下的损失"
+    ],
+    "commonConfusions": [
+      "防灾减灾不等于灾后救援，重点在于灾前预防和灾中应急",
+      "工程措施不能完全消除灾害风险，必须与非工程措施配合"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "应急管理部",
+        "url": "https://www.mem.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第三节 防灾减灾"
+    }
+  },
+  {
+    "id": "disaster-rs-gis",
+    "type": "tool",
+    "name": "地理信息技术在防灾减灾中的应用",
+    "aliases": ["遥感", "GIS", "全球卫星导航系统", "地理信息技术"],
+    "keywords": ["灾害监测", "灾情评估", "应急指挥", "空间分析"],
+    "module": "自然灾害",
+    "grade": "高中·必修一",
+    "definition": "遥感、地理信息系统和全球卫星导航系统等地理信息技术在防灾减灾中发挥重要作用。遥感用于大范围快速获取灾情影像，地理信息系统用于空间分析与灾情评估，导航系统用于定位与应急救援。",
+    "features": [
+      "遥感可快速获取灾区影像，识别洪水淹没范围、滑坡体和火点",
+      "地理信息系统可叠加人口、道路、地形等图层，进行风险区划与救援路径规划",
+      "全球卫星导航系统为救援队伍和监测设备提供精确定位"
+    ],
+    "formation": [
+      "遥感平台搭载传感器获取地表电磁波信息，形成影像用于灾害识别",
+      "地理信息系统把多源空间数据整合分析，输出灾情评估和决策支持结果",
+      "导航系统通过卫星信号解算接收机位置，实现灾区的实时定位与跟踪"
+    ],
+    "commonConfusions": [
+      "遥感侧重获取信息，地理信息系统侧重分析信息，二者功能不同但常配合使用",
+      "遥感影像判读需要结合地面调查验证，不能完全替代实地核查"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "应急管理部",
+        "url": "https://www.mem.gov.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第六章 自然灾害",
+      "section": "第四节 地理信息技术在防灾减灾中的应用"
+    }
+  },
+  {
+    "id": "regional-latitudinal",
+    "type": "process",
+    "name": "纬度地带性",
+    "aliases": ["纬度地域分异", "从赤道到两极的分异"],
+    "keywords": ["热量", "太阳辐射", "自然带", "纬度"],
+    "module": "自然环境的地域分异",
+    "grade": "高中·选择性必修一",
+    "definition": "纬度地带性是自然环境要素和自然带大致沿纬度方向有规律变化的地域分异现象，主要受太阳辐射从低纬向高纬递减影响。",
+    "features": ["热量是重要控制因素", "典型表现是从赤道向两极的植被和土壤带变化"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "太阳辐射随纬度升高而递减，热量条件呈纬度方向变化",
+      "热量差异引起气候、植被和土壤类型沿纬度依次更替",
+      "在低纬和高纬地区，纬度地带性表现最为明显"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第二节 自然环境的地域差异性"
+    }
+  },
+  {
+    "id": "regional-longitudinal",
+    "type": "process",
+    "name": "干湿度地带性",
+    "aliases": ["经度地带性", "从沿海到内陆的分异"],
+    "keywords": ["水分", "降水", "距海远近", "植被带"],
+    "module": "自然环境的地域分异",
+    "grade": "高中·选择性必修一",
+    "definition": "干湿度地带性是自然环境从沿海向内陆因水分条件变化而发生的地域分异，常表现为森林、草原和荒漠等植被景观变化。",
+    "features": ["水分是重要控制因素", "海陆位置、盛行风和地形共同影响水汽输入"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "距海远近和大气环流决定水汽输入量的多少",
+      "从沿海向内陆降水递减，植被由森林向草原、荒漠过渡",
+      "地形阻挡会削弱水汽深入内陆，加剧干旱"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第二节 自然环境的地域差异性"
+    }
+  },
+  {
+    "id": "regional-vertical",
+    "type": "process",
+    "name": "垂直地域分异",
+    "aliases": ["垂直地带性"],
+    "keywords": ["海拔", "自然带", "山地", "基带", "雪线"],
+    "module": "自然环境的地域分异",
+    "grade": "高中·选择性必修一",
+    "definition": "垂直地域分异是山地随海拔升高，热量和水分条件变化而出现自然带有规律更替的现象。",
+    "features": [
+      "山麓自然带通常与当地水平自然带相近",
+      "垂直带谱受纬度、山体高度、坡向和水分条件影响"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "海拔升高气温降低，热量条件随高度发生明显变化",
+      "降水随海拔升高先增后减，水热组合随高度改变",
+      "不同海拔形成不同自然带，依次更替构成垂直带谱"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第二节 自然环境的地域差异性"
+    }
+  },
+  {
+    "id": "mountain-snowline",
+    "type": "process",
+    "name": "雪线",
+    "aliases": ["永久雪线", "雪线高度"],
+    "keywords": ["积雪", "融化", "海拔", "纬度", "山地"],
+    "module": "自然环境的地域分异",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第二节 自然环境的地域差异性"
+    },
+    "definition": "雪线是山地上年降雪量与年消融量大致平衡的界线，雪线高度受纬度、降水、坡向和地形等因素影响。",
+    "features": ["通常低纬度高山雪线较高、高纬度地区较低", "同一山体不同坡向雪线高度可能不同"],
+    "sources": [
+      {
+        "title": "NASA Earth Observatory: Glaciers",
+        "url": "https://earthobservatory.nasa.gov/biome/glaciers",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "年降雪量与年消融量大致平衡的位置形成雪线",
+      "纬度低、气温高时雪线较高，降水丰富时雪线较低",
+      "阳坡消融强、雪线偏高，阴坡雪线偏低；迎风坡降水多、雪线偏低，如喜马拉雅山南坡雪线低于北坡"
+    ]
+  },
+  {
+    "id": "mountain-vertical-belt",
+    "type": "process",
+    "name": "山地垂直带谱",
+    "aliases": ["垂直自然带", "山地植被带"],
+    "keywords": ["海拔", "自然带更替", "基带", "雪线"],
+    "module": "自然环境的地域分异",
+    "grade": "高中·选择性必修一",
+    "definition": "山地垂直带谱是自然带随海拔升高而依次更替的序列，实质上反映水热条件随高度变化的地域分异。",
+    "features": [
+      "带谱基带与山地所在纬度和水平自然带有关",
+      "高度不足或水分条件特殊时带谱可能不完整"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "海拔升高导致热量递减，自然带随高度依次更替",
+      "基带由山地所在纬度和当地水平自然带决定",
+      "山体高度和水分条件决定带谱的完整程度"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第二节 自然环境的地域差异性"
+    }
+  },
+  {
+    "id": "place-tibetan-plateau",
+    "type": "place",
+    "name": "青藏高原",
+    "aliases": ["世界屋脊", "青藏高原地区"],
+    "keywords": ["高原", "板块碰撞", "垂直地带性", "冰川"],
+    "module": "自然环境的地域分异",
+    "grade": "高中·选择性必修一",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第一节 自然环境的整体性"
+    },
+    "definition": "青藏高原是印度板块与欧亚板块碰撞抬升形成的高原区域，也是研究高原气候、冰川和垂直自然带的典型案例。",
+    "typicalPlaces": [
+      {
+        "name": "青藏高原",
+        "longitude": 88,
+        "latitude": 32,
+        "note": "高原地貌、冰川和垂直地带性典型区域"
+      }
+    ],
+    "sources": [
+      {
+        "title": "中国科学院青藏高原科学数据中心",
+        "url": "https://data.tpdc.ac.cn/",
+        "type": "official"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-04",
+    "formation": [
+      "印度板块与欧亚板块碰撞挤压，地壳抬升形成高原",
+      "高海拔导致气温低、空气稀薄、太阳辐射强",
+      "高原隆起改变了亚洲大气环流和区域气候格局"
+    ]
+  },
+  {
+    "id": "integrity-local-differentiation",
+    "type": "process",
+    "name": "地方性分异",
+    "aliases": ["非地带性", "地方性分异规律"],
+    "keywords": ["地形", "海陆分布", "洋流", "局部差异"],
+    "module": "自然环境的地域分异",
+    "grade": "高中·选择性必修一",
+    "definition": "在纬度地带性和干湿度地带性等大尺度分异规律的基础上，由于地形、海陆分布、洋流等地方性因素造成的局部自然环境差异。地方性分异打破了地带性规律的整齐分布，使自然带出现斑块状、非带状的变化。",
+    "features": [
+      "地形起伏改变水热组合，使同一自然带内出现谷地与山顶的环境差异",
+      "海陆位置和距海远近造成同一纬度上的东西差异",
+      "洋流性质使同纬度大陆东西岸出现不同自然带，暖流增温增湿、寒流降温减湿",
+      "地方性分异尺度较小，常表现为自然带中的\"异常\"斑块"
+    ],
+    "formation": [
+      "地形抬升气流产生降水差异，迎风坡与背风坡形成不同植被",
+      "洋流改变沿岸的温度和湿度，使自然带向低纬或高纬偏移",
+      "局部的地下水、土壤质地等因素进一步造成小范围的环境差异"
+    ],
+    "commonConfusions": [
+      "地方性分异不是对地带性规律的否定，而是在其基础上的补充和修正",
+      "非地带性现象不等于没有规律，其分布受地形、洋流等具体因素控制"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第二节 自然环境的地域差异性"
+    }
+  },
+  {
+    "id": "regional-integrity",
+    "type": "process",
+    "name": "自然环境整体性",
+    "aliases": ["自然地理环境整体性", "地理要素相互作用"],
+    "keywords": ["大气圈", "水圈", "岩石圈", "生物圈", "相互影响"],
+    "module": "自然环境的整体性",
+    "grade": "高中·选择性必修一",
+    "definition": "自然环境整体性强调大气、水、岩石、生物和土壤等要素相互联系、相互制约，一个要素的变化可能通过物质和能量交换影响其他要素。",
+    "features": ["解释环境变化时需要综合考虑多个自然要素", "区域生态问题常体现要素之间的反馈关系"],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "formation": [
+      "各自然要素通过物质循环和能量交换相互联系、相互制约",
+      "某一要素的变化会通过连锁反应影响其他要素乃至整体",
+      "区域之间通过大气环流、水循环和生物迁移相互影响"
+    ],
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第一节 自然环境的整体性"
+    }
+  },
+  {
+    "id": "integrity-elements",
+    "type": "terminology",
+    "name": "自然地理要素",
+    "aliases": ["自然地理环境要素", "地理要素"],
+    "keywords": ["大气", "水", "岩石", "生物", "土壤"],
+    "module": "自然环境的整体性",
+    "grade": "高中·选择性必修一",
+    "definition": "构成自然地理环境的五个基本要素：大气、水、地貌（地形）、生物和土壤。各要素之间通过物质循环和能量交换相互联系、相互制约，共同构成一个有机整体，任何一个要素的变化都会引起其他要素乃至整个环境的变化。",
+    "features": [
+      "大气要素通过热量和水分输送影响其他要素，是各要素相互作用的重要媒介",
+      "水要素以水循环为纽带，把大气、岩石、生物和土壤联系起来",
+      "生物要素是自然地理环境中最活跃的要素，改造大气成分、参与土壤形成",
+      "土壤是各要素相互作用的产物，也是植物生长的物质基础"
+    ],
+    "formation": [
+      "各要素之间通过水循环、生物循环和岩石圈物质循环（地貌的塑造与物质迁移）交换物质与能量",
+      "一个要素的变化通过物质和能量传递引起其他要素的连锁反应",
+      "要素间的相互作用使自然地理环境具有整体性，而不是各要素的简单相加"
+    ],
+    "commonConfusions": [
+      "自然地理要素不包括人口、城市、交通等社会经济要素",
+      "各要素地位并不完全等同，生物要素最为活跃，但都不可缺少"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第一节 自然环境的整体性"
+    }
+  },
+  {
+    "id": "integrity-manifestations",
+    "type": "process",
+    "name": "整体性的表现",
+    "aliases": ["自然环境整体性的表现", "牵一发而动全身"],
+    "keywords": ["要素相互作用", "连锁反应", "区域联系"],
+    "module": "自然环境的整体性",
+    "grade": "高中·选择性必修一",
+    "definition": "自然环境整体性主要表现为三个方面：各要素之间相互联系、相互作用；某一要素的变化会引起其他要素甚至整体的变化，即\"牵一发而动全身\"；某一区域自然环境的变化会通过物质和能量交换影响其他区域。",
+    "features": [
+      "各要素不是孤立存在，而是通过物质循环和能量交换构成统一整体",
+      "某一要素的改变会引发连锁反应，例如植被破坏引起水土流失和土壤退化",
+      "区域之间通过大气环流、水循环和生物迁移相互影响，一个区域的变化会波及相邻区域"
+    ],
+    "formation": [
+      "自然环境各要素之间存在物质和能量的输入输出关系，形成稳定的相互作用机制",
+      "人类活动改变某一要素后，系统通过连锁反应重新调整，往往带来意料之外的后果",
+      "跨区域的物质输送使局部环境变化具有更大范围的影响"
+    ],
+    "commonConfusions": [
+      "整体性不等于各要素完全相同，而是强调相互联系和相互制约",
+      "整体性强调变化会传导，但不能理解为任何局部变化都必然导致全局剧变"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "普通高中地理课程标准（2017年版2020年修订）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202006/t20200603_462199.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "选择性必修一",
+      "chapter": "第五章 自然环境的整体性与差异性",
+      "section": "第一节 自然环境的整体性"
+    }
+  },
+  {
+    "id": "soil",
+    "type": "terminology",
+    "name": "土壤",
+    "aliases": ["土壤资源"],
+    "keywords": ["成土母质", "有机质", "土壤质地", "肥力", "土层"],
+    "module": "植被与土壤",
+    "grade": "高中·必修一",
+    "definition": "土壤是陆地表面由矿物质、有机质、水分和空气组成的疏松表层，能够提供植物生长所需的水分和养分。土壤的组成、结构和肥力由成土母质、气候、生物、地形和时间共同决定。",
+    "features": [
+      "由矿物质、有机质、水分和空气四部分组成",
+      "肥力是土壤区别于成土母质的关键特征",
+      "剖面自上而下分为有机层、腐殖质层、淋溶层、淀积层、母质层和母岩层",
+      "质地分为砂土、壤土和黏土，壤土的通气与保水较均衡"
+    ],
+    "formation": [
+      "成土母质提供矿物质基础，决定土壤的矿物组成和颗粒粗细",
+      "气候通过水热条件控制风化和有机质积累速度",
+      "生物尤其是植被提供有机质并推动养分循环",
+      "地形影响水热再分配与土层厚薄，时间决定发育程度"
+    ],
+    "commonConfusions": [
+      "土壤不等于成土母质，肥力是二者的根本区别",
+      "有机质含量高不等于肥力最高，水气热协调同样重要"
+    ],
+    "sources": [
+      {
+        "title": "人民教育出版社 中小学教材电子版（高中地理）",
+        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "type": "textbook"
+      },
+      {
+        "title": "义务教育地理课程标准（2022年版）课程内容要求",
+        "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html",
+        "type": "curriculum"
+      }
+    ],
+    "status": "reviewed",
+    "updatedAt": "2026-12-05",
+    "curriculum": {
+      "edition": "人教版",
+      "book": "必修一",
+      "chapter": "第五章 植被与土壤",
+      "section": "第二节 土壤"
+    }
+  }
+]

@@ -11,7 +11,9 @@ import type {
 import { writeAtomic } from '../../jsonStore'
 import { storageChildPath } from '../../storagePath'
 import { conversationSummary, MAX_CONVERSATIONS, normalizeConversation } from '../chatHistoryStore'
-import type { KnowledgeEntry, KnowledgeMatch } from '../knowledge'
+import type { KnowledgeEntry } from '../knowledge'
+import { createKnowledgeScorer, rankKnowledgeEntries } from '../knowledge/scoring'
+import type { KnowledgeFilter, KnowledgeScorer } from '../knowledge/scoring'
 import { MAX_MEMORIES, MAX_MEMORY_CONTENT_LENGTH, normalizeMemory } from '../memoryStore'
 import type { HawdbDatabase } from './ffi'
 import { HawdbError, HawdbLibrary } from './ffi'
@@ -30,22 +32,38 @@ import type {
   HawdbStatusInfo,
   HawdbStorageMode,
   KnowledgeRelatedConcept,
-  KnowledgeSearchMatch,
   KnowledgeSearchResult,
   MemoryRecallMatch
 } from './protocol'
 import { ensureEoqSchema, EOQ_SCHEMA_VERSION } from './schema'
+import { planSnapshotRestore } from './snapshotMerge'
 
 const MAX_QUERY_LENGTH = 200
 const DEFAULT_TOP_K = 3
-const MAX_TOP_K = 5
 const MAX_RELATED_CONCEPTS = 4
+const BM25_WEIGHT = 15
 const SNAPSHOT_FILE_NAME = 'snapshot.json'
+const SNAPSHOT_MIRROR_DEBOUNCE_MS = 2000
+
+function rememberTombstone(store: Set<string>, id: string): void {
+  if (typeof id === 'string' && id.length > 0) {
+    store.add(id)
+  }
+}
+
+function seedTombstones(store: Set<string>, ids: string[] | undefined): void {
+  for (const id of ids ?? []) {
+    rememberTombstone(store, id)
+  }
+}
 
 interface SnapshotDocument {
   version: number
+  savedAt?: number
   memories: AgentMemory[]
   conversations: StoredAiConversation[]
+  deletedMemoryIds?: string[]
+  deletedConversationIds?: string[]
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -158,12 +176,21 @@ async function loadSnapshot(path: string): Promise<SnapshotDocument | null> {
       conversations.push(normalized)
     }
   }
+  const deletedMemoryIds = Array.isArray(parsed.deletedMemoryIds)
+    ? parsed.deletedMemoryIds.filter(id => typeof id === 'string')
+    : []
+  const deletedConversationIds = Array.isArray(parsed.deletedConversationIds)
+    ? parsed.deletedConversationIds.filter(id => typeof id === 'string')
+    : []
   return {
     version: 1,
+    savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
     memories: memories.slice(0, MAX_MEMORIES),
     conversations: conversations
       .sort((left, right) => right.updatedAt - left.updatedAt || left.id.localeCompare(right.id))
-      .slice(0, MAX_CONVERSATIONS)
+      .slice(0, MAX_CONVERSATIONS),
+    deletedMemoryIds,
+    deletedConversationIds
   }
 }
 
@@ -175,76 +202,6 @@ function fieldMatchCount(value: string, terms: string[]): number {
   return terms.reduce((score, term) => score + (normalized.includes(term) ? 1 : 0), 0)
 }
 
-function scoreEntryFields(
-  entry: KnowledgeEntry,
-  terms: string[],
-  module?: string
-): { boost: number; matchedFields: string[] } {
-  const matchedFields: string[] = []
-  const nameScore = fieldMatchCount(entry.name, terms)
-  const aliasScore = entry.aliases.reduce(
-    (score, alias) => score + fieldMatchCount(alias, terms),
-    0
-  )
-  const keywordScore = entry.keywords.reduce(
-    (score, keyword) => score + fieldMatchCount(keyword, terms),
-    0
-  )
-  const placeContent = (entry.typicalPlaces ?? [])
-    .map(place => `${place.name} ${place.note}`)
-    .join(' ')
-  const content = [
-    entry.definition,
-    ...(entry.features ?? []),
-    ...(entry.formation ?? []),
-    ...(entry.commonConfusions ?? []),
-    placeContent
-  ].join(' ')
-  const contentScore = fieldMatchCount(content, terms)
-  let boost = nameScore * 100 + aliasScore * 80 + keywordScore * 45 + contentScore * 12
-  if (module && normalizeLookupText(entry.module).includes(normalizeLookupText(module))) {
-    boost += 25
-    matchedFields.push('module')
-  }
-  if (nameScore) {
-    matchedFields.push('name')
-  }
-  if (aliasScore) {
-    matchedFields.push('aliases')
-  }
-  if (keywordScore) {
-    matchedFields.push('keywords')
-  }
-  if (contentScore) {
-    matchedFields.push('content')
-  }
-  return { boost, matchedFields }
-}
-
-function toKnowledgeMatch(
-  entry: KnowledgeEntry,
-  score: number,
-  matchedFields: string[]
-): KnowledgeMatch {
-  return {
-    id: entry.id,
-    type: entry.type,
-    name: entry.name,
-    module: entry.module,
-    grade: entry.grade,
-    definition: entry.definition,
-    features: entry.features ?? [],
-    formation: entry.formation ?? [],
-    typicalPlaces: entry.typicalPlaces ?? [],
-    commonConfusions: entry.commonConfusions ?? [],
-    sources: entry.sources,
-    status: entry.status,
-    updatedAt: entry.updatedAt,
-    score,
-    matchedFields
-  }
-}
-
 export class EoqHawdbEngine {
   private lib: HawdbLibrary | null = null
   private db: HawdbDatabase | null = null
@@ -253,6 +210,13 @@ export class EoqHawdbEngine {
   private hawdbVersion = ''
   private formatVersion = 0
   private readonly knowledgeById = new Map<string, KnowledgeEntry>()
+  private knowledgeScorer: KnowledgeScorer | undefined
+  private readonly deletedMemoryIds = new Set<string>()
+  private readonly deletedConversationIds = new Set<string>()
+  private snapshotTimer: ReturnType<typeof setTimeout> | null = null
+  private snapshotRevision = 0
+  private snapshotFlushedRevision = -1
+  private snapshotPump: Promise<void> | null = null
 
   private requireDb(): HawdbDatabase {
     if (!this.db) {
@@ -280,11 +244,12 @@ export class EoqHawdbEngine {
   }
 
   private insertMemories(memories: AgentMemory[]): void {
-    if (memories.length === 0) {
+    const pending = memories.filter(item => !this.deletedMemoryIds.has(item.id))
+    if (pending.length === 0) {
       return
     }
     const existingIds = new Set(this.listMemories().map(item => item.id))
-    const toInsert = memories
+    const toInsert = pending
       .filter(item => !existingIds.has(item.id))
       .slice(0, Math.max(0, MAX_MEMORIES - existingIds.size))
     if (toInsert.length === 0) {
@@ -301,11 +266,12 @@ export class EoqHawdbEngine {
   }
 
   private insertConversations(conversations: StoredAiConversation[]): void {
-    if (conversations.length === 0) {
+    const pending = conversations.filter(item => !this.deletedConversationIds.has(item.id))
+    if (pending.length === 0) {
       return
     }
     const existingIds = new Set(this.listConversations().map(item => item.id))
-    const toInsert = conversations.filter(item => !existingIds.has(item.id))
+    const toInsert = pending.filter(item => !existingIds.has(item.id))
     if (toInsert.length === 0) {
       return
     }
@@ -367,23 +333,167 @@ export class EoqHawdbEngine {
     return list
   }
 
-  private async persistSnapshotIfNeeded(): Promise<void> {
-    if (this.storageMode !== 'memory-snapshot') {
-      return
+  private clearSnapshotTimer(): void {
+    if (this.snapshotTimer) {
+      clearTimeout(this.snapshotTimer)
+      this.snapshotTimer = null
     }
+  }
+
+  private async writeSnapshot(revision: number): Promise<boolean> {
+    const savedAt = Date.now()
     const doc: SnapshotDocument = {
       version: 1,
+      savedAt,
       memories: this.listMemories(),
-      conversations: this.readAllConversationsFull()
+      conversations: this.readAllConversationsFull(),
+      deletedMemoryIds: [...this.deletedMemoryIds],
+      deletedConversationIds: [...this.deletedConversationIds]
     }
-    await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
+    try {
+      await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
+      this.writeMeta('snapshot_synced_at', String(savedAt))
+      this.snapshotFlushedRevision = revision
+      return true
+    } catch (error) {
+      if (this.storageMode === 'memory-snapshot') {
+        throw error
+      }
+      console.warn(
+        `[hawdb] 快照镜像写入失败（dbRoot=${this.dbRoot}）：${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+      return false
+    }
+  }
+
+  private async drainSnapshotRevisions(): Promise<void> {
+    while (this.db && this.snapshotFlushedRevision < this.snapshotRevision) {
+      const revision = this.snapshotRevision
+      if (!(await this.writeSnapshot(revision))) {
+        break
+      }
+    }
+  }
+
+  private queueSnapshotPump(): Promise<void> {
+    if (this.snapshotPump) {
+      return this.snapshotPump
+    }
+    const pump = Promise.resolve().then(() => this.drainSnapshotRevisions())
+    this.snapshotPump = pump
+    return pump.finally(() => {
+      if (this.snapshotPump === pump) {
+        this.snapshotPump = null
+      }
+    })
+  }
+
+  private persistSnapshot(): Promise<void> {
+    this.clearSnapshotTimer()
+    this.snapshotRevision += 1
+    return this.queueSnapshotPump()
+  }
+
+  private mirrorSnapshot(immediate: boolean): Promise<void> {
+    this.snapshotRevision += 1
+    if (immediate || this.storageMode === 'memory-snapshot') {
+      this.clearSnapshotTimer()
+      return this.queueSnapshotPump()
+    }
+    if (this.snapshotTimer) {
+      return Promise.resolve()
+    }
+    this.snapshotTimer = setTimeout(() => {
+      this.snapshotTimer = null
+      if (!this.db) {
+        return
+      }
+      void this.queueSnapshotPump().catch(error => {
+        console.warn(
+          `[hawdb] 快照镜像延迟写入失败（dbRoot=${this.dbRoot}）：${
+            error instanceof Error ? error.message : String(error)
+          }`
+        )
+      })
+    }, SNAPSHOT_MIRROR_DEBOUNCE_MS)
+    this.snapshotTimer.unref()
+    return Promise.resolve()
+  }
+
+  private trimMemories(): void {
+    const db = this.requireDb()
+    const rows = db.querySQL('SELECT id FROM eoq_memories ORDER BY created_at DESC, id ASC').dicts()
+    if (rows.length <= MAX_MEMORIES) {
+      return
+    }
+    const staleIds = rows.slice(MAX_MEMORIES).map(row => String(row.id))
+    db.transaction(tx => {
+      for (const id of staleIds) {
+        tx.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
+      }
+    })
+    console.warn(`[hawdb] 记忆超过上限，已丢弃 ${staleIds.length} 条最旧记录`)
+  }
+
+  private restoreFromSnapshot(snapshot: SnapshotDocument): void {
+    const db = this.requireDb()
+    const plan = planSnapshotRestore({
+      snapshot,
+      memories: this.listMemories(),
+      conversations: this.readAllConversationsFull(),
+      maxMemories: MAX_MEMORIES,
+      maxConversations: MAX_CONVERSATIONS
+    })
+    db.transaction(tx => {
+      for (const id of plan.memoryDeletes) {
+        tx.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
+      }
+      for (const memory of plan.memoryUpserts) {
+        tx.querySQL('DELETE FROM eoq_memories WHERE id = $1', [memory.id])
+        tx.querySQL(
+          'INSERT INTO eoq_memories (id, content, source, created_at) VALUES ($1, $2, $3, $4)',
+          [memory.id, memory.content, memory.source, memory.createdAt]
+        )
+      }
+      for (const id of plan.conversationDeletes) {
+        tx.querySQL('DELETE FROM eoq_conversations WHERE id = $1', [id])
+      }
+      for (const conversation of plan.conversationUpserts) {
+        tx.querySQL('DELETE FROM eoq_conversations WHERE id = $1', [conversation.id])
+        tx.querySQL(
+          'INSERT INTO eoq_conversations (id, title, created_at, updated_at, payload_json, search_text) VALUES ($1, $2, $3, $4, $5, $6)',
+          [
+            conversation.id,
+            conversation.title,
+            conversation.createdAt,
+            conversation.updatedAt,
+            JSON.stringify(conversation),
+            buildConversationSearchText(conversation)
+          ]
+        )
+      }
+    })
+    this.trimMemories()
+    this.trimConversations()
+    this.deletedMemoryIds.clear()
+    this.deletedConversationIds.clear()
+    for (const id of plan.droppedMemoryIds) {
+      rememberTombstone(this.deletedMemoryIds, id)
+    }
+    for (const id of plan.droppedConversationIds) {
+      rememberTombstone(this.deletedConversationIds, id)
+    }
   }
 
   private syncKnowledgeBase(entries: KnowledgeEntry[], hash: string): void {
     this.knowledgeById.clear()
+    this.knowledgeScorer = undefined
     for (const entry of entries) {
       this.knowledgeById.set(entry.id, entry)
     }
+    this.knowledgeScorer = createKnowledgeScorer(entries)
     const storedHash = this.readMeta('knowledge_hash')
     const countRows = this.requireDb().querySQL('SELECT COUNT(*) AS cnt FROM eoq_knowledge').dicts()
     const currentCount = Number(countRows[0]?.cnt ?? 0)
@@ -440,15 +550,13 @@ export class EoqHawdbEngine {
   }
 
   async open(payload: HawdbOpenPayload): Promise<HawdbOpenResult> {
-    this.close()
+    await this.close()
     this.dbRoot = payload.dbRoot
     await mkdir(this.dbRoot, { recursive: true })
     const lib = new HawdbLibrary(payload.libraryPath)
     let db: HawdbDatabase
-    let dbOwned: boolean
     if (process.platform === 'win32') {
       db = lib.openInMemory()
-      dbOwned = true
       try {
         ensureEoqSchema(db)
       } catch (error) {
@@ -459,23 +567,29 @@ export class EoqHawdbEngine {
       this.storageMode = 'memory-snapshot'
     } else {
       let diskDb: HawdbDatabase | null = null
-      let schemaReady: boolean
       try {
         diskDb = lib.open(join(this.dbRoot, 'db'), { durability: 'sync_on_every_write' })
         ensureEoqSchema(diskDb)
-        schemaReady = true
+        db = diskDb
+        this.storageMode = 'disk'
       } catch (error) {
         diskDb?.close()
-        lib.close()
-        throw error
+        console.warn(
+          `[hawdb] 磁盘数据库不可用，已降级为内存快照（dbRoot=${this.dbRoot}）：${
+            error instanceof Error ? error.message : String(error)
+          }`
+        )
+        const memoryDb = lib.openInMemory()
+        try {
+          ensureEoqSchema(memoryDb)
+        } catch (schemaError) {
+          memoryDb.close()
+          lib.close()
+          throw schemaError
+        }
+        db = memoryDb
+        this.storageMode = 'memory-snapshot'
       }
-      db = diskDb
-      dbOwned = schemaReady
-      this.storageMode = 'disk'
-    }
-    if (!dbOwned) {
-      lib.close()
-      throw new HawdbError('open_failed', 'HawDB 数据库初始化失败')
     }
     this.lib = lib
     this.db = db
@@ -485,6 +599,8 @@ export class EoqHawdbEngine {
     const snapshot = await loadSnapshot(this.snapshotPath())
     if (this.storageMode === 'memory-snapshot') {
       if (snapshot) {
+        seedTombstones(this.deletedMemoryIds, snapshot.deletedMemoryIds)
+        seedTombstones(this.deletedConversationIds, snapshot.deletedConversationIds)
         this.insertMemories(snapshot.memories)
         this.insertConversations(snapshot.conversations)
       } else {
@@ -495,24 +611,34 @@ export class EoqHawdbEngine {
         this.insertMemories(legacyMemories)
         this.insertConversations(legacyConversations)
         if (legacyMemories.length > 0 || legacyConversations.length > 0) {
-          await this.persistSnapshotIfNeeded()
+          await this.persistSnapshot()
         }
       }
       this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
-    } else if (this.readMeta('migrated_v1') !== '1') {
-      if (snapshot) {
-        this.insertMemories(snapshot.memories)
-        this.insertConversations(snapshot.conversations)
-      } else {
-        const [legacyMemories, legacyConversations] = await Promise.all([
-          loadLegacyMemories(payload.legacyMemoriesPath),
-          loadLegacyConversations(payload.legacyHistoryPath)
-        ])
-        this.insertMemories(legacyMemories)
-        this.insertConversations(legacyConversations)
+    } else {
+      const syncedAt = Number(this.readMeta('snapshot_synced_at') ?? 0)
+      const snapshotSavedAt = snapshot?.savedAt ?? 0
+      if (snapshot && snapshotSavedAt > syncedAt) {
+        this.restoreFromSnapshot(snapshot)
+        await this.persistSnapshot()
+        this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
+        this.writeMeta('migrated_v1', '1')
+      } else if (this.readMeta('migrated_v1') !== '1') {
+        if (snapshot) {
+          this.insertMemories(snapshot.memories)
+          this.insertConversations(snapshot.conversations)
+        } else {
+          const [legacyMemories, legacyConversations] = await Promise.all([
+            loadLegacyMemories(payload.legacyMemoriesPath),
+            loadLegacyConversations(payload.legacyHistoryPath)
+          ])
+          this.insertMemories(legacyMemories)
+          this.insertConversations(legacyConversations)
+        }
+        this.writeMeta('snapshot_synced_at', String(snapshotSavedAt))
+        this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
+        this.writeMeta('migrated_v1', '1')
       }
-      this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
-      this.writeMeta('migrated_v1', '1')
     }
 
     this.syncKnowledgeBase(payload.knowledgeEntries, payload.knowledgeHash)
@@ -524,12 +650,26 @@ export class EoqHawdbEngine {
     }
   }
 
-  close(): void {
+  async close(): Promise<void> {
+    this.clearSnapshotTimer()
+    try {
+      if (this.db) {
+        await this.queueSnapshotPump()
+      }
+    } catch (error) {
+      console.warn(
+        `[hawdb] 关闭前快照镜像写入失败（dbRoot=${this.dbRoot}）：${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+    }
     const db = this.db
     const lib = this.lib
     this.db = null
     this.lib = null
+    this.snapshotRevision = this.snapshotFlushedRevision
     this.knowledgeById.clear()
+    this.knowledgeScorer = undefined
     try {
       db?.close()
     } finally {
@@ -597,7 +737,7 @@ export class EoqHawdbEngine {
       [memory.id, memory.content, memory.source, memory.createdAt]
     )
     try {
-      await this.persistSnapshotIfNeeded()
+      await this.mirrorSnapshot(false)
     } catch (error) {
       if (this.storageMode === 'memory-snapshot') {
         try {
@@ -620,8 +760,11 @@ export class EoqHawdbEngine {
       return false
     }
     db.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
+    if (this.storageMode === 'memory-snapshot') {
+      rememberTombstone(this.deletedMemoryIds, id)
+    }
     try {
-      await this.persistSnapshotIfNeeded()
+      await this.mirrorSnapshot(true)
       return true
     } catch (error) {
       if (this.storageMode === 'memory-snapshot') {
@@ -638,6 +781,7 @@ export class EoqHawdbEngine {
               ]
             )
           }
+          this.deletedMemoryIds.delete(id)
         } catch {
           void 0
         }
@@ -727,13 +871,27 @@ export class EoqHawdbEngine {
       )
     })
     this.trimConversations()
-    await this.persistSnapshotIfNeeded()
+    const survivesTrim =
+      db.querySQL('SELECT id FROM eoq_conversations WHERE id = $1', [conversation.id]).dicts()
+        .length > 0
+    const superseded = survivesTrim ? this.deletedConversationIds.delete(conversation.id) : false
+    try {
+      await this.mirrorSnapshot(false)
+    } catch (error) {
+      if (superseded) {
+        rememberTombstone(this.deletedConversationIds, conversation.id)
+      }
+      throw error
+    }
     return this.listConversations()
   }
 
   async deleteConversation(id: string): Promise<StoredAiConversationSummary[]> {
     this.requireDb().querySQL('DELETE FROM eoq_conversations WHERE id = $1', [id])
-    await this.persistSnapshotIfNeeded()
+    if (this.storageMode === 'memory-snapshot') {
+      rememberTombstone(this.deletedConversationIds, id)
+    }
+    await this.mirrorSnapshot(true)
     return this.listConversations()
   }
 
@@ -850,14 +1008,54 @@ export class EoqHawdbEngine {
     }
   }
 
-  retrieveKnowledge(query: string, module?: string, topK = DEFAULT_TOP_K): KnowledgeSearchResult {
-    const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
-    if (!cleanQuery) {
-      return { query: '', matches: [], total: 0 }
+  retrieveKnowledge(
+    query: string,
+    module?: string,
+    topK = DEFAULT_TOP_K,
+    filter?: KnowledgeFilter
+  ): KnowledgeSearchResult {
+    const base = this.knowledgeScorer ?? createKnowledgeScorer([...this.knowledgeById.values()])
+    const bm25Scores = this.readKnowledgeBm25(query)
+    const scorer: KnowledgeScorer = {
+      matchesFilter: base.matchesFilter,
+      score: (entry, entryQuery, entryModule) => {
+        const scored = base.score(entry, entryQuery, entryModule)
+        const bm25 = bm25Scores.get(entry.id) ?? 0
+        if (bm25 <= 0) {
+          return scored
+        }
+        return {
+          ...scored,
+          score: scored.score + bm25 * BM25_WEIGHT,
+          matchedFields: scored.matchedFields.includes('bm25')
+            ? scored.matchedFields
+            : [...scored.matchedFields, 'bm25']
+        }
+      }
     }
-    const limit = Math.min(MAX_TOP_K, Math.max(1, Math.round(topK)))
-    const terms = extractQueryTerms(cleanQuery)
-    const bm25Scores = new Map<string, number>()
+    const result = rankKnowledgeEntries(
+      [...this.knowledgeById.values()],
+      scorer,
+      query,
+      module,
+      topK,
+      filter
+    )
+    return {
+      ...result,
+      matches: result.matches.map(match => {
+        const relatedConcepts = this.queryRelatedConcepts(match.id)
+        return relatedConcepts.length > 0 ? { ...match, relatedConcepts } : match
+      })
+    }
+  }
+
+  private readKnowledgeBm25(query: string): Map<string, number> {
+    const cleanQuery = query.trim().slice(0, MAX_QUERY_LENGTH)
+    const scores = new Map<string, number>()
+    if (!cleanQuery) {
+      return scores
+    }
     try {
       const rows = this.requireDb()
         .querySQL(
@@ -866,42 +1064,12 @@ export class EoqHawdbEngine {
         )
         .dicts()
       for (const row of rows) {
-        bm25Scores.set(String(row.id), Number(row.score))
+        scores.set(String(row.id), Number(row.score))
       }
     } catch {
       void 0
     }
-    const ranked: { entry: KnowledgeEntry; score: number; matchedFields: string[] }[] = []
-    for (const entry of this.knowledgeById.values()) {
-      if (entry.status === 'deprecated') {
-        continue
-      }
-      const bm25 = bm25Scores.get(entry.id) ?? 0
-      const { boost, matchedFields } = scoreEntryFields(entry, terms, module)
-      const combinedScore = Math.round((bm25 * 15 + boost) * 100) / 100
-      if (combinedScore <= 0) {
-        continue
-      }
-      const fields = [...matchedFields]
-      if (bm25 > 0 && !fields.includes('bm25')) {
-        fields.push('bm25')
-      }
-      ranked.push({ entry, score: combinedScore, matchedFields: fields })
-    }
-    ranked.sort(
-      (left, right) =>
-        right.score - left.score || left.entry.name.localeCompare(right.entry.name, 'zh-CN')
-    )
-    const topMatches: KnowledgeSearchMatch[] = ranked.slice(0, limit).map(item => {
-      const base = toKnowledgeMatch(item.entry, item.score, item.matchedFields)
-      const relatedConcepts = this.queryRelatedConcepts(item.entry.id)
-      return relatedConcepts.length > 0 ? { ...base, relatedConcepts } : base
-    })
-    return {
-      query: cleanQuery,
-      matches: topMatches,
-      total: ranked.length
-    }
+    return scores
   }
 }
 
