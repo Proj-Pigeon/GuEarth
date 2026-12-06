@@ -357,19 +357,27 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
       .map(token => normalizeKnowledgeText(token))
       .filter(token => token.length >= 2 && /[㐀-鿿]/.test(token))
     let coveredTokens = 0
+    let relevantTokens = 0
     for (const token of tokens) {
-      if (parts.searchable.includes(token)) {
-        coveredTokens += 1
+      const bigrams = []
+      for (let index = 0; index < token.length - 1; index += 1) {
+        bigrams.push(token.slice(index, index + 2))
+      }
+      const known =
+        documentFrequencyOf(token) > 0 || bigrams.some(gram => documentFrequencyOf(gram) > 0)
+      if (!known) {
         continue
       }
-      for (let index = 0; index < token.length - 1; index += 1) {
-        if (parts.searchable.includes(token.slice(index, index + 2))) {
-          coveredTokens += 1
-          break
-        }
+      relevantTokens += 1
+      if (
+        parts.searchable.includes(token) ||
+        bigrams.some(gram => parts.searchable.includes(gram))
+      ) {
+        coveredTokens += 1
       }
     }
-    const tokenCoverage = tokens.length > 0 ? coveredTokens / tokens.length : 1
+    const tokenCoverage =
+      relevantTokens > 0 ? coveredTokens / relevantTokens : tokens.length > 0 ? 0 : 1
     return { score: total, matchedFields, coverage, tokenCoverage, outOfVocabularyRatio }
   }
   const matchesFilter = (entry: KnowledgeEntry, filter?: KnowledgeFilter): boolean => {
@@ -381,10 +389,7 @@ export function createKnowledgeScorer(entries: KnowledgeEntry[]): KnowledgeScore
       return false
     }
     if (filter.grade && !matchesGrade(entry.grade, filter.grade)) {
-      const stageAgnostic = gradeSegments(entry.grade).includes('通用')
-      if (!(stageAgnostic && editionPinned)) {
-        return false
-      }
+      return false
     }
     if (filter.book) {
       if (gradeSegments(entry.grade).includes('通用')) {

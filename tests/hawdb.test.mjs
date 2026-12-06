@@ -287,6 +287,72 @@ test(
 )
 
 test(
+  'EoqHawdbEngine restores the snapshot after a degraded session once disk storage returns',
+  { timeout: 30_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    if (process.platform === 'win32') {
+      t.skip('Windows always uses the in-memory store')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-recover-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = join(baseDir, 'eoq-hawdb')
+    const entries = loadKnowledgeFixtures().slice(0, 12)
+    const dbDir = join(dbRoot, 'db')
+
+    const healthy = new EoqHawdbEngine()
+    try {
+      const opened = await healthy.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'recover-v1'
+      })
+      assert.equal(opened.status.storageMode, 'disk')
+      await healthy.addMemory('健康磁盘库写入的记忆', 'user')
+    } finally {
+      healthy.close()
+    }
+
+    await chmod(dbDir, 0o500).catch(() => {})
+    const degraded = new EoqHawdbEngine()
+    try {
+      const opened = await degraded.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'recover-v1'
+      })
+      assert.equal(opened.status.storageMode, 'memory-snapshot')
+      await degraded.addMemory('降级期间写入的记忆', 'agent')
+    } finally {
+      degraded.close()
+    }
+    await chmod(dbDir, 0o700).catch(() => {})
+
+    const restored = new EoqHawdbEngine()
+    try {
+      const opened = await restored.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'recover-v1'
+      })
+      assert.equal(opened.status.storageMode, 'disk')
+      const contents = opened.memories.map(memory => memory.content)
+      assert.ok(contents.includes('健康磁盘库写入的记忆'), contents.join(' | '))
+      assert.ok(contents.includes('降级期间写入的记忆'), contents.join(' | '))
+    } finally {
+      restored.close()
+    }
+  }
+)
+
+test(
   'AiMemoryStore and AiChatHistoryStore work end-to-end when attached to EoqHawdbClient',
   { timeout: 30_000 },
   async t => {

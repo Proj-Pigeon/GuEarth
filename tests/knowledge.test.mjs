@@ -319,10 +319,19 @@ test('filters stay inside their own dimension', () => {
     'edition filter must not lift the stage restriction'
   )
   const notes = retrieveKnowledge('湘教版怎么分册', undefined, 5, {
+    grade: '高中',
+    edition: '湘教版'
+  })
+  assert.ok(notes.matches.length > 0)
+  assert.ok(notes.matches.every(match => match.edition === '湘教版'))
+  const volumePinned = retrieveKnowledge('湘教版怎么分册', undefined, 5, {
     grade: '必修一',
     edition: '湘教版'
   })
-  assert.ok(notes.matches.every(match => match.edition === '湘教版'))
+  assert.deepEqual(
+    volumePinned.matches.filter(match => match.grade.includes('通用')).map(match => match.id),
+    []
+  )
 })
 
 test('scoring prefers the precise entry', () => {

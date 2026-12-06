@@ -1625,7 +1625,7 @@
     "keywords": ["山地", "丘陵", "高原", "平原", "盆地", "海拔", "相对高度"],
     "module": "初中地理·世界地理",
     "grade": "初中",
-    "definition": "陆地地形归纳为山地、丘陵、高原、平原和盆地五种基本类型。划分依据是海拔和相对高度：山地和丘陵相对高度大，高原和平原相对高度小，高原与平原再按海拔区分，盆地则表现为四周高、中间低。",
+    "definition": "陆地地形归纳为山地、丘陵、高原、平原和盆地五种基本类型。划分依据是海拔和相对高度：山地相对高度大、坡度陡，丘陵相对高度较小、起伏和缓；高原与平原再按海拔区分，盆地则表现为四周高、中间低。",
     "features": [
       "山地海拔多在500米以上，坡度陡，相对高度大",
       "丘陵海拔多在500米以下，起伏和缓，相对高度较小",
@@ -1656,7 +1656,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
+    "updatedAt": "2026-12-06",
     "curriculum": {
       "edition": "人教版",
       "book": "八年级上册",
@@ -1677,7 +1677,7 @@
     "sources": [
       {
         "title": "人民教育出版社 中小学教材电子版（义务教育地理）",
-        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1687,7 +1687,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
+    "updatedAt": "2026-12-06",
     "formation": [
       "内力作用抬升，外力作用侵蚀切割",
       "海拔和相对高度较大，坡度陡",
@@ -1716,7 +1716,7 @@
     "sources": [
       {
         "title": "人民教育出版社 中小学教材电子版（义务教育地理）",
-        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1726,7 +1726,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
+    "updatedAt": "2026-12-06",
     "formation": [
       "地壳大面积抬升形成高海拔台面",
       "顶面相对平坦，边缘陡峻",
@@ -1752,7 +1752,7 @@
     "sources": [
       {
         "title": "人民教育出版社 中小学教材电子版（义务教育地理）",
-        "url": "https://jc.pep.com.cn/?filed=高中&subject=地理",
+        "url": "https://jc.pep.com.cn/?filed=初中&subject=地理",
         "type": "textbook"
       },
       {
@@ -1762,7 +1762,7 @@
       }
     ],
     "status": "reviewed",
-    "updatedAt": "2026-12-05",
+    "updatedAt": "2026-12-06",
     "formation": ["河流沉积或地壳沉降形成", "地势低平，起伏较小", "沉积平原常具有深厚的松散沉积物"],
     "curriculum": {
       "edition": "人教版",

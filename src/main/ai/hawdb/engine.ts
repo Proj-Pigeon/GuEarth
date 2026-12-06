@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type {
@@ -47,6 +47,8 @@ interface SnapshotDocument {
   version: number
   memories: AgentMemory[]
   conversations: StoredAiConversation[]
+  deletedMemoryIds?: string[]
+  deletedConversationIds?: string[]
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -185,6 +187,8 @@ export class EoqHawdbEngine {
   private formatVersion = 0
   private readonly knowledgeById = new Map<string, KnowledgeEntry>()
   private knowledgeScorer: KnowledgeScorer | undefined
+  private readonly deletedMemoryIds = new Set<string>()
+  private readonly deletedConversationIds = new Set<string>()
 
   private requireDb(): HawdbDatabase {
     if (!this.db) {
@@ -306,9 +310,70 @@ export class EoqHawdbEngine {
     const doc: SnapshotDocument = {
       version: 1,
       memories: this.listMemories(),
-      conversations: this.readAllConversationsFull()
+      conversations: this.readAllConversationsFull(),
+      deletedMemoryIds: [...this.deletedMemoryIds],
+      deletedConversationIds: [...this.deletedConversationIds]
     }
     await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
+    this.writeMeta('snapshot_synced_at', String(await this.snapshotSavedAt()))
+  }
+
+  private async snapshotSavedAt(): Promise<number> {
+    try {
+      return (await stat(this.snapshotPath())).mtimeMs
+    } catch {
+      return 0
+    }
+  }
+
+  private restoreFromSnapshot(snapshot: SnapshotDocument): void {
+    const db = this.requireDb()
+    for (const id of snapshot.deletedMemoryIds ?? []) {
+      db.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
+    }
+    for (const id of snapshot.deletedConversationIds ?? []) {
+      db.querySQL('DELETE FROM eoq_conversations WHERE id = $1', [id])
+    }
+    const memories = new Map(this.listMemories().map(memory => [memory.id, memory]))
+    db.transaction(tx => {
+      for (const memory of snapshot.memories.slice(0, MAX_MEMORIES)) {
+        const current = memories.get(memory.id)
+        if (current && current.createdAt > memory.createdAt) {
+          continue
+        }
+        tx.querySQL('DELETE FROM eoq_memories WHERE id = $1', [memory.id])
+        tx.querySQL(
+          'INSERT INTO eoq_memories (id, content, source, created_at) VALUES ($1, $2, $3, $4)',
+          [memory.id, memory.content, memory.source, memory.createdAt]
+        )
+      }
+    })
+    const conversations = new Map(
+      this.readAllConversationsFull().map(conversation => [conversation.id, conversation])
+    )
+    db.transaction(tx => {
+      for (const conversation of snapshot.conversations) {
+        const current = conversations.get(conversation.id)
+        if (current && current.updatedAt > conversation.updatedAt) {
+          continue
+        }
+        tx.querySQL('DELETE FROM eoq_conversations WHERE id = $1', [conversation.id])
+        tx.querySQL(
+          'INSERT INTO eoq_conversations (id, title, created_at, updated_at, payload_json, search_text) VALUES ($1, $2, $3, $4, $5, $6)',
+          [
+            conversation.id,
+            conversation.title,
+            conversation.createdAt,
+            conversation.updatedAt,
+            JSON.stringify(conversation),
+            buildConversationSearchText(conversation)
+          ]
+        )
+      }
+    })
+    this.trimConversations()
+    this.deletedMemoryIds.clear()
+    this.deletedConversationIds.clear()
   }
 
   private syncKnowledgeBase(entries: KnowledgeEntry[], hash: string): void {
@@ -437,20 +502,30 @@ export class EoqHawdbEngine {
         }
       }
       this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
-    } else if (this.readMeta('migrated_v1') !== '1') {
-      if (snapshot) {
-        this.insertMemories(snapshot.memories)
-        this.insertConversations(snapshot.conversations)
-      } else {
-        const [legacyMemories, legacyConversations] = await Promise.all([
-          loadLegacyMemories(payload.legacyMemoriesPath),
-          loadLegacyConversations(payload.legacyHistoryPath)
-        ])
-        this.insertMemories(legacyMemories)
-        this.insertConversations(legacyConversations)
+    } else {
+      const snapshotSavedAt = await this.snapshotSavedAt()
+      const syncedAt = Number(this.readMeta('snapshot_synced_at') ?? 0)
+      if (snapshot && snapshotSavedAt > syncedAt) {
+        this.restoreFromSnapshot(snapshot)
+        this.writeMeta('snapshot_synced_at', String(snapshotSavedAt))
+        this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
+        this.writeMeta('migrated_v1', '1')
+      } else if (this.readMeta('migrated_v1') !== '1') {
+        if (snapshot) {
+          this.insertMemories(snapshot.memories)
+          this.insertConversations(snapshot.conversations)
+        } else {
+          const [legacyMemories, legacyConversations] = await Promise.all([
+            loadLegacyMemories(payload.legacyMemoriesPath),
+            loadLegacyConversations(payload.legacyHistoryPath)
+          ])
+          this.insertMemories(legacyMemories)
+          this.insertConversations(legacyConversations)
+        }
+        this.writeMeta('snapshot_synced_at', String(snapshotSavedAt))
+        this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
+        this.writeMeta('migrated_v1', '1')
       }
-      this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
-      this.writeMeta('migrated_v1', '1')
     }
 
     this.syncKnowledgeBase(payload.knowledgeEntries, payload.knowledgeHash)
@@ -559,6 +634,9 @@ export class EoqHawdbEngine {
       return false
     }
     db.querySQL('DELETE FROM eoq_memories WHERE id = $1', [id])
+    if (this.storageMode === 'memory-snapshot') {
+      this.deletedMemoryIds.add(id)
+    }
     try {
       await this.persistSnapshotIfNeeded()
       return true
@@ -672,6 +750,9 @@ export class EoqHawdbEngine {
 
   async deleteConversation(id: string): Promise<StoredAiConversationSummary[]> {
     this.requireDb().querySQL('DELETE FROM eoq_conversations WHERE id = $1', [id])
+    if (this.storageMode === 'memory-snapshot') {
+      this.deletedConversationIds.add(id)
+    }
     await this.persistSnapshotIfNeeded()
     return this.listConversations()
   }
