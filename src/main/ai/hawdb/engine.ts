@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, stat } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type {
@@ -45,6 +45,7 @@ const SNAPSHOT_FILE_NAME = 'snapshot.json'
 
 interface SnapshotDocument {
   version: number
+  savedAt?: number
   memories: AgentMemory[]
   conversations: StoredAiConversation[]
   deletedMemoryIds?: string[]
@@ -163,6 +164,7 @@ async function loadSnapshot(path: string): Promise<SnapshotDocument | null> {
   }
   return {
     version: 1,
+    savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
     memories: memories.slice(0, MAX_MEMORIES),
     conversations: conversations
       .sort((left, right) => right.updatedAt - left.updatedAt || left.id.localeCompare(right.id))
@@ -307,23 +309,17 @@ export class EoqHawdbEngine {
     if (this.storageMode !== 'memory-snapshot') {
       return
     }
+    const savedAt = Date.now()
     const doc: SnapshotDocument = {
       version: 1,
+      savedAt,
       memories: this.listMemories(),
       conversations: this.readAllConversationsFull(),
       deletedMemoryIds: [...this.deletedMemoryIds],
       deletedConversationIds: [...this.deletedConversationIds]
     }
     await writeAtomic(this.snapshotPath(), JSON.stringify(doc))
-    this.writeMeta('snapshot_synced_at', String(await this.snapshotSavedAt()))
-  }
-
-  private async snapshotSavedAt(): Promise<number> {
-    try {
-      return (await stat(this.snapshotPath())).mtimeMs
-    } catch {
-      return 0
-    }
+    this.writeMeta('snapshot_synced_at', String(savedAt))
   }
 
   private restoreFromSnapshot(snapshot: SnapshotDocument): void {
@@ -503,8 +499,8 @@ export class EoqHawdbEngine {
       }
       this.writeMeta('schema_version', EOQ_SCHEMA_VERSION)
     } else {
-      const snapshotSavedAt = await this.snapshotSavedAt()
       const syncedAt = Number(this.readMeta('snapshot_synced_at') ?? 0)
+      const snapshotSavedAt = snapshot?.savedAt ?? 0
       if (snapshot && snapshotSavedAt > syncedAt) {
         this.restoreFromSnapshot(snapshot)
         this.writeMeta('snapshot_synced_at', String(snapshotSavedAt))
