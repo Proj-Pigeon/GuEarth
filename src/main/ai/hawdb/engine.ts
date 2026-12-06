@@ -781,6 +781,7 @@ export class EoqHawdbEngine {
               ]
             )
           }
+          this.deletedMemoryIds.delete(id)
         } catch {
           void 0
         }
@@ -870,7 +871,15 @@ export class EoqHawdbEngine {
       )
     })
     this.trimConversations()
-    await this.mirrorSnapshot(false)
+    const superseded = this.deletedConversationIds.delete(conversation.id)
+    try {
+      await this.mirrorSnapshot(false)
+    } catch (error) {
+      if (superseded) {
+        rememberTombstone(this.deletedConversationIds, conversation.id)
+      }
+      throw error
+    }
     return this.listConversations()
   }
 

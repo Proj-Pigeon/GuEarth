@@ -796,3 +796,143 @@ test(
     }
   }
 )
+
+test(
+  'EoqHawdbEngine un-tombstones a memory whose failed delete rolled the row back',
+  { timeout: 40_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-rollback-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = await memorySnapshotDbRoot(t, baseDir)
+    const snapshotFile = join(dbRoot, 'snapshot.json')
+    const entries = loadKnowledgeFixtures().slice(0, 12)
+
+    const engine = new EoqHawdbEngine()
+    let survivorId = ''
+    try {
+      const opened = await engine.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'rollback-v1'
+      })
+      assert.equal(opened.status.storageMode, 'memory-snapshot')
+      const survivor = await engine.addMemory('删除失败后回滚的记忆', 'user')
+      survivorId = survivor.id
+      await engine.saveConversation(
+        sampleConversation('rollback-c1', 9500, '大气环流', '三圈环流的形成')
+      )
+
+      await rm(snapshotFile)
+      await mkdir(snapshotFile)
+      await assert.rejects(engine.deleteMemory(survivor.id))
+      assert.equal(
+        engine.listMemories().some(memory => memory.id === survivor.id),
+        true,
+        'a failed delete must roll the memory row back'
+      )
+      await rm(snapshotFile, { recursive: true })
+
+      await engine.addMemory('回滚之后写入的记忆', 'agent')
+    } finally {
+      await engine.close()
+    }
+
+    const mirrored = JSON.parse(readFileSync(snapshotFile, 'utf8'))
+    assert.equal(
+      mirrored.memories.some(memory => memory.id === survivorId),
+      true,
+      'the rolled-back memory must reach the snapshot once writes succeed again'
+    )
+    assert.equal(
+      mirrored.deletedMemoryIds.includes(survivorId),
+      false,
+      'a rolled-back delete must not leave a tombstone behind'
+    )
+
+    const reopened = new EoqHawdbEngine()
+    try {
+      const state = await reopened.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'rollback-v1'
+      })
+      assert.equal(
+        state.memories.some(memory => memory.id === survivorId),
+        true,
+        'the rolled-back memory must survive a restart'
+      )
+    } finally {
+      await reopened.close()
+    }
+  }
+)
+
+test(
+  'EoqHawdbEngine lets a saved conversation supersede its own tombstone',
+  { timeout: 40_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-resave-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = await memorySnapshotDbRoot(t, baseDir)
+    const snapshotFile = join(dbRoot, 'snapshot.json')
+    const entries = loadKnowledgeFixtures().slice(0, 12)
+
+    const engine = new EoqHawdbEngine()
+    try {
+      const opened = await engine.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'resave-v1'
+      })
+      assert.equal(opened.status.storageMode, 'memory-snapshot')
+      await engine.saveConversation(
+        sampleConversation('resave-c1', 10_500, '旧版会话', '洋流的分布规律')
+      )
+      await engine.deleteConversation('resave-c1')
+      const tombstoned = JSON.parse(readFileSync(snapshotFile, 'utf8'))
+      assert.equal(tombstoned.deletedConversationIds.includes('resave-c1'), true)
+      await engine.saveConversation(
+        sampleConversation('resave-c1', 11_500, '新版会话', '气压带与风带的移动')
+      )
+
+      const mirrored = JSON.parse(readFileSync(snapshotFile, 'utf8'))
+      assert.equal(
+        mirrored.deletedConversationIds.includes('resave-c1'),
+        false,
+        'a successfully saved conversation must clear its own tombstone'
+      )
+      assert.equal(
+        mirrored.conversations.some(conversation => conversation.id === 'resave-c1'),
+        true
+      )
+    } finally {
+      await engine.close()
+    }
+
+    const reopened = new EoqHawdbEngine()
+    try {
+      const state = await reopened.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'resave-v1'
+      })
+      const restored = state.conversations.find(conversation => conversation.id === 'resave-c1')
+      assert.equal(restored?.title, '新版会话')
+      assert.equal(reopened.getConversation('resave-c1')?.title, '新版会话')
+    } finally {
+      await reopened.close()
+    }
+  }
+)
