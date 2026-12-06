@@ -936,3 +936,85 @@ test(
     }
   }
 )
+
+test(
+  'EoqHawdbEngine keeps the tombstone when a resaved conversation is trimmed away',
+  { timeout: 60_000 },
+  async t => {
+    if (!nativeLibraryPath) {
+      t.skip('HawDB native binary not fetched')
+      return
+    }
+    const baseDir = await mkdtemp(join(tmpdir(), 'guearth-hawdb-trim-'))
+    t.onTestFinished(() => rm(baseDir, { recursive: true, force: true }))
+    const dbRoot = await memorySnapshotDbRoot(t, baseDir)
+    const snapshotFile = join(dbRoot, 'snapshot.json')
+    const entries = loadKnowledgeFixtures().slice(0, 12)
+
+    const engine = new EoqHawdbEngine()
+    try {
+      const opened = await engine.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'trim-v1'
+      })
+      assert.equal(opened.status.storageMode, 'memory-snapshot')
+      for (let index = 0; index < 60; index += 1) {
+        await engine.saveConversation(
+          sampleConversation(
+            `trim-fill-${index}`,
+            2000 + index,
+            `填充会话 ${index}`,
+            '海气相互作用'
+          )
+        )
+      }
+      const capacity = engine.listConversations().length
+      assert.ok(capacity > 0 && capacity < 60, `unexpected capacity ${capacity}`)
+
+      await engine.saveConversation(
+        sampleConversation('trim-c1', 1000, '被裁掉的会话', '气压带的移动')
+      )
+      assert.equal(
+        engine.listConversations().some(conversation => conversation.id === 'trim-c1'),
+        false,
+        'the oldest conversation must be trimmed once the store is full'
+      )
+      await engine.deleteConversation('trim-c1')
+      await engine.saveConversation(
+        sampleConversation('trim-c1', 1000, '重存的旧会话', '气压带的移动')
+      )
+
+      const doc = JSON.parse(readFileSync(snapshotFile, 'utf8'))
+      assert.equal(
+        doc.conversations.some(conversation => conversation.id === 'trim-c1'),
+        false
+      )
+      assert.equal(
+        doc.deletedConversationIds.includes('trim-c1'),
+        true,
+        'a conversation trimmed away by the cap must stay tombstoned'
+      )
+    } finally {
+      await engine.close()
+    }
+
+    const reopened = new EoqHawdbEngine()
+    try {
+      const state = await reopened.open({
+        libraryPath: nativeLibraryPath,
+        dbRoot,
+        knowledgeEntries: entries,
+        knowledgeHash: 'trim-v1'
+      })
+      assert.equal(
+        state.conversations.some(conversation => conversation.id === 'trim-c1'),
+        false,
+        'a trimmed and deleted conversation must not be restored on restart'
+      )
+    } finally {
+      await reopened.close()
+    }
+  }
+)

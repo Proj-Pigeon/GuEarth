@@ -871,7 +871,10 @@ export class EoqHawdbEngine {
       )
     })
     this.trimConversations()
-    const superseded = this.deletedConversationIds.delete(conversation.id)
+    const survivesTrim =
+      db.querySQL('SELECT id FROM eoq_conversations WHERE id = $1', [conversation.id]).dicts()
+        .length > 0
+    const superseded = survivesTrim ? this.deletedConversationIds.delete(conversation.id) : false
     try {
       await this.mirrorSnapshot(false)
     } catch (error) {
