@@ -98,28 +98,26 @@ export function retrieveKnowledge(
 
 const KNOWLEDGE_RULES_VERSION = 6
 
-const KNOWLEDGE_FIELD_ORDER: (keyof KnowledgeEntry)[] = [
-  'id',
-  'type',
-  'name',
-  'aliases',
-  'keywords',
-  'module',
-  'grade',
-  'edition',
-  'curriculum',
-  'definition',
-  'features',
-  'formation',
-  'typicalPlaces',
-  'commonConfusions',
-  'sources',
-  'status',
-  'updatedAt'
-]
-
 function canonicalEntry(entry: KnowledgeEntry): unknown[] {
-  return KNOWLEDGE_FIELD_ORDER.map(field => entry[field] ?? null)
+  return [
+    entry.id,
+    entry.type,
+    entry.name,
+    entry.aliases,
+    entry.keywords,
+    entry.module,
+    entry.grade,
+    entry.edition ?? null,
+    entry.curriculum ?? null,
+    entry.definition,
+    entry.features ?? null,
+    entry.formation ?? null,
+    entry.typicalPlaces ?? null,
+    entry.commonConfusions ?? null,
+    entry.sources,
+    entry.status,
+    entry.updatedAt
+  ]
 }
 
 export function computeKnowledgeHash(entries: KnowledgeEntry[]): string {
