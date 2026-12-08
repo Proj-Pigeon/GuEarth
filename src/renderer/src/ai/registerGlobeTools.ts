@@ -4,9 +4,9 @@ import {
   registerAnnotationTools
 } from '@renderer/ai/annotationTools'
 import { registerPopulationTools } from '@renderer/ai/populationTools'
-import type { RecordingStep } from '@renderer/composables/useScenePlayer'
 import { sampleTerrainHeights } from '@renderer/composables/terrainSampling'
 import type { TerrainSample } from '@renderer/composables/terrainSampling'
+import type { RecordingStep } from '@renderer/composables/useScenePlayer'
 import { flyTransect } from '@renderer/composables/useTransectFlight'
 import { hidesThematicLayers, visibleThematicLayers } from '@renderer/lib/nightBasemap'
 import { useAiStore } from '@renderer/stores/ai'
@@ -1234,7 +1234,8 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         longitude,
         latitude,
         heightMeters: heightMeters ?? undefined,
-        heightNote: heightMeters === null ? '该位置地形瓦片暂不可用，请检查网络或稍后重试' : undefined,
+        heightNote:
+          heightMeters === null ? '该位置地形瓦片暂不可用，请检查网络或稍后重试' : undefined,
         heightUnit: heightSample?.unit,
         heightSource: heightSample?.source,
         heightSourceName: heightSample?.sourceName,
