@@ -32,7 +32,8 @@ test('ArcGIS sampling descends a level when the finest tile has no data', async 
     requestedLevels.push(level)
     for (const cartographic of cartographics) {
       const longitude = Cesium.Math.toDegrees(cartographic.longitude)
-      cartographic.height = level === 16 && longitude > 88 ? LERC_NO_DATA : longitude > 88 ? -154 : 8848.86
+      cartographic.height =
+        level === 16 && longitude > 88 ? LERC_NO_DATA : longitude > 88 ? -154 : 8848.86
     }
   }
 
@@ -77,14 +78,10 @@ test('unavailable terrain falls back to a validated loaded-tile height', async (
       cartographic.height = undefined
     }
   }
-  const samples = await sampleTerrainHeights(
-    provider,
-    [Cesium.Cartographic.fromDegrees(0, 0)],
-    {
-      sampleAtLevel,
-      loadedHeight: () => -40_278.87
-    }
-  )
+  const samples = await sampleTerrainHeights(provider, [Cesium.Cartographic.fromDegrees(0, 0)], {
+    sampleAtLevel,
+    loadedHeight: () => -40_278.87
+  })
   assert.equal(samples[0].height, null)
   assert.equal(samples[0].source, 'arcgis-world-elevation-3d')
   assert.equal(samples[0].isApproximate, true)
@@ -103,10 +100,9 @@ test('unavailable terrain falls back to a validated loaded-tile height', async (
 })
 
 test('ellipsoid terrain reports an explicit zero-height sample', async () => {
-  const samples = await sampleTerrainHeights(
-    new Cesium.EllipsoidTerrainProvider(),
-    [Cesium.Cartographic.fromDegrees(0, 0)]
-  )
+  const samples = await sampleTerrainHeights(new Cesium.EllipsoidTerrainProvider(), [
+    Cesium.Cartographic.fromDegrees(0, 0)
+  ])
   assert.equal(samples[0].height, 0)
   assert.equal(samples[0].source, 'ellipsoid')
   assert.equal(samples[0].isApproximate, true)
@@ -120,18 +116,37 @@ test('a throwing loadedHeight fallback degrades to null instead of rejecting', a
       cartographic.height = undefined
     }
   }
-  const samples = await sampleTerrainHeights(
-    provider,
-    [Cesium.Cartographic.fromDegrees(0, 0)],
-    {
-      sampleAtLevel,
-      loadedHeight: () => {
-        throw new Error('rendered globe unavailable')
-      }
+  const samples = await sampleTerrainHeights(provider, [Cesium.Cartographic.fromDegrees(0, 0)], {
+    sampleAtLevel,
+    loadedHeight: () => {
+      throw new Error('rendered globe unavailable')
     }
-  )
+  })
   assert.equal(samples[0].height, null)
   assert.equal(samples[0].source, 'arcgis-world-elevation-3d')
+})
+
+test('positions the provider never assigns fall through instead of reporting a silent zero', async () => {
+  const provider = new Cesium.ArcGISTiledElevationTerrainProvider()
+  const samples = await sampleTerrainHeights(provider, [Cesium.Cartographic.fromDegrees(0, 89)], {
+    sampleAtLevel: async () => {},
+    loadedHeight: () => 123.4
+  })
+  assert.equal(samples[0].height, 123.4)
+  assert.equal(samples[0].source, 'loaded-tiles')
+})
+
+test('most-detailed successes are not flagged approximate', async () => {
+  const samples = await sampleTerrainHeights({}, [Cesium.Cartographic.fromDegrees(0, 0)], {
+    sampleMostDetailed: async (_provider, cartographics) => {
+      for (const cartographic of cartographics) {
+        cartographic.height = 8848.86
+      }
+    }
+  })
+  assert.equal(samples[0].height, 8848.86)
+  assert.equal(samples[0].source, 'other-provider')
+  assert.equal(samples[0].isApproximate, false)
 })
 
 test('ArcGIS ground resolution shrinks with level and latitude', () => {

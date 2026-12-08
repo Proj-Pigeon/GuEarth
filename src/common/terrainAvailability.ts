@@ -15,8 +15,6 @@ export function withoutTileAvailability<Terrain extends TileAvailabilitySource>(
   availabilityStripped.add(terrain)
   const flagged = terrain as Terrain & AvailabilityFlagged
   flagged._hasAvailability = false
-  // Cesium 的 sampleTerrainMostDetailed 直接读 provider.availability，
-  // 若保留只登记了 level 0 的树，它会静默返回粗层高度。清掉后让误用方显式失败。
   flagged._tilesAvailable = undefined
   flagged.getTileDataAvailable = () => {}
   return terrain

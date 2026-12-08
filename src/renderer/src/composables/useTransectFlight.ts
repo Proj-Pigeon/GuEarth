@@ -1,4 +1,9 @@
 import {
+  isPlausibleTerrainHeight,
+  sampleTerrainHeights
+} from '@renderer/composables/terrainSampling'
+import type { TerrainSample } from '@renderer/composables/terrainSampling'
+import {
   bearingDeg,
   exaggeratedSurfaceHeightM,
   groundProfileImplausible,
@@ -9,8 +14,6 @@ import {
   transectTotalKm
 } from '@renderer/lib/transect'
 import type { TransectWaypoint } from '@renderer/lib/transect'
-import { sampleTerrainHeights } from '@renderer/composables/terrainSampling'
-import type { TerrainSample } from '@renderer/composables/terrainSampling'
 import { useGlobeStore } from '@renderer/stores/globe'
 import { useZonationStore } from '@renderer/stores/zonation'
 import * as Cesium from 'cesium'
@@ -160,6 +163,10 @@ function samplesPerLeg(waypointCount: number): number {
   )
 }
 
+function isReliableGroundSample(sample: TerrainSample): boolean {
+  return sample.source === 'ellipsoid' || !sample.isApproximate
+}
+
 export async function sampleTransectGround(
   viewer: Cesium.Viewer,
   waypoints: TransectWaypoint[],
@@ -202,22 +209,22 @@ export async function sampleTransectGround(
   }
   const samples = outcome.samples
   const detailedSampling =
-    outcome.ok &&
-    samples.length === path.length &&
-    samples.every(
-      sample =>
-        sample.source === 'arcgis-world-elevation-3d' ||
-        sample.source === 'cesium-world-terrain' ||
-        // 平滑球面的 0 高程是精确值，不算降级
-        sample.source === 'ellipsoid'
-    )
-  const fallbackCount = samples.filter(sample => sample.source === 'loaded-tiles').length
-  const holeCount =
-    path.length - samples.length + samples.filter(sample => sample.height === null).length
-  const finalHeights = samples.map(sample => sample.height ?? 0)
-  while (finalHeights.length < path.length) {
-    finalHeights.push(0)
-  }
+    outcome.ok && samples.length === path.length && samples.every(isReliableGroundSample)
+  let fallbackCount = samples.filter(sample => sample.source === 'loaded-tiles').length
+  let holeCount = 0
+  const finalHeights = cartographics.map((cartographic, index) => {
+    const sample = samples.at(index)
+    if (sample && sample.height !== null) {
+      return sample.height
+    }
+    const loaded = viewer.scene.globe.getHeight(cartographic)
+    if (isPlausibleTerrainHeight(loaded)) {
+      fallbackCount += 1
+      return loaded
+    }
+    holeCount += 1
+    return 0
+  })
   const degraded =
     !detailedSampling ||
     fallbackCount > 0 ||

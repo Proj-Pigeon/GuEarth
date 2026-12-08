@@ -1,8 +1,6 @@
 import { Cartesian3, Cartographic, EllipsoidTerrainProvider } from 'cesium'
 import type { Scene } from 'cesium'
 
-import { sampleTerrainHeights } from './terrainSampling.ts'
-
 import {
   conservativeFlightHeightM,
   destinationAt,
@@ -12,6 +10,7 @@ import {
   flightSampleCeilingM,
   planFlightCameraHeight
 } from '../lib/flightFraming.ts'
+import { sampleTerrainHeights } from './terrainSampling.ts'
 
 const FLIGHT_TERRAIN_TIMEOUT_MS = 4000
 
@@ -86,8 +85,6 @@ export async function resolveFlightDestination(
   let clearTerrainTimeout: (() => void) | undefined
   try {
     const sampled = await Promise.race([
-      // 飞行不接 loaded-tiles 兜底：采不到高度时由下方 conservativeFlightHeightM
-      // 给出安全盲飞高度；读取渲染端 globe 的高度在这里既不可靠也无必要。
       sampleTerrainHeights(scene.terrainProvider, positions, { maxLevel: 16 }).then(samples =>
         samples.map(sample => sample.height)
       ),

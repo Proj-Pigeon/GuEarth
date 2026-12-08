@@ -41,7 +41,6 @@ test('the availability flag is cleared too, so the geometry path stops requestin
   const { state, terrain } = availabilityProbe()
   const wrapped = withoutTileAvailability(terrain)
   assert.equal(wrapped._hasAvailability, false)
-  // Tile availability is cleared so sampleTerrainMostDetailed cannot silently fall back to LOD 0.
   assert.equal(wrapped._tilesAvailable, undefined)
   for (let level = 0; level < 4; level += 1) {
     assert.equal(await wrapped.requestTileGeometry(0, 0, level), 'geometry')
