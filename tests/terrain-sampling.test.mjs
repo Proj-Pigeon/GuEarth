@@ -5,6 +5,7 @@ import { test } from 'vite-plus/test'
 
 import {
   arcGisResolutionM,
+  arcGisSampleLevels,
   isPlausibleTerrainHeight,
   sampleTerrainHeights
 } from '../src/renderer/src/composables/terrainSampling.ts'
@@ -66,9 +67,18 @@ test('ArcGIS sampling respects the caller level cap for dense grids', async () =
     [Cesium.Cartographic.fromDegrees(118.3, 38.85)],
     { maxLevel: 11, sampleAtLevel }
   )
-  assert.deepEqual(requestedLevels, [10])
-  assert.equal(samples[0].tileLevel, 10)
+  assert.deepEqual(requestedLevels, [11])
+  assert.equal(samples[0].tileLevel, 11)
   assert.equal(samples[0].isApproximate, true)
+})
+
+test('the ArcGIS level ladder starts at the requested cap and always reaches level zero', () => {
+  assert.deepEqual(arcGisSampleLevels(16), [16, 14, 12, 10, 8, 6, 4, 2, 0])
+  assert.deepEqual(arcGisSampleLevels(13), [13, 11, 9, 7, 5, 3, 1, 0])
+  assert.deepEqual(arcGisSampleLevels(1), [1, 0])
+  assert.deepEqual(arcGisSampleLevels(0), [0])
+  assert.deepEqual(arcGisSampleLevels(30), [16, 14, 12, 10, 8, 6, 4, 2, 0])
+  assert.deepEqual(arcGisSampleLevels(Number.NaN), [16, 14, 12, 10, 8, 6, 4, 2, 0])
 })
 
 test('unavailable terrain falls back to a validated loaded-tile height', async () => {
@@ -149,7 +159,128 @@ test('most-detailed successes are not flagged approximate', async () => {
   assert.equal(samples[0].isApproximate, false)
 })
 
+function cesiumTerrainLike(maximumLevel) {
+  const provider = Object.create(Cesium.CesiumTerrainProvider.prototype)
+  provider._availability = { computeMaximumLevelAtPosition: () => maximumLevel }
+  return provider
+}
+
+function resolveAt(detail) {
+  return async (_provider, cartographics) => {
+    for (const cartographic of cartographics) {
+      cartographic.height = detail
+    }
+  }
+}
+
+test('Cesium World Terrain reports the availability level it sampled at', async () => {
+  const samples = await sampleTerrainHeights(
+    cesiumTerrainLike(13),
+    [Cesium.Cartographic.fromDegrees(86.925, 27.988)],
+    { sampleMostDetailed: resolveAt(8848.86) }
+  )
+  assert.equal(samples[0].source, 'cesium-world-terrain')
+  assert.equal(samples[0].tileLevel, 13)
+  assert.equal(samples[0].isApproximate, false)
+  assert.equal(samples[0].resolutionM, undefined)
+})
+
+test('a shallow Cesium availability level is flagged approximate', async () => {
+  const samples = await sampleTerrainHeights(
+    cesiumTerrainLike(7),
+    [Cesium.Cartographic.fromDegrees(86.925, 27.988)],
+    { sampleMostDetailed: resolveAt(3120) }
+  )
+  assert.equal(samples[0].tileLevel, 7)
+  assert.equal(samples[0].isApproximate, true)
+})
+
+test('unknown providers keep an unknown level instead of trusting availability', async () => {
+  const samples = await sampleTerrainHeights(
+    { availability: { computeMaximumLevelAtPosition: () => 2 } },
+    [Cesium.Cartographic.fromDegrees(0, 0)],
+    { sampleMostDetailed: resolveAt(8848.86) }
+  )
+  assert.equal(samples[0].source, 'other-provider')
+  assert.equal(samples[0].tileLevel, undefined)
+  assert.equal(samples[0].isApproximate, false)
+})
+
 test('ArcGIS ground resolution shrinks with level and latitude', () => {
   assert.ok(arcGisResolutionM(16, 28) < arcGisResolutionM(14, 28))
   assert.ok(arcGisResolutionM(14, 60) < arcGisResolutionM(14, 0))
+})
+
+test('an exhausted budget stops the ladder and keeps the heights already sampled', async () => {
+  const provider = new Cesium.ArcGISTiledElevationTerrainProvider()
+  const requestedLevels = []
+  const sampleAtLevel = async (_provider, level, cartographics) => {
+    requestedLevels.push(level)
+    if (level === 16) {
+      cartographics[0].height = 8848.86
+      return
+    }
+    return new Promise(() => {})
+  }
+  const samples = await sampleTerrainHeights(
+    provider,
+    [Cesium.Cartographic.fromDegrees(86.925, 27.988), Cesium.Cartographic.fromDegrees(12, 5)],
+    { deadlineMs: 60, sampleAtLevel, loadedHeight: () => 42.5 }
+  )
+  assert.deepEqual(requestedLevels, [16, 14])
+  assert.equal(samples[0].height, 8848.86)
+  assert.equal(samples[0].tileLevel, 16)
+  assert.equal(samples[0].source, 'arcgis-world-elevation-3d')
+  assert.equal(samples[0].isApproximate, false)
+  assert.equal(samples[1].height, 42.5)
+  assert.equal(samples[1].source, 'loaded-tiles')
+  assert.equal(samples[1].isApproximate, true)
+})
+
+test('a stalled most-detailed call still reports the loaded-tile fallback', async () => {
+  const requestedLevels = []
+  const samples = await sampleTerrainHeights(
+    cesiumTerrainLike(13),
+    [Cesium.Cartographic.fromDegrees(86.925, 27.988)],
+    {
+      deadlineMs: 60,
+      sampleMostDetailed: () => new Promise(() => {}),
+      sampleAtLevel: async (_provider, level, cartographics) => {
+        requestedLevels.push(level)
+        for (const cartographic of cartographics) {
+          cartographic.height = 3120
+        }
+      },
+      loadedHeight: () => 96
+    }
+  )
+  assert.deepEqual(requestedLevels, [])
+  assert.equal(samples[0].height, 96)
+  assert.equal(samples[0].source, 'loaded-tiles')
+  assert.equal(samples[0].isApproximate, true)
+})
+
+test('a slow level call keeps descending while the budget allows it', async () => {
+  const provider = new Cesium.ArcGISTiledElevationTerrainProvider()
+  const requestedLevels = []
+  const sampleAtLevel = async (_provider, level, cartographics) => {
+    requestedLevels.push(level)
+    if (level > 10) {
+      await new Promise(resolve => {
+        setTimeout(resolve, 15)
+      })
+    }
+    for (const cartographic of cartographics) {
+      cartographic.height = level > 10 ? LERC_NO_DATA : 210
+    }
+  }
+  const samples = await sampleTerrainHeights(
+    provider,
+    [Cesium.Cartographic.fromDegrees(89.3167, 42.6)],
+    { maxLevel: 14, deadlineMs: 600, sampleAtLevel }
+  )
+  assert.deepEqual(requestedLevels, [14, 12, 10])
+  assert.equal(samples[0].height, 210)
+  assert.equal(samples[0].tileLevel, 10)
+  assert.equal(samples[0].isApproximate, true)
 })

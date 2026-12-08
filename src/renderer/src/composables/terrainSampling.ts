@@ -20,7 +20,38 @@ export interface TerrainSample {
 export const TERRAIN_HEIGHT_MIN_M = -500
 export const TERRAIN_HEIGHT_MAX_M = 9000
 
-export const ARCGIS_SAMPLE_LEVELS = [16, 14, 12, 10, 8, 6, 4, 2, 0] as const
+export const ARCGIS_MAX_SAMPLE_LEVEL = 16
+export const DETAILED_FALLBACK_MAX_SAMPLE_LEVEL = 14
+
+const SAMPLE_LEVEL_STEP = 2
+
+function descendingLevels(top: number): number[] {
+  const levels: number[] = []
+  for (let level = top; level > 0; level -= SAMPLE_LEVEL_STEP) {
+    levels.push(level)
+  }
+  levels.push(0)
+  return levels
+}
+
+export function arcGisSampleLevels(maxLevel: number): number[] {
+  return descendingLevels(clampLevel(maxLevel, ARCGIS_MAX_SAMPLE_LEVEL))
+}
+
+function detailedFallbackLevels(maxLevel: number | undefined): number[] {
+  const ceiling = clampLevel(
+    maxLevel ?? DETAILED_FALLBACK_MAX_SAMPLE_LEVEL,
+    DETAILED_FALLBACK_MAX_SAMPLE_LEVEL
+  )
+  return descendingLevels(ceiling)
+}
+
+function clampLevel(value: number, ceiling: number): number {
+  if (!Number.isFinite(value)) {
+    return ceiling
+  }
+  return Math.max(0, Math.min(ceiling, Math.trunc(value)))
+}
 
 const WEB_MERCATOR_LEVEL0_RESOLUTION_M = (2 * Math.PI * 6_378_137) / 256
 
@@ -104,6 +135,7 @@ type SampleMostDetailed = (
 
 export interface TerrainSamplingOptions {
   maxLevel?: number
+  deadlineMs?: number
   sampleAtLevel?: SampleAtLevel
   sampleMostDetailed?: SampleMostDetailed
   loadedHeight?: (cartographic: Cesium.Cartographic) => number | undefined
@@ -121,11 +153,31 @@ function rounded(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-function isApproximateSample(source: TerrainSampleSource, level: number | undefined): boolean {
-  if (source === 'ellipsoid' || source === 'loaded-tiles') {
-    return true
+function deadlineOf(deadlineMs: number | undefined): number {
+  return Number.isFinite(deadlineMs) && deadlineMs !== undefined
+    ? Date.now() + Math.max(0, deadlineMs)
+    : Number.POSITIVE_INFINITY
+}
+
+function withinBudget<T>(work: Promise<T>, deadline: number): Promise<T> {
+  const budget = deadline - Date.now()
+  if (budget <= 0) {
+    return Promise.reject(new Error('Terrain sampling budget exhausted'))
   }
-  if (level === undefined) {
+  if (!Number.isFinite(budget)) {
+    return work
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const guard = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('Terrain sampling budget exhausted'))
+    }, budget)
+  })
+  return Promise.race([work, guard]).finally(() => clearTimeout(timer))
+}
+
+function isApproximateSample(source: TerrainSampleSource, level: number): boolean {
+  if (source === 'ellipsoid' || source === 'loaded-tiles') {
     return true
   }
   if (source === 'arcgis-world-elevation-3d') {
@@ -135,6 +187,21 @@ function isApproximateSample(source: TerrainSampleSource, level: number | undefi
     return level < 10
   }
   return level < 12
+}
+
+function availabilityLevelAt(
+  provider: Cesium.TerrainProvider,
+  position: Cesium.Cartographic
+): number | null {
+  const availability = (
+    provider as {
+      availability?: {
+        computeMaximumLevelAtPosition?: (cartographic: Cesium.Cartographic) => number
+      }
+    }
+  ).availability
+  const level = availability?.computeMaximumLevelAtPosition?.(position)
+  return typeof level === 'number' && Number.isFinite(level) ? Math.round(level) : null
 }
 
 interface SampleDraft {
@@ -156,6 +223,16 @@ interface SampleAttempt {
 
 function freshDraft(): SampleDraft {
   return { height: null, tileLevel: null, source: null, mostDetailed: false }
+}
+
+function isApproximateOutcome(draft: SampleDraft, source: TerrainSampleSource): boolean {
+  if (draft.height === null) {
+    return true
+  }
+  if (draft.tileLevel !== null) {
+    return isApproximateSample(source, draft.tileLevel)
+  }
+  return !draft.mostDetailed
 }
 
 function cloneForSampling(position: Cesium.Cartographic): Cesium.Cartographic {
@@ -182,11 +259,12 @@ async function fillByLevels(
   pending: readonly PendingSample[],
   primarySource: TerrainSampleSource,
   levelsToTry: readonly number[],
-  sampleAtLevel: SampleAtLevel
+  sampleAtLevel: SampleAtLevel,
+  deadline: number
 ): Promise<PendingSample[]> {
   let remaining = [...pending]
   for (const level of levelsToTry) {
-    if (remaining.length === 0) {
+    if (remaining.length === 0 || deadline - Date.now() <= 0) {
       break
     }
     const attempts: SampleAttempt[] = remaining.map(sample => ({
@@ -194,10 +272,13 @@ async function fillByLevels(
       clone: cloneForSampling(sample.position)
     }))
     try {
-      await sampleAtLevel(
-        provider,
-        level,
-        attempts.map(attempt => attempt.clone)
+      await withinBudget(
+        sampleAtLevel(
+          provider,
+          level,
+          attempts.map(attempt => attempt.clone)
+        ),
+        deadline
       )
     } catch {
       continue
@@ -219,7 +300,8 @@ async function sampleMostDetailedHeights(
   provider: Cesium.TerrainProvider,
   pending: readonly PendingSample[],
   primarySource: TerrainSampleSource,
-  sampleMostDetailed: SampleMostDetailed
+  sampleMostDetailed: SampleMostDetailed,
+  deadline: number
 ): Promise<PendingSample[]> {
   if (pending.length === 0) {
     return [...pending]
@@ -229,15 +311,26 @@ async function sampleMostDetailedHeights(
     clone: cloneForSampling(sample.position)
   }))
   try {
-    await sampleMostDetailed(
-      provider,
-      attempts.map(attempt => attempt.clone)
+    await withinBudget(
+      sampleMostDetailed(
+        provider,
+        attempts.map(attempt => attempt.clone)
+      ),
+      deadline
     )
     const remaining: PendingSample[] = []
+    const reportsAvailabilityLevel =
+      primarySource === 'arcgis-world-elevation-3d' || primarySource === 'cesium-world-terrain'
     for (const attempt of attempts) {
       const height = attempt.clone.height
       if (isPlausibleTerrainHeight(height)) {
-        recordHeight(attempt.sample, height, null, primarySource, true)
+        recordHeight(
+          attempt.sample,
+          height,
+          reportsAvailabilityLevel ? availabilityLevelAt(provider, attempt.sample.position) : null,
+          primarySource,
+          true
+        )
       } else {
         remaining.push(attempt.sample)
       }
@@ -276,23 +369,35 @@ export async function sampleTerrainHeights(
   } else {
     const sampleAtLevel = options.sampleAtLevel ?? defaultSampleAtLevel
     const sampleMostDetailed = options.sampleMostDetailed ?? defaultSampleMostDetailed
+    const deadline = deadlineOf(options.deadlineMs)
     let pending = [...allSamples]
 
     if (kind === 'arcgis') {
-      const maxLevel = Math.max(0, Math.min(16, options.maxLevel ?? 16))
-      const levelsToTry = ARCGIS_SAMPLE_LEVELS.filter(level => level <= maxLevel)
-      pending = await fillByLevels(provider, pending, primarySource, levelsToTry, sampleAtLevel)
+      pending = await fillByLevels(
+        provider,
+        pending,
+        primarySource,
+        arcGisSampleLevels(options.maxLevel ?? ARCGIS_MAX_SAMPLE_LEVEL),
+        sampleAtLevel,
+        deadline
+      )
     } else {
       pending = await sampleMostDetailedHeights(
         provider,
         pending,
         primarySource,
-        sampleMostDetailed
+        sampleMostDetailed,
+        deadline
       )
       if (pending.length > 0) {
-        const maxLevel = Math.max(0, Math.min(16, options.maxLevel ?? 14))
-        const levelsToTry = [14, 12, 10, 8, 6, 4, 2, 0].filter(level => level <= maxLevel)
-        pending = await fillByLevels(provider, pending, primarySource, levelsToTry, sampleAtLevel)
+        pending = await fillByLevels(
+          provider,
+          pending,
+          primarySource,
+          detailedFallbackLevels(options.maxLevel),
+          sampleAtLevel,
+          deadline
+        )
       }
     }
 
@@ -330,8 +435,7 @@ export async function sampleTerrainHeights(
       sourceName: sourceNameOf(source),
       tileLevel,
       resolutionM,
-      isApproximate:
-        height === null || (!draft.mostDetailed && isApproximateSample(source, tileLevel)),
+      isApproximate: isApproximateOutcome(draft, source),
       unit: terrainSampleUnit(source)
     }
   })

@@ -52,6 +52,7 @@ import { parseFlyToArgs } from '../../../common/flightStops'
 import type { TeachingScene } from '../../../preload'
 
 const MAX_RECORD_STEPS = 12
+const TERRAIN_TOOL_DEADLINE_MS = 6000
 
 export interface GlobeToolsBridge {
   getViewer: () => Cesium.Viewer | undefined
@@ -537,6 +538,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
       const cartographic = Cesium.Cartographic.fromDegrees(longitude, latitude)
       try {
         const [sample] = await sampleTerrainHeights(current.terrainProvider, [cartographic], {
+          deadlineMs: TERRAIN_TOOL_DEADLINE_MS,
           loadedHeight: point => current.scene.globe.getHeight(point)
         })
         if (sample.height !== null) {
@@ -556,7 +558,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
       } catch {
         void 0
       }
-      return { error: '该位置地形瓦片暂不可用，请检查网络连接或稍后重试' }
+      return { error: '该位置地形数据暂不可用，可稍后重试或先用 fly_to 飞往附近再查询' }
     }
   })
 
@@ -1230,6 +1232,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
       let heightSample: TerrainSample | undefined
       try {
         ;[heightSample] = await sampleTerrainHeights(current.terrainProvider, [cartographic], {
+          deadlineMs: TERRAIN_TOOL_DEADLINE_MS,
           loadedHeight: point => current.scene.globe.getHeight(point)
         })
       } catch {
@@ -1243,7 +1246,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         latitude,
         heightMeters: heightMeters ?? undefined,
         heightNote:
-          heightMeters === null ? '该位置地形瓦片暂不可用，请检查网络或稍后重试' : undefined,
+          heightMeters === null ? '该位置地形数据暂不可用，可先 fly_to 飞往附近后重试' : undefined,
         heightUnit: heightSample?.unit,
         heightSource: heightSample?.source,
         heightSourceName: heightSample?.sourceName,
