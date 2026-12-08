@@ -86,10 +86,11 @@ export async function resolveFlightDestination(
   let clearTerrainTimeout: (() => void) | undefined
   try {
     const sampled = await Promise.race([
-      sampleTerrainHeights(scene.terrainProvider, positions, {
-        maxLevel: 16,
-        loadedHeight: point => scene.globe.getHeight(point)
-      }).then(samples => samples.map(sample => sample.height)),
+      // 飞行不接 loaded-tiles 兜底：采不到高度时由下方 conservativeFlightHeightM
+      // 给出安全盲飞高度；读取渲染端 globe 的高度在这里既不可靠也无必要。
+      sampleTerrainHeights(scene.terrainProvider, positions, { maxLevel: 16 }).then(samples =>
+        samples.map(sample => sample.height)
+      ),
       new Promise<undefined>(resolve => {
         // oxlint-disable-next-line unicorn/no-useless-undefined -- `resolve` of a `Promise<undefined>` requires its argument
         const timer = setTimeout(() => resolve(undefined), FLIGHT_TERRAIN_TIMEOUT_MS)

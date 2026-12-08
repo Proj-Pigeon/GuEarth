@@ -33,14 +33,6 @@ export const ARCGIS_SAMPLE_LEVELS = [16, 14, 12, 10, 8, 6, 4, 2, 0] as const
 
 const WEB_MERCATOR_LEVEL0_RESOLUTION_M = (2 * Math.PI * 6_378_137) / 256
 
-const SOURCE_NAMES: Record<TerrainSampleSource, string> = {
-  'arcgis-world-elevation-3d': 'ArcGIS WorldElevation3D',
-  'cesium-world-terrain': 'Cesium World Terrain',
-  ellipsoid: '平滑球面',
-  'loaded-tiles': '已加载地形瓦片',
-  'other-provider': '其他地形数据源'
-}
-
 export function isPlausibleTerrainHeight(value: unknown): value is number {
   return (
     typeof value === 'number' &&
@@ -68,7 +60,25 @@ export function terrainSampleUnit(source: TerrainSampleSource): string {
   if (source === 'ellipsoid') {
     return '米（WGS-84 椭球高）'
   }
-  return '米（已加载地形瓦片近似值）'
+  if (source === 'loaded-tiles') {
+    return '米（已加载地形瓦片近似值）'
+  }
+  return '米（其他地形数据源）'
+}
+
+function sourceNameOf(source: TerrainSampleSource): string {
+  switch (source) {
+    case 'arcgis-world-elevation-3d':
+      return 'ArcGIS WorldElevation3D'
+    case 'cesium-world-terrain':
+      return 'Cesium World Terrain'
+    case 'ellipsoid':
+      return '平滑球面'
+    case 'loaded-tiles':
+      return '已加载地形瓦片'
+    default:
+      return '其他地形数据源'
+  }
 }
 
 export type TerrainProviderKind = 'arcgis' | 'cesium' | 'ellipsoid' | 'other'
@@ -136,6 +146,77 @@ function isApproximateSample(source: TerrainSampleSource, level: number | undefi
   return false
 }
 
+/** 每个采样点的中间结果；全部通过具名属性读写，文件内不出现按变量取键的访问 */
+interface SampleDraft {
+  height: number | null
+  tileLevel: number | null
+  source: TerrainSampleSource | null
+}
+
+interface PendingSample {
+  position: Cesium.Cartographic
+  draft: SampleDraft
+}
+
+/** 一次层级采样的一对：结果归属点 + 供 Cesium 原地改写的克隆 */
+interface SampleAttempt {
+  sample: PendingSample
+  clone: Cesium.Cartographic
+}
+
+function freshDraft(): SampleDraft {
+  return { height: null, tileLevel: null, source: null }
+}
+
+function accept(
+  sample: PendingSample,
+  height: number,
+  tileLevel: number | null,
+  source: TerrainSampleSource
+): void {
+  sample.draft.height = rounded(height)
+  sample.draft.tileLevel = tileLevel
+  sample.draft.source = source
+}
+
+/**
+ * 对一批待采点按指定层级依次降采样；无效高度（no-data 哨兵、越界值）
+ * 留到下一层重试。返回仍然没有可信高度的点。
+ */
+async function fillByLevels(
+  provider: Cesium.TerrainProvider,
+  pending: readonly PendingSample[],
+  primarySource: TerrainSampleSource,
+  levelsToTry: readonly number[],
+  sampleAtLevel: SampleAtLevel
+): Promise<PendingSample[]> {
+  let remaining = [...pending]
+  for (const level of levelsToTry) {
+    if (remaining.length === 0) {
+      break
+    }
+    const attempts: SampleAttempt[] = remaining.map(sample => ({
+      sample,
+      clone: sample.position.clone()
+    }))
+    try {
+      await sampleAtLevel(provider, level, attempts.map(attempt => attempt.clone))
+    } catch {
+      continue
+    }
+    remaining = []
+    for (const attempt of attempts) {
+      const height = attempt.clone.height
+      if (isPlausibleTerrainHeight(height)) {
+        accept(attempt.sample, height, level, primarySource)
+      } else {
+        remaining.push(attempt.sample)
+      }
+    }
+  }
+  return remaining
+}
+
 /**
  * 统一高程采样。关键约束：ArcGIS provider 的 availability 树只登记了 level 0，
  * 且 Cesium 的 loadTileDataAvailability 对它返回 undefined，所以
@@ -156,139 +237,104 @@ export async function sampleTerrainHeights(
           ? 'ellipsoid'
           : 'other-provider'
 
+  const allSamples: PendingSample[] = positions.map(position => ({
+    position,
+    draft: freshDraft()
+  }))
+
   if (kind === 'ellipsoid') {
-    return positions.map(() => ({
-      height: 0,
-      source: primarySource,
-      sourceName: SOURCE_NAMES[primarySource],
-      isApproximate: true,
-      unit: terrainSampleUnit(primarySource)
-    }))
-  }
-
-  const sampleAtLevel = options.sampleAtLevel ?? defaultSampleAtLevel
-  const sampleMostDetailed = options.sampleMostDetailed ?? defaultSampleMostDetailed
-  const heights: (number | null)[] = positions.map(() => null)
-  const levels: (number | null)[] = positions.map(() => null)
-  const sources: (TerrainSampleSource | null)[] = positions.map(() => null)
-  let pending = positions.map((_, index) => index)
-
-  if (kind === 'arcgis') {
-    const maxLevel = Math.max(0, Math.min(16, options.maxLevel ?? 16))
-    const levelsToTry = ARCGIS_SAMPLE_LEVELS.filter(level => level <= maxLevel)
-    pending = await fillByLevels(
-      provider,
-      pending,
-      positions,
-      heights,
-      levels,
-      sources,
-      primarySource,
-      levelsToTry,
-      sampleAtLevel
-    )
-  } else {
-    // Most-detailed mutates the passed Cartographic objects, so clones carry the results.
-    if (pending.length > 0) {
-      const clones = pending.map(index => positions[index].clone())
-      try {
-        await sampleMostDetailed(provider, clones)
-        const remaining: number[] = []
-        for (let offset = 0; offset < clones.length; offset += 1) {
-          const height = clones[offset].height
-          if (isPlausibleTerrainHeight(height)) {
-            const index = pending[offset]
-            heights[index] = rounded(height)
-            sources[index] = primarySource
-          } else {
-            remaining.push(pending[offset])
-          }
-        }
-        pending = remaining
-      } catch {
-        void 0
-      }
+    // 平滑球面没有地形数据，显式返回 0 高度，不发起任何瓦片请求
+    for (const sample of allSamples) {
+      sample.draft.height = 0
+      sample.draft.source = 'ellipsoid'
     }
-    if (pending.length > 0) {
-      const maxLevel = Math.max(0, Math.min(16, options.maxLevel ?? 14))
-      const levelsToTry = [14, 12, 10, 8, 6, 4, 2, 0].filter(level => level <= maxLevel)
+  } else {
+    const sampleAtLevel = options.sampleAtLevel ?? defaultSampleAtLevel
+    const sampleMostDetailed = options.sampleMostDetailed ?? defaultSampleMostDetailed
+    let pending = [...allSamples]
+
+    if (kind === 'arcgis') {
+      const maxLevel = Math.max(0, Math.min(16, options.maxLevel ?? 16))
+      const levelsToTry = ARCGIS_SAMPLE_LEVELS.filter(level => level <= maxLevel)
       pending = await fillByLevels(
         provider,
         pending,
-        positions,
-        heights,
-        levels,
-        sources,
         primarySource,
         levelsToTry,
         sampleAtLevel
       )
+    } else {
+      // Most-detailed mutates the passed Cartographic objects, so clones carry the results.
+      if (pending.length > 0) {
+        const attempts: SampleAttempt[] = pending.map(sample => ({
+          sample,
+          clone: sample.position.clone()
+        }))
+        try {
+          await sampleMostDetailed(provider, attempts.map(attempt => attempt.clone))
+          pending = []
+          for (const attempt of attempts) {
+            const height = attempt.clone.height
+            if (isPlausibleTerrainHeight(height)) {
+              accept(attempt.sample, height, null, primarySource)
+            } else {
+              pending.push(attempt.sample)
+            }
+          }
+        } catch {
+          void 0
+        }
+      }
+      if (pending.length > 0) {
+        const maxLevel = Math.max(0, Math.min(16, options.maxLevel ?? 14))
+        const levelsToTry = [14, 12, 10, 8, 6, 4, 2, 0].filter(level => level <= maxLevel)
+        pending = await fillByLevels(
+          provider,
+          pending,
+          primarySource,
+          levelsToTry,
+          sampleAtLevel
+        )
+      }
     }
-  }
 
-  if (pending.length > 0 && options.loadedHeight) {
-    for (const index of pending) {
-      const fallback = options.loadedHeight(positions[index])
-      if (isPlausibleTerrainHeight(fallback)) {
-        heights[index] = rounded(fallback)
-        sources[index] = 'loaded-tiles'
+    const loadedHeight = options.loadedHeight
+    if (pending.length > 0 && loadedHeight) {
+      for (const sample of pending) {
+        let fallback: number | undefined
+        try {
+          fallback = loadedHeight(sample.position)
+        } catch {
+          // 兜底回调只是最后的安全网；它失败绝不能让整个采样 promise reject
+          continue
+        }
+        if (isPlausibleTerrainHeight(fallback)) {
+          sample.draft.height = rounded(fallback)
+          sample.draft.source = 'loaded-tiles'
+        }
       }
     }
   }
 
-  return positions.map((position, index) => {
-    const height = heights[index]
-    const source = sources[index] ?? primarySource
-    const level = levels[index] ?? undefined
+  return allSamples.map(sample => {
+    const draft = sample.draft
+    const source = draft.source ?? primarySource
+    const tileLevel = draft.tileLevel ?? undefined
+    const height = draft.height
+    const resolutionM =
+      source === 'arcgis-world-elevation-3d' && tileLevel !== undefined
+        ? Math.round(
+            arcGisResolutionM(tileLevel, Cesium.Math.toDegrees(sample.position.latitude)) * 100
+          ) / 100
+        : undefined
     return {
       height,
       source,
-      sourceName: SOURCE_NAMES[source],
-      tileLevel: level,
-      resolutionM: source === 'arcgis-world-elevation-3d' && level !== undefined
-        ? Math.round(arcGisResolutionM(level, Cesium.Math.toDegrees(position.latitude)) * 100) / 100
-        : undefined,
-      isApproximate: height === null || isApproximateSample(source, level),
+      sourceName: sourceNameOf(source),
+      tileLevel,
+      resolutionM,
+      isApproximate: height === null || isApproximateSample(source, tileLevel),
       unit: terrainSampleUnit(source)
     }
   })
-}
-
-async function fillByLevels(
-  provider: Cesium.TerrainProvider,
-  indices: readonly number[],
-  positions: readonly Cesium.Cartographic[],
-  heights: (number | null)[],
-  levels: (number | null)[],
-  sources: (TerrainSampleSource | null)[],
-  primarySource: TerrainSampleSource,
-  levelsToTry: readonly number[],
-  sampleAtLevel: SampleAtLevel
-): Promise<number[]> {
-  let pending = [...indices]
-  for (const level of levelsToTry) {
-    if (pending.length === 0) {
-      break
-    }
-    const clones = pending.map(index => positions[index].clone())
-    try {
-      await sampleAtLevel(provider, level, clones)
-    } catch {
-      continue
-    }
-    const remaining: number[] = []
-    for (let offset = 0; offset < clones.length; offset += 1) {
-      const height = clones[offset].height
-      if (isPlausibleTerrainHeight(height)) {
-        const index = pending[offset]
-        heights[index] = rounded(height)
-        levels[index] = level
-        sources[index] = primarySource
-      } else {
-        remaining.push(pending[offset])
-      }
-    }
-    pending = remaining
-  }
-  return pending
 }

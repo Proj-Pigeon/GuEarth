@@ -207,7 +207,9 @@ export async function sampleTransectGround(
     samples.every(
       sample =>
         sample.source === 'arcgis-world-elevation-3d' ||
-        sample.source === 'cesium-world-terrain'
+        sample.source === 'cesium-world-terrain' ||
+        // 平滑球面的 0 高程是精确值，不算降级
+        sample.source === 'ellipsoid'
     )
   const fallbackCount = samples.filter(sample => sample.source === 'loaded-tiles').length
   const holeCount =

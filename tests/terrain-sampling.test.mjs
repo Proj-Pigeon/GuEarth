@@ -113,6 +113,27 @@ test('ellipsoid terrain reports an explicit zero-height sample', async () => {
   assert.equal(samples[0].unit, '米（WGS-84 椭球高）')
 })
 
+test('a throwing loadedHeight fallback degrades to null instead of rejecting', async () => {
+  const provider = new Cesium.ArcGISTiledElevationTerrainProvider()
+  const sampleAtLevel = async (_provider, _level, cartographics) => {
+    for (const cartographic of cartographics) {
+      cartographic.height = undefined
+    }
+  }
+  const samples = await sampleTerrainHeights(
+    provider,
+    [Cesium.Cartographic.fromDegrees(0, 0)],
+    {
+      sampleAtLevel,
+      loadedHeight: () => {
+        throw new Error('rendered globe unavailable')
+      }
+    }
+  )
+  assert.equal(samples[0].height, null)
+  assert.equal(samples[0].source, 'arcgis-world-elevation-3d')
+})
+
 test('ArcGIS ground resolution shrinks with level and latitude', () => {
   assert.ok(arcGisResolutionM(16, 28) < arcGisResolutionM(14, 28))
   assert.ok(arcGisResolutionM(14, 60) < arcGisResolutionM(14, 0))
