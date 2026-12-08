@@ -1,3 +1,4 @@
+import { sampleTerrainHeights } from '@renderer/composables/terrainSampling'
 import { useFailureStore } from '@renderer/stores/failure'
 import {
   buildLandMask,
@@ -63,10 +64,13 @@ export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleO
     const points = coastalZones.flatMap(zone => gridPointsOf(zone))
     const cartographics = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
     try {
-      const sampled = await Cesium.sampleTerrainMostDetailed(viewer.terrainProvider, cartographics)
+      const sampled = await sampleTerrainHeights(viewer.terrainProvider, cartographics, {
+        maxLevel: 11,
+        loadedHeight: cartographic => viewer.scene.globe.getHeight(cartographic)
+      })
       recordSamples(
         points,
-        sampled.map(cartographic => cartographic.height)
+        sampled.map(sample => sample.height ?? Number.NaN)
       )
     } catch {
       recordSamples(

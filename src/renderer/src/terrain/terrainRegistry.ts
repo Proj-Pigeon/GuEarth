@@ -57,18 +57,6 @@ export const terrainRegistry: Record<TerrainProviderId, () => Promise<Cesium.Ter
     })
 }
 
-const detailedSamplingTerrains: Partial<
-  Record<TerrainProviderId, () => Promise<Cesium.TerrainProvider>>
-> = {
-  'arcgis-terrain': () => createArcGisTerrain()
-}
-
-export function detailedSamplingTerrain(
-  id: string
-): (() => Promise<Cesium.TerrainProvider>) | undefined {
-  return detailedSamplingTerrains[id as TerrainProviderId]
-}
-
 export function terrainProviderFactory(id: string): () => Promise<Cesium.TerrainProvider> {
   const registry: Record<string, (() => Promise<Cesium.TerrainProvider>) | undefined> =
     terrainRegistry

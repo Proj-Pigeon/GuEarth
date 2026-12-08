@@ -1,4 +1,5 @@
 import { Alert, Button } from '@renderer/components/ui'
+import { sampleTerrainHeights } from '@renderer/composables/terrainSampling'
 import * as Cesium from 'cesium'
 import { Loader2Icon, XIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -126,24 +127,17 @@ export function RiverLandformPanel({ viewer, onClose }: RiverLandformPanelProps)
         let heights: number[]
         let isDegraded = false
         try {
-          const sampled = await Cesium.sampleTerrainMostDetailed(
-            targetViewer.terrainProvider,
-            cartographics
-          )
+          const sampled = await sampleTerrainHeights(targetViewer.terrainProvider, cartographics, {
+            maxLevel: 12,
+            loadedHeight: item => targetViewer.scene.globe.getHeight(item)
+          })
           if (sampleSeqRef.current !== seq || targetViewer.isDestroyed()) {
             return
           }
-          heights = sampled.map(item =>
-            Number.isFinite(item.height)
-              ? item.height
-              : (targetViewer.scene.globe.getHeight(
-                  Cesium.Cartographic.fromDegrees(
-                    (item.longitude * 180) / Math.PI,
-                    (item.latitude * 180) / Math.PI
-                  )
-                ) ?? 0)
+          heights = sampled.map(item => item.height ?? 0)
+          isDegraded = sampled.some(
+            item => item.height === null || item.source === 'loaded-tiles' || item.isApproximate
           )
-          isDegraded = sampled.some(item => !Number.isFinite(item.height))
         } catch {
           if (sampleSeqRef.current !== seq || targetViewer.isDestroyed()) {
             return

@@ -1,10 +1,7 @@
-import {
-  Cartesian3,
-  Cartographic,
-  EllipsoidTerrainProvider,
-  sampleTerrainMostDetailed
-} from 'cesium'
+import { Cartesian3, Cartographic, EllipsoidTerrainProvider } from 'cesium'
 import type { Scene } from 'cesium'
+
+import { sampleTerrainHeights } from './terrainSampling.ts'
 
 import {
   conservativeFlightHeightM,
@@ -89,7 +86,10 @@ export async function resolveFlightDestination(
   let clearTerrainTimeout: (() => void) | undefined
   try {
     const sampled = await Promise.race([
-      sampleTerrainMostDetailed(scene.terrainProvider, positions, false),
+      sampleTerrainHeights(scene.terrainProvider, positions, {
+        maxLevel: 16,
+        loadedHeight: point => scene.globe.getHeight(point)
+      }).then(samples => samples.map(sample => sample.height)),
       new Promise<undefined>(resolve => {
         // oxlint-disable-next-line unicorn/no-useless-undefined -- `resolve` of a `Promise<undefined>` requires its argument
         const timer = setTimeout(() => resolve(undefined), FLIGHT_TERRAIN_TIMEOUT_MS)
@@ -99,8 +99,8 @@ export async function resolveFlightDestination(
     if (request?.isCancelled?.()) {
       return undefined
     }
-    const centerGround = sampled?.[0]?.height
-    if (centerGround === undefined || !Number.isFinite(centerGround)) {
+    const centerGround = sampled?.[0]
+    if (typeof centerGround !== 'number' || !Number.isFinite(centerGround)) {
       return deliver(conservativeFlightHeightM(height, exaggeration, relativeHeight))
     }
     return deliver(
@@ -109,7 +109,7 @@ export async function resolveFlightDestination(
         centerGroundM: centerGround,
         relief: offsets.map((offset, index) => ({
           distanceM: offset.distanceM,
-          groundM: sampled?.[index + 1]?.height ?? Number.NaN
+          groundM: sampled?.[index + 1] ?? Number.NaN
         })),
         verticalExaggeration: exaggeration,
         relativeHeightM: relativeHeight,

@@ -5,6 +5,8 @@ import {
 } from '@renderer/ai/annotationTools'
 import { registerPopulationTools } from '@renderer/ai/populationTools'
 import type { RecordingStep } from '@renderer/composables/useScenePlayer'
+import { sampleTerrainHeights } from '@renderer/composables/terrainSampling'
+import type { TerrainSample } from '@renderer/composables/terrainSampling'
 import { flyTransect } from '@renderer/composables/useTransectFlight'
 import { hidesThematicLayers, visibleThematicLayers } from '@renderer/lib/nightBasemap'
 import { useAiStore } from '@renderer/stores/ai'
@@ -497,7 +499,8 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
     label: '地形高程查询',
     definition: {
       name: 'query_terrain',
-      description: '查询某 WGS-84 经纬度位置的地表海拔（米，椭球高）。用于讲解地形、山脉高度等。',
+      description:
+        '查询某 WGS-84 经纬度位置的地表海拔（米）。返回 source / tileLevel / resolutionM / isApproximate 供判断精度：ArcGIS 为正高，Cesium 为椭球高。用于讲解地形、山脉高度等。',
       parameters: {
         type: 'object',
         properties: {
@@ -526,13 +529,18 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
       }
       const cartographic = Cesium.Cartographic.fromDegrees(longitude, latitude)
       try {
-        const [sampled] = await Cesium.sampleTerrainMostDetailed(current.terrainProvider, [
-          cartographic.clone()
-        ])
-        if (sampled && Number.isFinite(sampled.height)) {
+        const [sample] = await sampleTerrainHeights(current.terrainProvider, [cartographic], {
+          loadedHeight: point => current.scene.globe.getHeight(point)
+        })
+        if (sample.height !== null) {
           return {
-            height: Math.round(sampled.height * 100) / 100,
-            unit: '米（WGS-84 椭球高）',
+            height: sample.height,
+            unit: sample.unit,
+            source: sample.source,
+            sourceName: sample.sourceName,
+            tileLevel: sample.tileLevel,
+            resolutionM: sample.resolutionM,
+            isApproximate: sample.isApproximate,
             longitude,
             latitude
           }
@@ -540,15 +548,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
       } catch {
         void 0
       }
-      const fallback = current.scene.globe.getHeight(cartographic)
-      return typeof fallback === 'number' && Number.isFinite(fallback)
-        ? {
-            height: Math.round(fallback * 100) / 100,
-            unit: '米（已加载地形近似值）',
-            longitude,
-            latitude
-          }
-        : { error: '该位置地形数据暂不可用，可稍后重试或先用 fly_to 飞往附近再查询' }
+      return { error: '该位置地形瓦片暂不可用，请检查网络连接或稍后重试' }
     }
   })
 
@@ -1219,30 +1219,28 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         return { error: '坐标无效，需要 WGS-84 经纬度' }
       }
       const cartographic = Cesium.Cartographic.fromDegrees(longitude, latitude)
-      let heightMeters: number | null = null
+      let heightSample: TerrainSample | undefined
       try {
-        const [sampled] = await Cesium.sampleTerrainMostDetailed(current.terrainProvider, [
-          cartographic.clone()
-        ])
-        if (sampled && Number.isFinite(sampled.height)) {
-          heightMeters = Math.round(sampled.height * 100) / 100
-        }
+        ;[heightSample] = await sampleTerrainHeights(current.terrainProvider, [cartographic], {
+          loadedHeight: point => current.scene.globe.getHeight(point)
+        })
       } catch {
         void 0
       }
-      if (heightMeters === null) {
-        const fallback = current.scene.globe.getHeight(cartographic)
-        if (typeof fallback === 'number' && Number.isFinite(fallback)) {
-          heightMeters = Math.round(fallback * 100) / 100
-        }
-      }
+      const heightMeters = heightSample?.height ?? null
       const nearest = nearestBoundary(longitude, latitude)
       const distanceKm = Math.round(nearest.distanceKm)
       return {
         longitude,
         latitude,
         heightMeters: heightMeters ?? undefined,
-        heightNote: heightMeters === null ? '该位置地形数据暂不可用' : undefined,
+        heightNote: heightMeters === null ? '该位置地形瓦片暂不可用，请检查网络或稍后重试' : undefined,
+        heightUnit: heightSample?.unit,
+        heightSource: heightSample?.source,
+        heightSourceName: heightSample?.sourceName,
+        heightTileLevel: heightSample?.tileLevel,
+        heightResolutionM: heightSample?.resolutionM,
+        heightIsApproximate: heightSample?.isApproximate,
         nearestBoundary: {
           name: nearest.boundary.name,
           kind: nearest.boundary.kind,
