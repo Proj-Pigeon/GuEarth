@@ -95,7 +95,7 @@ export async function resolveFlightDestination(
     if (request?.isCancelled?.()) {
       return undefined
     }
-    const [centerSample] = sampled ?? []
+    const centerSample = sampled?.at(0)
     const centerGround = centerSample?.height
     if (typeof centerGround !== 'number' || !Number.isFinite(centerGround)) {
       return deliver(conservativeFlightHeightM(height, exaggeration, relativeHeight))
