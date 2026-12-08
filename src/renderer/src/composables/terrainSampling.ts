@@ -134,7 +134,7 @@ function isApproximateSample(source: TerrainSampleSource, level: number | undefi
   if (source === 'cesium-world-terrain') {
     return level < 10
   }
-  return false
+  return level < 12
 }
 
 interface SampleDraft {

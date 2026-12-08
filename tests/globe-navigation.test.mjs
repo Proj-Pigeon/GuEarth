@@ -223,6 +223,14 @@ test('invalid neighborhood samples do not zoom out past the center clearance', a
   assert.ok(Math.abs((await flightHeight(scene, 4000)) - 9849) < 1e-4)
 })
 
+test('coarse terrain fallback keeps the conservative blind-flight floor', async () => {
+  const scene = terrainScene((_x, _y, level) =>
+    level > 8 ? Promise.reject(new Error('missing')) : heightmap(3000)
+  )
+  scene.terrainProvider.availability = { computeMaximumLevelAtPosition: () => 20 }
+  assert.ok(Math.abs((await flightHeight(scene, 5000)) - 10_000) < 1e-5)
+})
+
 test('wider fov frames a moderate ridge lower than the default view', async () => {
   const medium = (longitude, latitude) => {
     const distance = surfaceDistance(longitude, latitude)

@@ -85,9 +85,7 @@ export async function resolveFlightDestination(
   let clearTerrainTimeout: (() => void) | undefined
   try {
     const sampled = await Promise.race([
-      sampleTerrainHeights(scene.terrainProvider, positions, { maxLevel: 16 }).then(samples =>
-        samples.map(sample => sample.height)
-      ),
+      sampleTerrainHeights(scene.terrainProvider, positions, { maxLevel: 16 }),
       new Promise<undefined>(resolve => {
         // oxlint-disable-next-line unicorn/no-useless-undefined -- `resolve` of a `Promise<undefined>` requires its argument
         const timer = setTimeout(() => resolve(undefined), FLIGHT_TERRAIN_TIMEOUT_MS)
@@ -97,23 +95,30 @@ export async function resolveFlightDestination(
     if (request?.isCancelled?.()) {
       return undefined
     }
-    const centerGround = sampled?.[0]
+    const [centerSample] = sampled ?? []
+    const centerGround = centerSample?.height
     if (typeof centerGround !== 'number' || !Number.isFinite(centerGround)) {
       return deliver(conservativeFlightHeightM(height, exaggeration, relativeHeight))
     }
+    const framedHeight = planFlightCameraHeight({
+      requestedHeightM: height,
+      centerGroundM: centerGround,
+      relief: offsets.map((offset, index) => ({
+        distanceM: offset.distanceM,
+        groundM: sampled?.at(index + 1)?.height ?? Number.NaN
+      })),
+      verticalExaggeration: exaggeration,
+      relativeHeightM: relativeHeight,
+      pitchRadians: pitch,
+      fovYRadians: fovY
+    })
+    const hasCoarseSample = (sampled ?? []).some(
+      sample => sample.height !== null && sample.isApproximate
+    )
     return deliver(
-      planFlightCameraHeight({
-        requestedHeightM: height,
-        centerGroundM: centerGround,
-        relief: offsets.map((offset, index) => ({
-          distanceM: offset.distanceM,
-          groundM: sampled?.[index + 1] ?? Number.NaN
-        })),
-        verticalExaggeration: exaggeration,
-        relativeHeightM: relativeHeight,
-        pitchRadians: pitch,
-        fovYRadians: fovY
-      })
+      hasCoarseSample
+        ? Math.max(framedHeight, conservativeFlightHeightM(height, exaggeration, relativeHeight))
+        : framedHeight
     )
   } catch {
     if (request?.isCancelled?.()) {
