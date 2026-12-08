@@ -58,16 +58,21 @@ export function terrainSampleUnit(source: TerrainSampleSource): string {
 
 function sourceNameOf(source: TerrainSampleSource): string {
   switch (source) {
-    case 'arcgis-world-elevation-3d':
+    case 'arcgis-world-elevation-3d': {
       return 'ArcGIS WorldElevation3D'
-    case 'cesium-world-terrain':
+    }
+    case 'cesium-world-terrain': {
       return 'Cesium World Terrain'
-    case 'ellipsoid':
+    }
+    case 'ellipsoid': {
       return '平滑球面'
-    case 'loaded-tiles':
+    }
+    case 'loaded-tiles': {
       return '已加载地形瓦片'
-    default:
+    }
+    default: {
       return '其他地形数据源'
+    }
   }
 }
 
@@ -210,6 +215,39 @@ async function fillByLevels(
   return remaining
 }
 
+async function sampleMostDetailedHeights(
+  provider: Cesium.TerrainProvider,
+  pending: readonly PendingSample[],
+  primarySource: TerrainSampleSource,
+  sampleMostDetailed: SampleMostDetailed
+): Promise<PendingSample[]> {
+  if (pending.length === 0) {
+    return [...pending]
+  }
+  const attempts: SampleAttempt[] = pending.map(sample => ({
+    sample,
+    clone: cloneForSampling(sample.position)
+  }))
+  try {
+    await sampleMostDetailed(
+      provider,
+      attempts.map(attempt => attempt.clone)
+    )
+    const remaining: PendingSample[] = []
+    for (const attempt of attempts) {
+      const height = attempt.clone.height
+      if (isPlausibleTerrainHeight(height)) {
+        recordHeight(attempt.sample, height, null, primarySource, true)
+      } else {
+        remaining.push(attempt.sample)
+      }
+    }
+    return remaining
+  } catch {
+    return [...pending]
+  }
+}
+
 export async function sampleTerrainHeights(
   provider: Cesium.TerrainProvider,
   positions: readonly Cesium.Cartographic[],
@@ -245,29 +283,12 @@ export async function sampleTerrainHeights(
       const levelsToTry = ARCGIS_SAMPLE_LEVELS.filter(level => level <= maxLevel)
       pending = await fillByLevels(provider, pending, primarySource, levelsToTry, sampleAtLevel)
     } else {
-      if (pending.length > 0) {
-        const attempts: SampleAttempt[] = pending.map(sample => ({
-          sample,
-          clone: cloneForSampling(sample.position)
-        }))
-        try {
-          await sampleMostDetailed(
-            provider,
-            attempts.map(attempt => attempt.clone)
-          )
-          pending = []
-          for (const attempt of attempts) {
-            const height = attempt.clone.height
-            if (isPlausibleTerrainHeight(height)) {
-              recordHeight(attempt.sample, height, null, primarySource, true)
-            } else {
-              pending.push(attempt.sample)
-            }
-          }
-        } catch {
-          void 0
-        }
-      }
+      pending = await sampleMostDetailedHeights(
+        provider,
+        pending,
+        primarySource,
+        sampleMostDetailed
+      )
       if (pending.length > 0) {
         const maxLevel = Math.max(0, Math.min(16, options.maxLevel ?? 14))
         const levelsToTry = [14, 12, 10, 8, 6, 4, 2, 0].filter(level => level <= maxLevel)
