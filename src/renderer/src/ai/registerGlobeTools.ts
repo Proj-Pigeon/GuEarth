@@ -495,12 +495,19 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
     }
   })
 
+  function terrainSampleNotice(sample: TerrainSample): string | undefined {
+    if (sample.source === 'ellipsoid') {
+      return '当前地形源为平滑球面，没有真实地形数据，0 仅为球面基准值'
+    }
+    return undefined
+  }
+
   aiStore.registerTool({
     label: '地形高程查询',
     definition: {
       name: 'query_terrain',
       description:
-        '查询某 WGS-84 经纬度位置的地表海拔（米）。返回 source / tileLevel / resolutionM / isApproximate 供判断精度：ArcGIS 为正高，Cesium 为椭球高。用于讲解地形、山脉高度等。',
+        '查询某 WGS-84 经纬度位置的地表海拔（米）。返回 source / tileLevel / resolutionM / isApproximate / notice 供判断精度：ArcGIS 为正高，Cesium 为椭球高；tileLevel 受数据源覆盖与瓦片缓存影响，未预载区域可能只有约 30 m 级精度；notice 非空时必须先向用户说明该限制再引用数值。用于讲解地形、山脉高度等。',
       parameters: {
         type: 'object',
         properties: {
@@ -541,6 +548,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
             tileLevel: sample.tileLevel,
             resolutionM: sample.resolutionM,
             isApproximate: sample.isApproximate,
+            notice: terrainSampleNotice(sample),
             longitude,
             latitude
           }
@@ -1242,6 +1250,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         heightTileLevel: heightSample?.tileLevel,
         heightResolutionM: heightSample?.resolutionM,
         heightIsApproximate: heightSample?.isApproximate,
+        heightNotice: heightSample ? terrainSampleNotice(heightSample) : undefined,
         nearestBoundary: {
           name: nearest.boundary.name,
           kind: nearest.boundary.kind,
