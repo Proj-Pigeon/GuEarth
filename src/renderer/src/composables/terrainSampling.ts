@@ -164,6 +164,11 @@ interface SamplingBudget {
   exhausted: boolean
 }
 
+function createSamplingBudget(deadlineMs: number | undefined): SamplingBudget {
+  const deadline = deadlineOf(deadlineMs)
+  return { deadline, exhausted: deadline - Date.now() <= 0 }
+}
+
 function withinBudget<T>(work: Promise<T>, budget: SamplingBudget): Promise<T> {
   const remainingMs = budget.deadline - Date.now()
   if (budget.exhausted || remainingMs <= 0) {
@@ -392,7 +397,7 @@ export async function sampleTerrainHeights(
   } else {
     const sampleAtLevel = options.sampleAtLevel ?? defaultSampleAtLevel
     const sampleMostDetailed = options.sampleMostDetailed ?? defaultSampleMostDetailed
-    const budget: SamplingBudget = { deadline: deadlineOf(options.deadlineMs), exhausted: false }
+    const budget = createSamplingBudget(options.deadlineMs)
     let pending = [...allSamples]
 
     if (kind === 'arcgis') {
