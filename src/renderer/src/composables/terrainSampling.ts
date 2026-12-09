@@ -159,21 +159,16 @@ function deadlineOf(deadlineMs: number | undefined): number {
     : Number.POSITIVE_INFINITY
 }
 
-interface SamplingBudget {
-  deadline: number
-  exhausted: boolean
+const BUDGET_EXHAUSTED_MESSAGE = 'Terrain sampling budget exhausted'
+
+function isBudgetExhausted(error: unknown): boolean {
+  return error instanceof Error && error.message === BUDGET_EXHAUSTED_MESSAGE
 }
 
-function createSamplingBudget(deadlineMs: number | undefined): SamplingBudget {
-  const deadline = deadlineOf(deadlineMs)
-  return { deadline, exhausted: deadline - Date.now() <= 0 }
-}
-
-function withinBudget<T>(work: Promise<T>, budget: SamplingBudget): Promise<T> {
-  const remainingMs = budget.deadline - Date.now()
-  if (budget.exhausted || remainingMs <= 0) {
-    budget.exhausted = true
-    return Promise.reject(new Error('Terrain sampling budget exhausted'))
+function withinBudget<T>(work: Promise<T>, deadline: number): Promise<T> {
+  const remainingMs = deadline - Date.now()
+  if (remainingMs <= 0) {
+    return Promise.reject(new Error(BUDGET_EXHAUSTED_MESSAGE))
   }
   if (!Number.isFinite(remainingMs)) {
     return work
@@ -181,13 +176,17 @@ function withinBudget<T>(work: Promise<T>, budget: SamplingBudget): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const guard = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      budget.exhausted = true
-      reject(new Error('Terrain sampling budget exhausted'))
+      reject(new Error(BUDGET_EXHAUSTED_MESSAGE))
     }, remainingMs)
   })
   return Promise.race([work, guard]).finally(() => {
     clearTimeout(timer)
   })
+}
+
+interface LadderOutcome {
+  remaining: PendingSample[]
+  budgetSpent: boolean
 }
 
 function isApproximateSample(source: TerrainSampleSource, level: number): boolean {
@@ -292,11 +291,11 @@ async function fillByLevels(
   primarySource: TerrainSampleSource,
   levelsToTry: readonly number[],
   sampleAtLevel: SampleAtLevel,
-  budget: SamplingBudget
-): Promise<PendingSample[]> {
+  deadline: number
+): Promise<LadderOutcome> {
   let remaining = [...pending]
   for (const level of levelsToTry) {
-    if (remaining.length === 0 || budget.exhausted || budget.deadline - Date.now() <= 0) {
+    if (remaining.length === 0) {
       break
     }
     const attempts: SampleAttempt[] = remaining.map(sample => ({
@@ -310,18 +309,18 @@ async function fillByLevels(
           level,
           attempts.map(attempt => attempt.clone)
         ),
-        budget
+        deadline
       )
-    } catch {
+    } catch (error) {
       remaining = settleAttempts(attempts, level, primarySource)
-      if (budget.exhausted) {
-        break
+      if (isBudgetExhausted(error)) {
+        return { remaining, budgetSpent: true }
       }
       continue
     }
     remaining = settleAttempts(attempts, level, primarySource)
   }
-  return remaining
+  return { remaining, budgetSpent: false }
 }
 
 async function sampleMostDetailedHeights(
@@ -329,10 +328,10 @@ async function sampleMostDetailedHeights(
   pending: readonly PendingSample[],
   primarySource: TerrainSampleSource,
   sampleMostDetailed: SampleMostDetailed,
-  budget: SamplingBudget
-): Promise<PendingSample[]> {
-  if (pending.length === 0 || budget.exhausted || budget.deadline - Date.now() <= 0) {
-    return [...pending]
+  deadline: number
+): Promise<LadderOutcome> {
+  if (pending.length === 0) {
+    return { remaining: [...pending], budgetSpent: false }
   }
   const attempts: SampleAttempt[] = pending.map(sample => ({
     sample,
@@ -344,7 +343,7 @@ async function sampleMostDetailedHeights(
         provider,
         attempts.map(attempt => attempt.clone)
       ),
-      budget
+      deadline
     )
     const remaining: PendingSample[] = []
     const reportsAvailabilityLevel =
@@ -363,9 +362,12 @@ async function sampleMostDetailedHeights(
         remaining.push(attempt.sample)
       }
     }
-    return remaining
-  } catch {
-    return settleAttempts(attempts, null, primarySource)
+    return { remaining, budgetSpent: false }
+  } catch (error) {
+    return {
+      remaining: settleAttempts(attempts, null, primarySource),
+      budgetSpent: isBudgetExhausted(error)
+    }
   }
 }
 
@@ -397,35 +399,40 @@ export async function sampleTerrainHeights(
   } else {
     const sampleAtLevel = options.sampleAtLevel ?? defaultSampleAtLevel
     const sampleMostDetailed = options.sampleMostDetailed ?? defaultSampleMostDetailed
-    const budget = createSamplingBudget(options.deadlineMs)
+    const deadline = deadlineOf(options.deadlineMs)
     let pending = [...allSamples]
 
     if (kind === 'arcgis') {
-      pending = await fillByLevels(
-        provider,
-        pending,
-        primarySource,
-        arcGisSampleLevels(options.maxLevel ?? ARCGIS_MAX_SAMPLE_LEVEL),
-        sampleAtLevel,
-        budget
-      )
+      pending = (
+        await fillByLevels(
+          provider,
+          pending,
+          primarySource,
+          arcGisSampleLevels(options.maxLevel ?? ARCGIS_MAX_SAMPLE_LEVEL),
+          sampleAtLevel,
+          deadline
+        )
+      ).remaining
     } else {
-      pending = await sampleMostDetailedHeights(
+      const detailed = await sampleMostDetailedHeights(
         provider,
         pending,
         primarySource,
         sampleMostDetailed,
-        budget
+        deadline
       )
-      if (pending.length > 0) {
-        pending = await fillByLevels(
-          provider,
-          pending,
-          primarySource,
-          detailedFallbackLevels(options.maxLevel),
-          sampleAtLevel,
-          budget
-        )
+      pending = detailed.remaining
+      if (!detailed.budgetSpent && pending.length > 0) {
+        pending = (
+          await fillByLevels(
+            provider,
+            pending,
+            primarySource,
+            detailedFallbackLevels(options.maxLevel),
+            sampleAtLevel,
+            deadline
+          )
+        ).remaining
       }
     }
 
