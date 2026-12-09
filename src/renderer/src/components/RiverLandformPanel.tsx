@@ -15,12 +15,15 @@ export interface RiverLandformPanelProps {
   onClose: () => void
 }
 
-type ProfileDegradeReason = 'unavailable' | 'coarse' | null
+type ProfileDegradeReason = 'unavailable' | 'ellipsoid' | 'coarse' | null
 
 const PROFILE_MAX_SAMPLE_LEVEL = 12
 const PROFILE_SAMPLE_DEADLINE_MS = 12_000
 
 function degradeNoticeOf(reason: Exclude<ProfileDegradeReason, null>): string {
+  if (reason === 'ellipsoid') {
+    return '当前为平滑球面地形，没有真实高程数据，剖面高度均为 0'
+  }
   if (reason === 'coarse') {
     return '地形瓦片仅取到较粗层级，剖面细节为粗略估算值'
   }
@@ -28,6 +31,9 @@ function degradeNoticeOf(reason: Exclude<ProfileDegradeReason, null>): string {
 }
 
 function degradeReasonOf(samples: readonly TerrainSample[]): ProfileDegradeReason {
+  if (samples.some(sample => sample.source === 'ellipsoid')) {
+    return 'ellipsoid'
+  }
   if (samples.some(sample => sample.height === null || sample.source === 'loaded-tiles')) {
     return 'unavailable'
   }

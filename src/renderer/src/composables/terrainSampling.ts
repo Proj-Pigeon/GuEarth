@@ -296,7 +296,7 @@ async function fillByLevels(
 ): Promise<PendingSample[]> {
   let remaining = [...pending]
   for (const level of levelsToTry) {
-    if (remaining.length === 0 || budget.exhausted) {
+    if (remaining.length === 0 || budget.exhausted || budget.deadline - Date.now() <= 0) {
       break
     }
     const attempts: SampleAttempt[] = remaining.map(sample => ({
@@ -331,7 +331,7 @@ async function sampleMostDetailedHeights(
   sampleMostDetailed: SampleMostDetailed,
   budget: SamplingBudget
 ): Promise<PendingSample[]> {
-  if (pending.length === 0 || budget.exhausted) {
+  if (pending.length === 0 || budget.exhausted || budget.deadline - Date.now() <= 0) {
     return [...pending]
   }
   const attempts: SampleAttempt[] = pending.map(sample => ({
