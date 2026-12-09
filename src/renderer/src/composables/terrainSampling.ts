@@ -173,7 +173,9 @@ function withinBudget<T>(work: Promise<T>, deadline: number): Promise<T> {
       reject(new Error('Terrain sampling budget exhausted'))
     }, budget)
   })
-  return Promise.race([work, guard]).finally(() => clearTimeout(timer))
+  return Promise.race([work, guard]).finally(() => {
+    clearTimeout(timer)
+  })
 }
 
 function isApproximateSample(source: TerrainSampleSource, level: number): boolean {
@@ -254,6 +256,24 @@ function recordHeight(
   sample.draft.mostDetailed = mostDetailed
 }
 
+function settleAttempts(
+  attempts: readonly SampleAttempt[],
+  tileLevel: number | null,
+  primarySource: TerrainSampleSource,
+  mostDetailed = false
+): PendingSample[] {
+  const remaining: PendingSample[] = []
+  for (const attempt of attempts) {
+    const height = attempt.clone.height
+    if (isPlausibleTerrainHeight(height)) {
+      recordHeight(attempt.sample, height, tileLevel, primarySource, mostDetailed)
+    } else {
+      remaining.push(attempt.sample)
+    }
+  }
+  return remaining
+}
+
 async function fillByLevels(
   provider: Cesium.TerrainProvider,
   pending: readonly PendingSample[],
@@ -281,17 +301,10 @@ async function fillByLevels(
         deadline
       )
     } catch {
+      remaining = settleAttempts(attempts, level, primarySource)
       continue
     }
-    remaining = []
-    for (const attempt of attempts) {
-      const height = attempt.clone.height
-      if (isPlausibleTerrainHeight(height)) {
-        recordHeight(attempt.sample, height, level, primarySource)
-      } else {
-        remaining.push(attempt.sample)
-      }
-    }
+    remaining = settleAttempts(attempts, level, primarySource)
   }
   return remaining
 }
@@ -337,7 +350,7 @@ async function sampleMostDetailedHeights(
     }
     return remaining
   } catch {
-    return [...pending]
+    return settleAttempts(attempts, null, primarySource)
   }
 }
 

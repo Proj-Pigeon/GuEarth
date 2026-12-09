@@ -284,3 +284,48 @@ test('a slow level call keeps descending while the budget allows it', async () =
   assert.equal(samples[0].tileLevel, 10)
   assert.equal(samples[0].isApproximate, true)
 })
+
+test('a stalled level batch keeps the heights its tiles already wrote', async () => {
+  const provider = new Cesium.ArcGISTiledElevationTerrainProvider()
+  const sampleAtLevel = async (_provider, _level, cartographics) => {
+    const first = cartographics.at(0)
+    if (first) {
+      first.height = 123.4
+    }
+    return new Promise(() => {})
+  }
+  const samples = await sampleTerrainHeights(
+    provider,
+    [Cesium.Cartographic.fromDegrees(86.925, 27.988), Cesium.Cartographic.fromDegrees(12, 5)],
+    { deadlineMs: 80, sampleAtLevel, loadedHeight: () => 42.5 }
+  )
+  assert.equal(samples[0].height, 123.4)
+  assert.equal(samples[0].tileLevel, 16)
+  assert.equal(samples[0].source, 'arcgis-world-elevation-3d')
+  assert.equal(samples[0].isApproximate, false)
+  assert.equal(samples[1].height, 42.5)
+  assert.equal(samples[1].source, 'loaded-tiles')
+})
+
+test('a timed-out most-detailed batch keeps partial heights as approximate', async () => {
+  const samples = await sampleTerrainHeights(
+    cesiumTerrainLike(13),
+    [Cesium.Cartographic.fromDegrees(86.925, 27.988), Cesium.Cartographic.fromDegrees(20, 10)],
+    {
+      deadlineMs: 80,
+      sampleMostDetailed: async (_provider, cartographics) => {
+        const first = cartographics.at(0)
+        if (first) {
+          first.height = 8848.86
+        }
+        return new Promise(() => {})
+      },
+      loadedHeight: () => 11
+    }
+  )
+  assert.equal(samples[0].height, 8848.86)
+  assert.equal(samples[0].tileLevel, undefined)
+  assert.equal(samples[0].isApproximate, true)
+  assert.equal(samples[1].height, 11)
+  assert.equal(samples[1].source, 'loaded-tiles')
+})

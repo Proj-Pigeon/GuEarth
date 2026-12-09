@@ -20,9 +20,11 @@ type ProfileDegradeReason = 'unavailable' | 'coarse' | null
 const PROFILE_MAX_SAMPLE_LEVEL = 12
 const PROFILE_SAMPLE_DEADLINE_MS = 12_000
 
-const degradeNotices: Record<Exclude<ProfileDegradeReason, null>, string> = {
-  unavailable: '地形源不可用或部分格网未取到，本剖面为粗略估算值',
-  coarse: '地形瓦片仅取到较粗层级，剖面细节为粗略估算值'
+function degradeNoticeOf(reason: Exclude<ProfileDegradeReason, null>): string {
+  if (reason === 'coarse') {
+    return '地形瓦片仅取到较粗层级，剖面细节为粗略估算值'
+  }
+  return '地形源不可用或部分格网未取到，本剖面为粗略估算值'
 }
 
 function degradeReasonOf(samples: readonly TerrainSample[]): ProfileDegradeReason {
@@ -270,7 +272,7 @@ export function RiverLandformPanel({ viewer, onClose }: RiverLandformPanelProps)
         yMax={yMax}
         height={150}
       />
-      {degradeReason && <Alert type='warning' showIcon title={degradeNotices[degradeReason]} />}
+      {degradeReason && <Alert type='warning' showIcon title={degradeNoticeOf(degradeReason)} />}
       {activeReach.facts.map(fact => (
         <div key={fact} className={styles.fact}>
           · {fact}
