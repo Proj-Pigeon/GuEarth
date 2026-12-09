@@ -329,3 +329,52 @@ test('a timed-out most-detailed batch keeps partial heights as approximate', asy
   assert.equal(samples[1].height, 11)
   assert.equal(samples[1].source, 'loaded-tiles')
 })
+
+test('a zero deadline starts no batches at all', async () => {
+  const requestedLevels = []
+  const samples = await sampleTerrainHeights(
+    new Cesium.ArcGISTiledElevationTerrainProvider(),
+    [Cesium.Cartographic.fromDegrees(0, 0)],
+    {
+      deadlineMs: 0,
+      sampleAtLevel: async (_provider, level, cartographics) => {
+        requestedLevels.push(level)
+        for (const cartographic of cartographics) {
+          cartographic.height = 8848.86
+        }
+      },
+      loadedHeight: () => 5.5
+    }
+  )
+  assert.deepEqual(requestedLevels, [])
+  assert.equal(samples[0].height, 5.5)
+  assert.equal(samples[0].source, 'loaded-tiles')
+})
+
+test('a batch resolving after the deadline does not start the next one', async () => {
+  const requestedLevels = []
+  const samples = await sampleTerrainHeights(
+    new Cesium.ArcGISTiledElevationTerrainProvider(),
+    [Cesium.Cartographic.fromDegrees(86.925, 27.988)],
+    {
+      deadlineMs: 60,
+      sampleAtLevel: async (_provider, level, cartographics) => {
+        requestedLevels.push(level)
+        if (level === 16) {
+          await new Promise(resolve => {
+            setTimeout(resolve, 120)
+          })
+          for (const cartographic of cartographics) {
+            cartographic.height = 8848.86
+          }
+          return
+        }
+        return new Promise(() => {})
+      },
+      loadedHeight: () => 9.9
+    }
+  )
+  assert.deepEqual(requestedLevels, [16])
+  assert.equal(samples[0].height, 9.9)
+  assert.equal(samples[0].source, 'loaded-tiles')
+})

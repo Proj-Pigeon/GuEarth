@@ -165,13 +165,13 @@ function isBudgetExhausted(error: unknown): boolean {
   return error instanceof Error && error.message === BUDGET_EXHAUSTED_MESSAGE
 }
 
-function withinBudget<T>(work: Promise<T>, deadline: number): Promise<T> {
-  const remainingMs = deadline - Date.now()
-  if (remainingMs <= 0) {
+function withinDeadline<T>(deadline: number, start: () => Promise<T>): Promise<T> {
+  if (deadline - Date.now() <= 0) {
     return Promise.reject(new Error(BUDGET_EXHAUSTED_MESSAGE))
   }
+  const remainingMs = deadline - Date.now()
   if (!Number.isFinite(remainingMs)) {
-    return work
+    return start()
   }
   let timer: ReturnType<typeof setTimeout> | undefined
   const guard = new Promise<never>((_resolve, reject) => {
@@ -179,7 +179,7 @@ function withinBudget<T>(work: Promise<T>, deadline: number): Promise<T> {
       reject(new Error(BUDGET_EXHAUSTED_MESSAGE))
     }, remainingMs)
   })
-  return Promise.race([work, guard]).finally(() => {
+  return Promise.race([start(), guard]).finally(() => {
     clearTimeout(timer)
   })
 }
@@ -295,7 +295,7 @@ async function fillByLevels(
 ): Promise<LadderOutcome> {
   let remaining = [...pending]
   for (const level of levelsToTry) {
-    if (remaining.length === 0) {
+    if (remaining.length === 0 || deadline - Date.now() <= 0) {
       break
     }
     const attempts: SampleAttempt[] = remaining.map(sample => ({
@@ -303,13 +303,12 @@ async function fillByLevels(
       clone: cloneForSampling(sample.position)
     }))
     try {
-      await withinBudget(
+      await withinDeadline(deadline, () =>
         sampleAtLevel(
           provider,
           level,
           attempts.map(attempt => attempt.clone)
-        ),
-        deadline
+        )
       )
     } catch (error) {
       remaining = settleAttempts(attempts, level, primarySource)
@@ -333,17 +332,19 @@ async function sampleMostDetailedHeights(
   if (pending.length === 0) {
     return { remaining: [...pending], budgetSpent: false }
   }
+  if (deadline - Date.now() <= 0) {
+    return { remaining: [...pending], budgetSpent: true }
+  }
   const attempts: SampleAttempt[] = pending.map(sample => ({
     sample,
     clone: cloneForSampling(sample.position)
   }))
   try {
-    await withinBudget(
+    await withinDeadline(deadline, () =>
       sampleMostDetailed(
         provider,
         attempts.map(attempt => attempt.clone)
-      ),
-      deadline
+      )
     )
     const remaining: PendingSample[] = []
     const reportsAvailabilityLevel =
