@@ -159,19 +159,26 @@ function deadlineOf(deadlineMs: number | undefined): number {
     : Number.POSITIVE_INFINITY
 }
 
-function withinBudget<T>(work: Promise<T>, deadline: number): Promise<T> {
-  const budget = deadline - Date.now()
-  if (budget <= 0) {
+interface SamplingBudget {
+  deadline: number
+  exhausted: boolean
+}
+
+function withinBudget<T>(work: Promise<T>, budget: SamplingBudget): Promise<T> {
+  const remainingMs = budget.deadline - Date.now()
+  if (budget.exhausted || remainingMs <= 0) {
+    budget.exhausted = true
     return Promise.reject(new Error('Terrain sampling budget exhausted'))
   }
-  if (!Number.isFinite(budget)) {
+  if (!Number.isFinite(remainingMs)) {
     return work
   }
   let timer: ReturnType<typeof setTimeout> | undefined
   const guard = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
+      budget.exhausted = true
       reject(new Error('Terrain sampling budget exhausted'))
-    }, budget)
+    }, remainingMs)
   })
   return Promise.race([work, guard]).finally(() => {
     clearTimeout(timer)
@@ -280,11 +287,11 @@ async function fillByLevels(
   primarySource: TerrainSampleSource,
   levelsToTry: readonly number[],
   sampleAtLevel: SampleAtLevel,
-  deadline: number
+  budget: SamplingBudget
 ): Promise<PendingSample[]> {
   let remaining = [...pending]
   for (const level of levelsToTry) {
-    if (remaining.length === 0 || deadline - Date.now() <= 0) {
+    if (remaining.length === 0 || budget.exhausted) {
       break
     }
     const attempts: SampleAttempt[] = remaining.map(sample => ({
@@ -298,10 +305,13 @@ async function fillByLevels(
           level,
           attempts.map(attempt => attempt.clone)
         ),
-        deadline
+        budget
       )
     } catch {
       remaining = settleAttempts(attempts, level, primarySource)
+      if (budget.exhausted) {
+        break
+      }
       continue
     }
     remaining = settleAttempts(attempts, level, primarySource)
@@ -314,9 +324,9 @@ async function sampleMostDetailedHeights(
   pending: readonly PendingSample[],
   primarySource: TerrainSampleSource,
   sampleMostDetailed: SampleMostDetailed,
-  deadline: number
+  budget: SamplingBudget
 ): Promise<PendingSample[]> {
-  if (pending.length === 0) {
+  if (pending.length === 0 || budget.exhausted) {
     return [...pending]
   }
   const attempts: SampleAttempt[] = pending.map(sample => ({
@@ -329,7 +339,7 @@ async function sampleMostDetailedHeights(
         provider,
         attempts.map(attempt => attempt.clone)
       ),
-      deadline
+      budget
     )
     const remaining: PendingSample[] = []
     const reportsAvailabilityLevel =
@@ -382,7 +392,7 @@ export async function sampleTerrainHeights(
   } else {
     const sampleAtLevel = options.sampleAtLevel ?? defaultSampleAtLevel
     const sampleMostDetailed = options.sampleMostDetailed ?? defaultSampleMostDetailed
-    const deadline = deadlineOf(options.deadlineMs)
+    const budget: SamplingBudget = { deadline: deadlineOf(options.deadlineMs), exhausted: false }
     let pending = [...allSamples]
 
     if (kind === 'arcgis') {
@@ -392,7 +402,7 @@ export async function sampleTerrainHeights(
         primarySource,
         arcGisSampleLevels(options.maxLevel ?? ARCGIS_MAX_SAMPLE_LEVEL),
         sampleAtLevel,
-        deadline
+        budget
       )
     } else {
       pending = await sampleMostDetailedHeights(
@@ -400,7 +410,7 @@ export async function sampleTerrainHeights(
         pending,
         primarySource,
         sampleMostDetailed,
-        deadline
+        budget
       )
       if (pending.length > 0) {
         pending = await fillByLevels(
@@ -409,7 +419,7 @@ export async function sampleTerrainHeights(
           primarySource,
           detailedFallbackLevels(options.maxLevel),
           sampleAtLevel,
-          deadline
+          budget
         )
       }
     }
