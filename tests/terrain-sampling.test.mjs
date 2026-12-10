@@ -378,3 +378,32 @@ test('a batch resolving after the deadline does not start the next one', async (
   assert.equal(samples[0].height, 9.9)
   assert.equal(samples[0].source, 'loaded-tiles')
 })
+
+test('a synchronously throwing sampler leaves no orphaned budget timer', async () => {
+  const unhandled = []
+  const onUnhandled = reason => {
+    unhandled.push(reason)
+  }
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    const samples = await sampleTerrainHeights(
+      new Cesium.ArcGISTiledElevationTerrainProvider(),
+      [Cesium.Cartographic.fromDegrees(0, 0)],
+      {
+        deadlineMs: 300,
+        sampleAtLevel: () => {
+          throw new Error('sync fail')
+        },
+        loadedHeight: () => 3.3
+      }
+    )
+    assert.equal(samples[0].height, 3.3)
+    assert.equal(samples[0].source, 'loaded-tiles')
+    await new Promise(resolve => {
+      setTimeout(resolve, 350)
+    })
+    assert.deepEqual(unhandled, [])
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+})

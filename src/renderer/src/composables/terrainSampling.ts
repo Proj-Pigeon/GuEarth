@@ -179,7 +179,14 @@ function withinDeadline<T>(deadline: number, start: () => Promise<T>): Promise<T
       reject(new Error(BUDGET_EXHAUSTED_MESSAGE))
     }, remainingMs)
   })
-  return Promise.race([start(), guard]).finally(() => {
+  let work: Promise<T>
+  try {
+    work = start()
+  } catch (error) {
+    clearTimeout(timer)
+    work = Promise.reject(error instanceof Error ? error : new Error(String(error)))
+  }
+  return Promise.race([work, guard]).finally(() => {
     clearTimeout(timer)
   })
 }
