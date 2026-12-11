@@ -7,6 +7,7 @@ import {
   offscreenConcatPlaylist,
   offscreenFrameDurations,
   offscreenFrameRate,
+  offscreenMotionDurationMs,
   offscreenScriptDurationMs
 } from '../src/main/offscreenTiming.ts'
 
@@ -22,6 +23,19 @@ test('script duration excludes the first scene flight and clamps negative timing
 test('script duration keeps a one second floor', () => {
   assert.equal(offscreenScriptDurationMs([]), 1000)
   assert.equal(offscreenScriptDurationMs([{ dwellMs: 0, flyDurationMs: 0 }]), 1000)
+})
+
+test('motion duration only counts the flights that actually animate the scene', () => {
+  assert.equal(
+    offscreenMotionDurationMs([
+      { dwellMs: 6000, flyDurationMs: 3500 },
+      { dwellMs: 4000, flyDurationMs: 2000 },
+      { dwellMs: -1000, flyDurationMs: -500 }
+    ]),
+    2000
+  )
+  assert.equal(offscreenMotionDurationMs([{ dwellMs: 8000, flyDurationMs: 4000 }]), 0)
+  assert.equal(offscreenMotionDurationMs([]), 0)
 })
 
 test('encoded frame rate preserves wall clock duration when capture drops frames', () => {

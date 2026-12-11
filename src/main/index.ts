@@ -161,6 +161,7 @@ import {
   offscreenConcatPlaylist,
   offscreenFrameDurations,
   offscreenFrameRate,
+  offscreenMotionDurationMs,
   offscreenScriptDurationMs
 } from './offscreenTiming'
 import {
@@ -2866,10 +2867,12 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         'recording',
         `离屏录制 ${frameIndex} 帧 / ${(recordingElapsedMs / 1000).toFixed(1)} 秒，实测约 ${measuredFps.toFixed(1)} FPS`
       )
-      if (measuredFps < OFFSCREEN_MIN_FLUENT_FPS) {
+      const motionMs = offscreenMotionDurationMs(script.scenes)
+      const motionFps = motionMs > 0 ? offscreenFrameRate(frameIndex, motionMs) : null
+      if (motionFps !== null && motionFps < OFFSCREEN_MIN_FLUENT_FPS) {
         logger.warn(
           'recording',
-          `离屏采集帧率偏低（${measuredFps.toFixed(1)} FPS），画面可能不够流畅`
+          `离屏运动段帧率偏低（${motionFps.toFixed(1)} FPS），画面可能不够流畅`
         )
       }
       const durations = offscreenFrameDurations(frameTimes, recordingElapsedMs)
@@ -2967,7 +2970,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         `${(bytes / 1024 / 1024).toFixed(1)} MB`
       )
       shell.showItemInFolder(outputPath)
-      resolve({ path: outputPath, bytes, fps: measuredFps })
+      resolve({ path: outputPath, bytes, fps: motionFps ?? undefined })
     })().catch(error => fail(error))
   })
 }

@@ -14,6 +14,13 @@ export function offscreenScriptDurationMs(scenes: OffscreenSceneTiming[]): numbe
   )
 }
 
+export function offscreenMotionDurationMs(scenes: OffscreenSceneTiming[]): number {
+  return scenes.reduce(
+    (total, scene, index) => total + (index > 0 ? Math.max(0, scene.flyDurationMs) : 0),
+    0
+  )
+}
+
 export function offscreenFrameRate(frameCount: number, elapsedMs: number): number {
   if (!Number.isFinite(frameCount) || frameCount <= 0) {
     return 1
