@@ -33,7 +33,7 @@ test('the default annotation font keeps its share of the recorded frame height',
 })
 
 test('the annotation baseline tracks the drawing default that shapes are authored with', () => {
-  assert.match(drawingSource, new RegExp(`fontSize: ${ANNOTATION_BASELINE_FONT_SIZE},`))
+  assert.ok(drawingSource.includes(`fontSize: ${ANNOTATION_BASELINE_FONT_SIZE},`))
   assert.ok(ANNOTATION_LEGIBILITY_FRAME_SHARE >= 0.025)
   assert.ok(ANNOTATION_LEGIBILITY_FRAME_SHARE <= 0.03)
 })
