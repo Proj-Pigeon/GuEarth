@@ -2751,6 +2751,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       offscreenPaintFrames = 0
       let capturing = false
       let captureLogged = false
+      let capturedWidth = 0
+      let capturedHeight = 0
       let recordingStartedAt = 0
       let frameIndex = 0
       const frameNames: string[] = []
@@ -2770,6 +2772,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         const size = image.getSize()
         if (!captureLogged) {
           captureLogged = true
+          capturedWidth = size.width
+          capturedHeight = size.height
           logger.info(
             'recording',
             `离屏采集 ${size.width}x${size.height}，输出 ${script.width}x${script.height}`
@@ -2874,6 +2878,16 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         return
       }
       const outputFps = Math.min(60, Math.max(1, Math.round(script.fps)))
+      const resamplesToOutput = capturedWidth !== script.width || capturedHeight !== script.height
+      const videoFilters = [
+        ...(resamplesToOutput
+          ? [
+              `scale=${script.width}:${script.height}:force_original_aspect_ratio=decrease:flags=lanczos`,
+              `pad=${script.width}:${script.height}:(ow-iw)/2:(oh-ih)/2:color=black`
+            ]
+          : []),
+        `fps=${outputFps}`
+      ]
       const stderr: Buffer[] = []
       const encoder = spawn(
         ffmpegPath(),
@@ -2889,11 +2903,11 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           '-i',
           'frames.txt',
           '-vf',
-          `scale=${script.width}:${script.height}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${script.width}:${script.height}:(ow-iw)/2:(oh-ih)/2:color=black,fps=${outputFps}`,
+          videoFilters.join(','),
           '-t',
           recordingSeconds.toFixed(6),
           '-an',
-          ...offscreenVideoEncoderArgs,
+          ...offscreenVideoEncoderArgs(normalizePerformanceMode(script.performanceMode), outputFps),
           '-pix_fmt',
           'yuv420p',
           '-movflags',
