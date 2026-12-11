@@ -3,16 +3,20 @@ import { join } from 'node:path'
 
 import type { PerformanceMode } from '../common/performanceBudget'
 
-const OFFSCREEN_VIDEO_BITRATE_BY_MODE: Record<PerformanceMode, number> = {
-  fluent: 4_000_000,
-  balanced: 8_000_000,
-  quality: 12_000_000
-}
-
 const OFFSCREEN_KEYFRAME_INTERVAL_SECONDS = 2
 
+function offscreenVideoBitrate(mode: PerformanceMode): number {
+  if (mode === 'fluent') {
+    return 4_000_000
+  }
+  if (mode === 'quality') {
+    return 12_000_000
+  }
+  return 8_000_000
+}
+
 export function offscreenVideoEncoderArgs(mode: PerformanceMode, fps: number): string[] {
-  const bitrate = OFFSCREEN_VIDEO_BITRATE_BY_MODE[mode]
+  const bitrate = offscreenVideoBitrate(mode)
   const keyframeInterval = Math.max(1, Math.round(OFFSCREEN_KEYFRAME_INTERVAL_SECONDS * fps))
   return [
     '-c:v',
