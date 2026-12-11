@@ -87,9 +87,18 @@ test('offscreen recording keeps the captured aspect ratio instead of stretching'
   assert.match(mainSource, /width: capture\.width,/)
   assert.doesNotMatch(mainSource, /image\.resize\(/)
   assert.match(mainSource, /const frame = image\.toJPEG\(95\)/)
+  assert.match(mainSource, /resamplesToOutput/)
   assert.match(
     mainSource,
-    /scale=\$\{script\.width\}:\$\{script\.height\}:force_original_aspect_ratio=decrease:flags=lanczos,pad=\$\{script\.width\}:\$\{script\.height\}:\(ow-iw\)\/2:\(oh-ih\)\/2:color=black,fps=\$\{outputFps\}/
+    /scale=\$\{script\.width\}:\$\{script\.height\}:force_original_aspect_ratio=decrease:flags=lanczos/
+  )
+  assert.match(
+    mainSource,
+    /pad=\$\{script\.width\}:\$\{script\.height\}:\(ow-iw\)\/2:\(oh-ih\)\/2:color=black/
+  )
+  assert.match(
+    mainSource,
+    /offscreenVideoEncoderArgs\(normalizePerformanceMode\(script\.performanceMode\), outputFps\)/
   )
   assert.match(mainSource, /logger\.info\(\r?\n\s+'recording',\r?\n\s+`离屏采集/)
 })
@@ -179,20 +188,25 @@ test('offscreen recording resolves the bundled LGPL encoder without the retired 
 test('the bundled encoder encodes H.264 with libopenh264 and keeps libx264 out', () => {
   assert.match(
     ffmpegSource,
-    /export const offscreenVideoEncoderArgs = \['-c:v', 'libopenh264', '-profile:v', 'high', '-b:v', '2M'\]/
+    /export function offscreenVideoEncoderArgs\(mode: PerformanceMode, fps: number\): string\[\]/
   )
+  assert.match(ffmpegSource, /fluent: 4_000_000,/)
+  assert.match(ffmpegSource, /balanced: 8_000_000,/)
+  assert.match(ffmpegSource, /quality: 12_000_000/)
+  assert.match(ffmpegSource, /'-c:v',\r?\n\s*'libopenh264',\r?\n\s*'-profile:v',\r?\n\s*'high',/)
   assert.match(
     ffmpegSource,
     /export function resolveFfmpegBinary\(\r?\n\s*appPath: string,\r?\n\s*resourcesPath: string,\r?\n\s*packaged: boolean,\r?\n\s*platform: string = process\.platform\r?\n\s*\): string/
   )
   assert.doesNotMatch(ffmpegSource, /libx264/)
+  assert.match(ffmpegSource, /'-b:v',\r?\n\s*String\(bitrate\),\r?\n\s*'-g',/)
   assert.match(
     mainSource,
     /const recordingSeconds = durations\.reduce\(\(total, seconds\) => total \+ seconds, 0\)/
   )
   assert.match(
     mainSource,
-    /'-t',\r?\n\s*recordingSeconds\.toFixed\(6\),\r?\n\s*'-an',\r?\n\s*\.\.\.offscreenVideoEncoderArgs,\r?\n\s*'-pix_fmt',\r?\n\s*'yuv420p'/
+    /'-t',\r?\n\s*recordingSeconds\.toFixed\(6\),\r?\n\s*'-an',\r?\n\s*\.\.\.offscreenVideoEncoderArgs\(normalizePerformanceMode\(script\.performanceMode\), outputFps\),\r?\n\s*'-pix_fmt',\r?\n\s*'yuv420p'/
   )
 })
 

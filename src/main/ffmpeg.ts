@@ -1,7 +1,30 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const offscreenVideoEncoderArgs = ['-c:v', 'libopenh264', '-profile:v', 'high', '-b:v', '2M']
+import type { PerformanceMode } from '../common/performanceBudget'
+
+const OFFSCREEN_VIDEO_BITRATE_BY_MODE: Record<PerformanceMode, number> = {
+  fluent: 4_000_000,
+  balanced: 8_000_000,
+  quality: 12_000_000
+}
+
+const OFFSCREEN_KEYFRAME_INTERVAL_SECONDS = 2
+
+export function offscreenVideoEncoderArgs(mode: PerformanceMode, fps: number): string[] {
+  const bitrate = OFFSCREEN_VIDEO_BITRATE_BY_MODE[mode]
+  const keyframeInterval = Math.max(1, Math.round(OFFSCREEN_KEYFRAME_INTERVAL_SECONDS * fps))
+  return [
+    '-c:v',
+    'libopenh264',
+    '-profile:v',
+    'high',
+    '-b:v',
+    String(bitrate),
+    '-g',
+    String(keyframeInterval)
+  ]
+}
 
 function binaryFileName(platform: string): string {
   return platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
