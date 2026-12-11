@@ -269,7 +269,6 @@ const OFFSCREEN_PLAY_TIMEOUT_MARGIN_MS = 90_000
 const OFFSCREEN_PREPARE_TIMEOUT_MS = 180_000
 const OFFSCREEN_MIN_FLUENT_FPS = 24
 const OFFSCREEN_MAX_PENDING_FRAMES = 24
-// 新建窗口会被系统钳制到主屏尺寸，离屏录制窗口先按小尺寸创建再撑到目标尺寸。
 const OFFSCREEN_BOOTSTRAP_WIDTH = 640
 const OFFSCREEN_BOOTSTRAP_HEIGHT = 360
 
@@ -2632,6 +2631,25 @@ async function removeStaleOffscreenDirectories(directory: string): Promise<void>
   }
 }
 
+function createRecorderWindowSizedForOutput(width: number, height: number): BrowserWindow {
+  const window = new BrowserWindow({
+    show: false,
+    frame: false,
+    width: OFFSCREEN_BOOTSTRAP_WIDTH,
+    height: OFFSCREEN_BOOTSTRAP_HEIGHT,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      offscreen: true,
+      backgroundThrottling: false,
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  window.setContentSize(width, height)
+  return window
+}
+
 function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<RecordingSaveResult> {
   return new Promise((resolve, reject) => {
     let settled = false
@@ -2728,24 +2746,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
       const outputPath = join(directory, `GuEarth-${stamp}-${randomUUID().slice(0, 8)}.mp4`)
       const targetFps = script.fps
-      recorderWindow = new BrowserWindow({
-        show: false,
-        frame: false,
-        width: OFFSCREEN_BOOTSTRAP_WIDTH,
-        height: OFFSCREEN_BOOTSTRAP_HEIGHT,
-        webPreferences: {
-          preload: join(__dirname, '../preload/index.js'),
-          offscreen: true,
-          backgroundThrottling: false,
-          sandbox: false,
-          contextIsolation: true,
-          nodeIntegration: false
-        }
-      })
+      recorderWindow = createRecorderWindowSizedForOutput(script.width, script.height)
       const window = recorderWindow
-      // 创建时的尺寸会被系统钳制到主屏工作区，只有创建后再设置内容区才能拿到目标分辨率。
-      // 采集面小于输出尺寸时，成片只能由 ffmpeg 放大插值得到，标注文字会明显发糊。
-      window.setContentSize(script.width, script.height)
       logger.info(
         'recording',
         `离屏录制窗口内容区 ${window.getContentSize().join('x')}，目标输出 ${script.width}x${script.height}`
