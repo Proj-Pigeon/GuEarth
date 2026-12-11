@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync, rmSync } from 'node:fs'
 import {
@@ -148,6 +149,7 @@ import {
   removeLaboratoryProvider,
   saveLaboratoryProvider
 } from './laboratory'
+import { writeRawVideoFrame } from './offscreenFrames'
 import {
   deliverMacOffscreenVideo,
   deliverMacOffscreenVideoComplete,
@@ -158,10 +160,10 @@ import type { OffscreenMacSessionHost } from './offscreenMac'
 import { resolveOffscreenEntry } from './offscreenPaths'
 import {
   offscreenCaptureSize,
-  offscreenConcatPlaylist,
-  offscreenFrameDurations,
   offscreenFrameRate,
-  offscreenScriptDurationMs
+  offscreenFrameSlots,
+  offscreenScriptDurationMs,
+  offscreenTailSlots
 } from './offscreenTiming'
 import {
   ensureTyphoons,
@@ -270,7 +272,7 @@ const OFFSCREEN_SWEEP_GRACE_MS = 900_000
 const OFFSCREEN_PLAY_TIMEOUT_MARGIN_MS = 90_000
 const OFFSCREEN_PREPARE_TIMEOUT_MS = 180_000
 const OFFSCREEN_MIN_FLUENT_FPS = 24
-const OFFSCREEN_MAX_PENDING_FRAMES = 24
+const OFFSCREEN_MAX_PENDING_RAW_FRAMES = 6
 
 let settingsPath = ''
 let tileCachePath = ''
@@ -2720,8 +2722,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       if (settled) {
         return
       }
-      const frameDirectory = createdTempDir
-      const temporaryPath = join(frameDirectory, 'recording.mp4.part')
+      const temporaryPath = join(createdTempDir, 'recording.mp4.part')
       const now = new Date()
       const pad = (value: number): string => String(value).padStart(2, '0')
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
@@ -2757,22 +2758,72 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       })
       offscreenPaintStartedAt = Date.now()
       offscreenPaintFrames = 0
+      const outputFps = Math.min(60, Math.max(1, Math.round(script.fps)))
       let capturing = false
       let captureLogged = false
       let recordingStartedAt = 0
       let frameIndex = 0
-      const frameNames: string[] = []
-      const frameTimes: number[] = []
+      let emittedSlots = 0
+      let lastFrame: Buffer | null = null
+      let encoder: ChildProcess | null = null
+      let encoderExit: Promise<number | null> | null = null
+      const activeEncoder = (): ChildProcess | null => encoder
+      const stderr: Buffer[] = []
       let frameWrite: Promise<void> = Promise.resolve()
       let pendingFrames = 0
+      let droppedFrames = 0
+      const startRawVideoEncoder = (width: number, height: number): void => {
+        const child = spawn(
+          ffmpegPath(),
+          [
+            '-hide_banner',
+            '-loglevel',
+            'error',
+            '-y',
+            '-f',
+            'rawvideo',
+            '-pixel_format',
+            'bgra',
+            '-video_size',
+            `${width}x${height}`,
+            '-framerate',
+            String(outputFps),
+            '-i',
+            'pipe:0',
+            '-vf',
+            `scale=${script.width}:${script.height}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${script.width}:${script.height}:(ow-iw)/2:(oh-ih)/2:color=black`,
+            '-an',
+            ...offscreenVideoEncoderArgs,
+            '-pix_fmt',
+            'yuv420p',
+            '-movflags',
+            '+faststart',
+            '-f',
+            'mp4',
+            temporaryPath
+          ],
+          { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] }
+        )
+        child.stdin?.on('error', error => {
+          fail(error)
+        })
+        child.stderr?.on('data', (chunk: Buffer) => {
+          stderr.push(chunk)
+        })
+        encoder = child
+        ffmpeg = child
+        encoderExit = new Promise<number | null>((resolveClose, rejectClose) => {
+          child.once('error', rejectClose)
+          child.once('close', resolveClose)
+        })
+      }
       window.webContents.on('paint', (_event, _dirty, image) => {
         offscreenPaintFrames += 1
-        if (
-          settled ||
-          !capturing ||
-          image.isEmpty() ||
-          pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES
-        ) {
+        if (settled || !capturing || image.isEmpty()) {
+          return
+        }
+        if (pendingFrames >= OFFSCREEN_MAX_PENDING_RAW_FRAMES) {
+          droppedFrames += 1
           return
         }
         const size = image.getSize()
@@ -2786,18 +2837,25 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           if (Math.abs(size.width / size.height - script.width / script.height) > 0.02) {
             logger.warn('recording', '离屏采集比例与输出比例不一致，将以补边方式适配')
           }
+          startRawVideoEncoder(size.width, size.height)
         }
-        const frame = image.toJPEG(95)
-        if (frame.length === 0) {
+        const bitmap = image.toBitmap()
+        if (bitmap.length !== size.width * size.height * 4) {
+          fail(
+            new Error(
+              `离屏帧位图尺寸异常：${bitmap.length} 字节，应为 ${size.width * size.height * 4} 字节`
+            )
+          )
           return
         }
-        const name = `frame-${String(frameIndex).padStart(8, '0')}.jpg`
-        frameNames.push(name)
-        frameTimes.push(Date.now() - recordingStartedAt)
+        const captureTimeMs = Date.now() - recordingStartedAt
+        const repeatedSlots = offscreenFrameSlots(captureTimeMs, emittedSlots, outputFps)
+        emittedSlots += repeatedSlots
         frameIndex += 1
+        lastFrame = bitmap
         pendingFrames += 1
         frameWrite = frameWrite
-          .then(() => writeFile(join(frameDirectory, name), frame))
+          .then(() => writeRawVideoFrame(activeEncoder(), bitmap, repeatedSlots))
           .catch(error => {
             fail(error)
           })
@@ -2853,6 +2911,13 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         return
       }
       window.webContents.stopPainting()
+      const tailFrame = lastFrame
+      const tailSlots = offscreenTailSlots(recordingElapsedMs, emittedSlots, outputFps)
+      if (tailFrame && tailSlots > 0) {
+        frameWrite = frameWrite.then(() =>
+          writeRawVideoFrame(activeEncoder(), tailFrame, tailSlots)
+        )
+      }
       await frameWrite
       if (settled) {
         return
@@ -2872,55 +2937,11 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           `离屏采集帧率偏低（${measuredFps.toFixed(1)} FPS），画面可能不够流畅`
         )
       }
-      const durations = offscreenFrameDurations(frameTimes, recordingElapsedMs)
-      const recordingSeconds = durations.reduce((total, seconds) => total + seconds, 0)
-      await writeFile(
-        join(frameDirectory, 'frames.txt'),
-        offscreenConcatPlaylist(frameNames, durations),
-        'utf8'
-      )
-      if (settled) {
-        return
+      if (droppedFrames > 0) {
+        logger.warn('recording', `离屏编码跟不上采集，丢弃 ${droppedFrames} 帧并以重复帧补齐时长`)
       }
-      const outputFps = Math.min(60, Math.max(1, Math.round(script.fps)))
-      const stderr: Buffer[] = []
-      const encoder = spawn(
-        ffmpegPath(),
-        [
-          '-hide_banner',
-          '-loglevel',
-          'error',
-          '-y',
-          '-f',
-          'concat',
-          '-safe',
-          '0',
-          '-i',
-          'frames.txt',
-          '-vf',
-          `scale=${script.width}:${script.height}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${script.width}:${script.height}:(ow-iw)/2:(oh-ih)/2:color=black,fps=${outputFps}`,
-          '-t',
-          recordingSeconds.toFixed(6),
-          '-an',
-          ...offscreenVideoEncoderArgs,
-          '-pix_fmt',
-          'yuv420p',
-          '-movflags',
-          '+faststart',
-          '-f',
-          'mp4',
-          temporaryPath
-        ],
-        { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], cwd: frameDirectory }
-      )
-      ffmpeg = encoder
-      encoder.stderr?.on('data', (chunk: Buffer) => {
-        stderr.push(chunk)
-      })
-      const code = await new Promise<number | null>((resolveClose, rejectClose) => {
-        encoder.once('error', rejectClose)
-        encoder.once('close', resolveClose)
-      }).catch(error => {
+      activeEncoder()?.stdin?.end()
+      const code = await (encoderExit ?? Promise.resolve(null)).catch(error => {
         throw error instanceof Error ? error : new Error(String(error))
       })
       if (settled) {
@@ -2947,7 +2968,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       if (settled) {
         return
       }
-      await rm(frameDirectory, { recursive: true, force: true }).catch(() => {})
+      await rm(createdTempDir, { recursive: true, force: true }).catch(() => {})
       if (settled) {
         return
       }
