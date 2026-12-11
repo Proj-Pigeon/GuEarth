@@ -2,17 +2,12 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
 import { test } from 'vite-plus/test'
 
 const require = createRequire(import.meta.url)
-const probePath = join(
-  dirname(fileURLToPath(import.meta.url)),
-  'fixtures',
-  'offscreen-window-probe.cjs'
-)
+const probePath = join(import.meta.dirname, 'fixtures', 'offscreen-window-probe.cjs')
 
 function electronBinary() {
   try {
@@ -26,14 +21,21 @@ function electronBinary() {
 // 这条用例要真的开一个 Electron 窗口，只在桌面环境下有意义：
 // 默认跳过，GUEARTH_OSR_TEST=1 时运行（无显示器的 CI 里不要打开）。
 const binary = electronBinary()
-const skip =
-  process.env.GUEARTH_OSR_TEST !== '1'
-    ? '设置 GUEARTH_OSR_TEST=1 才会拉起 Electron 探针'
-    : !binary
-      ? '未找到 Electron 可执行文件'
-      : process.platform === 'linux' && !process.env.DISPLAY
-        ? 'Linux 下没有 DISPLAY'
-        : false
+
+function skipReason() {
+  if (process.env.GUEARTH_OSR_TEST !== '1') {
+    return '设置 GUEARTH_OSR_TEST=1 才会拉起 Electron 探针'
+  }
+  if (!binary) {
+    return '未找到 Electron 可执行文件'
+  }
+  if (process.platform === 'linux' && !process.env.DISPLAY) {
+    return 'Linux 下没有 DISPLAY'
+  }
+  return false
+}
+
+const skip = skipReason()
 
 function runProbe(width, height) {
   const env = { ...process.env }
@@ -45,7 +47,7 @@ function runProbe(width, height) {
     timeout: 120_000
   })
   const line = output.split(/\r?\n/).find(entry => entry.startsWith('PROBE '))
-  assert.ok(line, `探针没有输出结果：${output.slice(-500)}`)
+  assert.ok(line, `探针没有输出结果：${String(output).slice(-500)}`)
   return JSON.parse(line.slice('PROBE '.length))
 }
 

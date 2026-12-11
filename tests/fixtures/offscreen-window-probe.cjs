@@ -1,6 +1,6 @@
-// Electron 探针：验证离屏录制窗口能否真正达到目标采集尺寸。
-// 由 tests/offscreen-window.test.mjs 拉起，也可手动执行：
-//   electron tests/fixtures/offscreen-window-probe.cjs 1920 1080
+// 探针：验证离屏录制窗口能否真正达到目标采集尺寸。
+// 由 tests/offscreen-window.test.mjs 拉起，也可直接运行：
+// 直接运行 electron tests/fixtures/offscreen-window-probe.cjs 1920 1080
 const { app, BrowserWindow } = require('electron')
 
 const targetWidth = Number(process.argv[2] ?? 1920)
@@ -10,9 +10,11 @@ const BOOTSTRAP_HEIGHT = 360
 const PAGE =
   'data:text/html,<body style="margin:0;background:%2300ff00"><div style="position:fixed;inset:0;background:%2300ff00"></div></body>'
 
-app.on('window-all-closed', () => {})
+app.on('window-all-closed', () => {
+  // 探针由 finish() 主动退出，不要跟随窗口关闭
+})
 
-app.whenReady().then(() => {
+void app.whenReady().then(() => {
   const window = new BrowserWindow({
     show: false,
     frame: false,
@@ -28,10 +30,12 @@ app.whenReady().then(() => {
       return
     }
     done = true
-    console.log('PROBE ' + JSON.stringify(result))
+    console.log(`PROBE ${JSON.stringify(result)}`)
     try {
       window.destroy()
-    } catch {}
+    } catch {
+      // 窗口可能已被销毁，忽略
+    }
     app.quit()
   }
   window.webContents.on('paint', (_event, _dirty, image) => {
@@ -53,9 +57,9 @@ app.whenReady().then(() => {
     window.webContents.startPainting()
     window.webContents.setFrameRate(10)
   })
-  window.loadURL(PAGE)
+  void window.loadURL(PAGE)
   setTimeout(
     () => finish({ target: { width: targetWidth, height: targetHeight }, timeout: true }),
-    15000
+    15_000
   )
 })
