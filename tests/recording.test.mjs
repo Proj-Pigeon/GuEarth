@@ -20,12 +20,16 @@ const scenePlayerSource = await readFile(
   new URL('../src/renderer/src/composables/useScenePlayer.ts', import.meta.url),
   'utf8'
 )
+const windSource = await readFile(
+  new URL('../src/renderer/src/components/WindParticles.tsx', import.meta.url),
+  'utf8'
+)
 const ffmpegSource = await readFile(new URL('../src/main/ffmpeg.ts', import.meta.url), 'utf8')
 
 test('offscreen recording has an isolated Cesium entry', () => {
   assert.match(viteSource, /offscreen: resolve\('src\/renderer\/offscreen\.html'\)/)
   assert.match(offscreenHtml, /src="\/src\/offscreen\.tsx"/)
-  assert.match(offscreenSource, /requestRenderMode: false/)
+  assert.match(offscreenSource, /requestRenderMode: true/)
   assert.match(offscreenSource, /async function play\(script: OffscreenRecordingScript\)/)
   assert.match(offscreenSource, /viewer\.camera\.flyTo/)
   assert.match(
@@ -379,9 +383,20 @@ test('offscreen annotations reuse the in-app shape styling', () => {
 test('offscreen capture renders without multisampling', () => {
   assert.match(
     offscreenSource,
-    /contextOptions: \{ webgl: \{ preserveDrawingBuffer: true, antialias: false \} \}/
+    /contextOptions: \{ webgl: \{ preserveDrawingBuffer: false, antialias: false \} \}/
   )
   assert.match(offscreenSource, /viewer\.scene\.msaaSamples = 1/)
+})
+
+test('the offscreen recorder renders on demand and stops the wind frame source while static', () => {
+  assert.match(offscreenSource, /requestRenderMode: true/)
+  assert.match(offscreenSource, /maximumRenderTimeChange: Number\.POSITIVE_INFINITY/)
+  assert.match(offscreenSource, /paused=\{windPaused\}/)
+  assert.match(offscreenSource, /setRecordingWindPaused\(true\)/)
+  assert.match(offscreenSource, /setRecordingWindPaused\(false\)/)
+  assert.match(windSource, /paused\?: boolean/)
+  assert.match(windSource, /pausedRef\.current\) \{\r?\n\s+return/)
+  assert.match(windSource, /syncAnimationRef\.current = syncAnimation/)
 })
 
 test('the visible mirror reduces its resolution during recording and restores it after', () => {

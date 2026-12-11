@@ -75,32 +75,41 @@ const viewer = new Cesium.Viewer(container, {
   homeButton: false,
   infoBox: false,
   selectionIndicator: false,
-  requestRenderMode: false,
+  requestRenderMode: true,
+  maximumRenderTimeChange: Number.POSITIVE_INFINITY,
   useBrowserRecommendedResolution: true,
-  contextOptions: { webgl: { preserveDrawingBuffer: true, antialias: false } }
+  contextOptions: { webgl: { preserveDrawingBuffer: false, antialias: false } }
 })
 viewer.scene.msaaSamples = 1
 
 let recordingPerformanceMode: PerformanceMode = 'balanced'
 let setRecordingPerformanceMode: (mode: PerformanceMode) => void = () => {}
+let setRecordingWindPaused: (paused: boolean) => void = () => {}
 
 function OffscreenOverlays({ viewer: cesiumViewer }: { viewer: Cesium.Viewer }) {
   useThematicLayers(cesiumViewer, { autoFocus: false })
   const overlays = useClimateStore(state => state.overlays)
   const ensoPhase = useClimateStore(state => state.ensoPhase)
   const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(recordingPerformanceMode)
+  const [windPaused, setWindPaused] = useState(true)
   useEffect(() => {
     setRecordingPerformanceMode = setPerformanceMode
+    setRecordingWindPaused = setWindPaused
     setPerformanceMode(recordingPerformanceMode)
     return () => {
       setRecordingPerformanceMode = () => {}
+      setRecordingWindPaused = () => {}
     }
   }, [])
 
   return (
     <>
       {overlays['wind-particles'] && (
-        <WindParticles viewer={cesiumViewer} performanceMode={performanceMode} />
+        <WindParticles
+          viewer={cesiumViewer}
+          performanceMode={performanceMode}
+          paused={windPaused}
+        />
       )}
       {overlays['frontal-cyclone'] && <FrontalCyclone viewer={cesiumViewer} />}
       {overlays.typhoon && <TyphoonOverlay viewer={cesiumViewer} />}
@@ -282,6 +291,7 @@ function scheduleDrapeRefresh(): void {
         polyline.positions = new Cesium.ConstantProperty(terrainSurfacePositions(viewer, path))
       }
     }
+    viewer.scene.requestRender()
   }, OFFSCREEN_DRAPE_REFRESH_MS)
 }
 
@@ -410,6 +420,7 @@ function setCamera(camera: SceneCamera): void {
   reportCameraClamp(view)
   viewer.camera.cancelFlight()
   viewer.camera.setView({ destination: view.destination, orientation: view.orientation })
+  viewer.scene.requestRender()
 }
 
 function flyCamera(camera: SceneCamera, durationMs: number): Promise<void> {
@@ -539,6 +550,7 @@ async function prepare(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   viewer.resize()
   applyRecordingBudget(script)
+  setRecordingWindPaused(true)
   const views = recordingPrewarmViews(script.scenes)
   const originalScreenSpaceError = viewer.scene.globe.maximumScreenSpaceError
   centerTarget = script.centerTarget
@@ -578,11 +590,13 @@ async function play(script: OffscreenRecordingScript): Promise<void> {
     addAnnotations(script, scene.id)
     drawOverlay()
     viewer.scene.requestRender()
+    setRecordingWindPaused(false)
     if (index === 0) {
       setCamera(scene.snapshot.camera)
     } else {
       await flyCamera(scene.snapshot.camera, scene.flyDurationMs)
     }
+    setRecordingWindPaused(true)
     drawOverlay()
     await holdScene(Math.max(0, scene.dwellMs))
   }

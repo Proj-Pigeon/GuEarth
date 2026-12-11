@@ -12,6 +12,7 @@ import styles from './WindParticles.module.css'
 export interface WindParticlesProps {
   viewer?: Cesium.Viewer
   performanceMode?: PerformanceMode
+  paused?: boolean
 }
 
 interface Particle {
@@ -68,14 +69,21 @@ function wrapLon(lon: number): number {
   return ((((lon + 180) % 360) + 360) % 360) - 180
 }
 
-export function WindParticles({ viewer, performanceMode }: WindParticlesProps) {
+export function WindParticles({ viewer, performanceMode, paused }: WindParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const storeMode = useGlobeStore(state => state.performanceMode)
   const modeRef = useRef(performanceMode ?? storeMode)
+  const pausedRef = useRef(paused === true)
+  const syncAnimationRef = useRef<() => void>(() => {})
   const committedMode = performanceMode ?? storeMode
   useLayoutEffect(() => {
     modeRef.current = committedMode
   }, [committedMode])
+
+  useEffect(() => {
+    pausedRef.current = paused === true
+    syncAnimationRef.current()
+  }, [paused])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -490,7 +498,7 @@ export function WindParticles({ viewer, performanceMode }: WindParticlesProps) {
 
     function animate(now: number): void {
       animationFrame = 0
-      if (document.hidden || !activeViewer || activeViewer.isDestroyed()) {
+      if (document.hidden || !activeViewer || activeViewer.isDestroyed() || pausedRef.current) {
         return
       }
       if (!lastTime || now - lastTime >= particleBudget(modeRef.current).windFrameIntervalMs) {
@@ -501,7 +509,7 @@ export function WindParticles({ viewer, performanceMode }: WindParticlesProps) {
 
     function syncAnimation(): void {
       stopAnimation()
-      if (!document.hidden && activeViewer && !activeViewer.isDestroyed()) {
+      if (!document.hidden && !pausedRef.current && activeViewer && !activeViewer.isDestroyed()) {
         viewDirty = true
         animationFrame = requestAnimationFrame(animate)
       }
@@ -511,10 +519,12 @@ export function WindParticles({ viewer, performanceMode }: WindParticlesProps) {
     resizeObserver.observe(canvas)
     window.addEventListener('resize', resizeCanvas)
     document.addEventListener('visibilitychange', syncAnimation)
+    syncAnimationRef.current = syncAnimation
     resizeCanvas()
     syncAnimation()
 
     return () => {
+      syncAnimationRef.current = () => {}
       stopAnimation()
       resizeObserver.disconnect()
       window.removeEventListener('resize', resizeCanvas)
