@@ -54,5 +54,8 @@ app.whenReady().then(() => {
     window.webContents.setFrameRate(10)
   })
   window.loadURL(PAGE)
-  setTimeout(() => finish({ target: { width: targetWidth, height: targetHeight }, timeout: true }), 15000)
+  setTimeout(
+    () => finish({ target: { width: targetWidth, height: targetHeight }, timeout: true }),
+    15000
+  )
 })

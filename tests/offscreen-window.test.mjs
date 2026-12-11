@@ -8,7 +8,11 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'vite-plus/test'
 
 const require = createRequire(import.meta.url)
-const probePath = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'offscreen-window-probe.cjs')
+const probePath = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'fixtures',
+  'offscreen-window-probe.cjs'
+)
 
 function electronBinary() {
   try {
