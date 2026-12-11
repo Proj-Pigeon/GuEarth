@@ -1,25 +1,78 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { test } from 'vite-plus/test'
 
-import { findFfmpegBinary } from '../src/main/ffmpeg.ts'
-import { offscreenConcatPlaylist, offscreenFrameDurations } from '../src/main/offscreenTiming.ts'
+import { findFfmpegBinary, offscreenVideoEncoderArgs } from '../src/main/ffmpeg.ts'
+import { writeRawVideoFrame } from '../src/main/offscreenFrames.ts'
 
 const ffmpegPath = findFfmpegBinary(fileURLToPath(new URL('..', import.meta.url)), '', false)
+const skip = ffmpegPath ? false : '内置 ffmpeg 不可用（运行 npm run fetch:ffmpeg 获取）'
+const OUTPUT_WIDTH = 640
+const OUTPUT_HEIGHT = 360
 
-function run(args, cwd) {
-  const result = spawnSync(ffmpegPath, args, { cwd, encoding: 'utf8', windowsHide: true })
-  assert.equal(result.status, 0, result.stderr || 'ffmpeg failed')
-  return `${result.stdout ?? ''}${result.stderr ?? ''}`
+function solidBgraFrame(width, height) {
+  const frame = Buffer.alloc(width * height * 4, 255)
+  for (let offset = 0; offset < frame.length; offset += 4) {
+    frame[offset] = 0
+    frame[offset + 1] = 0
+    frame[offset + 2] = 255
+  }
+  return frame
+}
+
+function rawVideoArgs(width, height, fps) {
+  return [
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-y',
+    '-f',
+    'rawvideo',
+    '-pixel_format',
+    'bgra',
+    '-video_size',
+    `${width}x${height}`,
+    '-framerate',
+    String(fps),
+    '-i',
+    'pipe:0',
+    '-vf',
+    `scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:(ow-iw)/2:(oh-ih)/2:color=black`,
+    '-an',
+    ...offscreenVideoEncoderArgs,
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    '-f',
+    'mp4',
+    'recording.mp4'
+  ]
+}
+
+function encodeRawFrames({ directory, width, height, fps, frames }) {
+  const frame = solidBgraFrame(width, height)
+  const input = Buffer.concat(Array.from({ length: frames }, () => frame))
+  const result = spawnSync(ffmpegPath, rawVideoArgs(width, height, fps), {
+    cwd: directory,
+    input,
+    windowsHide: true
+  })
+  assert.equal(result.status, 0, String(result.stderr ?? 'ffmpeg failed'))
 }
 
 function probe(fileName, cwd) {
-  return run(['-hide_banner', '-i', fileName, '-f', 'null', '-'], cwd)
+  const result = spawnSync(ffmpegPath, ['-hide_banner', '-i', fileName, '-f', 'null', '-'], {
+    cwd,
+    encoding: 'utf8',
+    windowsHide: true
+  })
+  return `${result.stdout ?? ''}${result.stderr ?? ''}`
 }
 
 function probeDurationSeconds(text) {
@@ -28,163 +81,86 @@ function probeDurationSeconds(text) {
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3])
 }
 
-test(
-  'encoded container keeps the final frame duration',
-  { skip: ffmpegPath ? false : '内置 ffmpeg 不可用（运行 npm run fetch:ffmpeg 获取）' },
-  () => {
-    const directory = mkdtempSync(join(tmpdir(), 'guearth-container-'))
-    try {
-      run(
-        [
-          '-hide_banner',
-          '-loglevel',
-          'error',
-          '-y',
-          '-f',
-          'lavfi',
-          '-i',
-          'testsrc=size=320x240:rate=30',
-          '-frames:v',
-          '20',
-          'frame-%08d.jpg'
-        ],
-        directory
-      )
+function decodeFirstPixel(fileName, cwd) {
+  const result = spawnSync(
+    ffmpegPath,
+    [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-i',
+      fileName,
+      '-frames:v',
+      '1',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-'
+    ],
+    { cwd, windowsHide: true, maxBuffer: 64 * 1024 * 1024 }
+  )
+  assert.equal(result.status, 0, String(result.stderr ?? 'ffmpeg failed'))
+  return [...result.stdout.subarray(0, 3)]
+}
 
-      const frames = Array.from(
-        { length: 20 },
-        (_value, index) => `frame-${String(index + 1).padStart(8, '0')}.jpg`
-      )
-      const frameTimes = frames.map((_name, index) => index * (1000 / 30))
-      const tailMs = 900
-      const recordingElapsedMs = frameTimes[frameTimes.length - 1] + tailMs
-      const durations = offscreenFrameDurations(frameTimes, recordingElapsedMs)
-      const expected = durations.reduce((total, value) => total + value, 0)
-      assert.ok(Math.abs(expected - 1.533) < 0.01, `逐帧时长合计应为 1.533 秒，实际 ${expected}`)
-
-      writeFileSync(
-        join(directory, 'frames.txt'),
-        offscreenConcatPlaylist(frames, durations),
-        'utf8'
-      )
-      run(
-        [
-          '-hide_banner',
-          '-loglevel',
-          'error',
-          '-y',
-          '-f',
-          'concat',
-          '-safe',
-          '0',
-          '-i',
-          'frames.txt',
-          '-vf',
-          'scale=640:360:force_original_aspect_ratio=decrease:flags=lanczos,pad=640:360:(ow-iw)/2:(oh-ih)/2:color=black,fps=30',
-          '-t',
-          expected.toFixed(6),
-          '-an',
-          '-c:v',
-          'libopenh264',
-          '-profile:v',
-          'high',
-          '-b:v',
-          '2M',
-          '-pix_fmt',
-          'yuv420p',
-          '-movflags',
-          '+faststart',
-          '-f',
-          'mp4',
-          'recording.mp4'
-        ],
-        directory
-      )
-
-      const info = probe('recording.mp4', directory)
-      const encoded = probeDurationSeconds(info)
-      assert.match(info, /Video: h264/)
-      assert.ok(
-        encoded >= expected - 0.05,
-        `成片时长 ${encoded.toFixed(2)}s 短于逐帧时长合计 ${expected.toFixed(2)}s`
-      )
-      assert.ok(
-        encoded <= expected + 0.2,
-        `成片时长 ${encoded.toFixed(2)}s 明显长于逐帧时长合计 ${expected.toFixed(2)}s`
-      )
-    } finally {
-      rmSync(directory, { recursive: true, force: true })
-    }
+test('raw BGRA frames keep the wall clock duration on a fixed frame rate stream', { skip }, () => {
+  const directory = mkdtempSync(join(tmpdir(), 'guearth-raw-duration-'))
+  try {
+    encodeRawFrames({ directory, width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT, fps: 30, frames: 45 })
+    const encoded = probeDurationSeconds(probe('recording.mp4', directory))
+    assert.ok(Math.abs(encoded - 1.5) < 0.12, `成片时长 ${encoded.toFixed(2)}s，应约为 1.5s`)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
   }
-)
+})
+
+test('raw frames are scaled and padded to the requested output size', { skip }, () => {
+  const directory = mkdtempSync(join(tmpdir(), 'guearth-raw-size-'))
+  try {
+    encodeRawFrames({ directory, width: 1237, height: 776, fps: 30, frames: 6 })
+    assert.match(probe('recording.mp4', directory), new RegExp(`${OUTPUT_WIDTH}x${OUTPUT_HEIGHT}`))
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('raw frames carry their colours through the encoder without a channel swap', { skip }, () => {
+  const directory = mkdtempSync(join(tmpdir(), 'guearth-raw-colour-'))
+  try {
+    encodeRawFrames({ directory, width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT, fps: 30, frames: 6 })
+    const [red, green, blue] = decodeFirstPixel('recording.mp4', directory)
+    assert.ok(red > 180, `红通道 ${red}，说明 BGRA 行序被正确解释`)
+    assert.ok(green < 80 && blue < 80, `绿/蓝通道 ${green}/${blue}，说明没有通道互换`)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 test(
-  'encoded container matches the requested output size',
-  { skip: ffmpegPath ? false : '内置 ffmpeg 不可用（运行 npm run fetch:ffmpeg 获取）' },
-  () => {
-    const directory = mkdtempSync(join(tmpdir(), 'guearth-size-'))
+  'the frame writer pushes repeated raw frames into a live encoder',
+  { skip, timeout: 60_000 },
+  async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'guearth-raw-pipe-'))
+    const child = spawn(ffmpegPath, rawVideoArgs(OUTPUT_WIDTH, OUTPUT_HEIGHT, 30), {
+      cwd: directory,
+      windowsHide: true,
+      stdio: ['pipe', 'ignore', 'pipe']
+    })
     try {
-      run(
-        [
-          '-hide_banner',
-          '-loglevel',
-          'error',
-          '-y',
-          '-f',
-          'lavfi',
-          '-i',
-          'testsrc=size=1237x776:rate=30',
-          '-frames:v',
-          '6',
-          'frame-%08d.jpg'
-        ],
-        directory
-      )
-      const frames = Array.from(
-        { length: 6 },
-        (_value, index) => `frame-${String(index + 1).padStart(8, '0')}.jpg`
-      )
-      const durations = frames.map(() => 1 / 30)
-      const seconds = durations.reduce((total, value) => total + value, 0)
-      writeFileSync(
-        join(directory, 'frames.txt'),
-        offscreenConcatPlaylist(frames, durations),
-        'utf8'
-      )
-      run(
-        [
-          '-hide_banner',
-          '-loglevel',
-          'error',
-          '-y',
-          '-f',
-          'concat',
-          '-safe',
-          '0',
-          '-i',
-          'frames.txt',
-          '-vf',
-          'scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=black,fps=30',
-          '-t',
-          seconds.toFixed(6),
-          '-an',
-          '-c:v',
-          'libopenh264',
-          '-profile:v',
-          'high',
-          '-b:v',
-          '2M',
-          '-pix_fmt',
-          'yuv420p',
-          '-f',
-          'mp4',
-          'recording.mp4'
-        ],
-        directory
-      )
-      const info = probe('recording.mp4', directory)
-      assert.match(info, /1920x1080/)
+      const stderr = []
+      child.stderr.on('data', chunk => stderr.push(chunk))
+      const closed = new Promise(resolveClose => {
+        child.once('close', code => resolveClose(code))
+      })
+      await writeRawVideoFrame(child, solidBgraFrame(OUTPUT_WIDTH, OUTPUT_HEIGHT), 30)
+      child.stdin.end()
+      const code = await closed
+      assert.equal(code, 0, Buffer.concat(stderr).toString('utf8').trim())
+      const encoded = probeDurationSeconds(probe('recording.mp4', directory))
+      assert.ok(Math.abs(encoded - 1) < 0.12, `重复帧时长 ${encoded.toFixed(2)}s，应约为 1s`)
     } finally {
+      child.stdin.destroy()
       rmSync(directory, { recursive: true, force: true })
     }
   }
