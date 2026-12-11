@@ -132,8 +132,10 @@ test('offscreen recording gates capture without stalling the paint stream and ke
   assert.match(mainSource, /丢弃 \$\{droppedFrames\} 帧并以重复帧补齐时长/)
   assert.match(
     mainSource,
-    /const repeatedSlots = offscreenFrameSlots\(captureTimeMs, emittedSlots, outputFps\)/
+    /const gapSlots = offscreenFrameSlots\(captureTimeMs, emittedSlots, outputFps\)/
   )
+  assert.match(mainSource, /await writeRawVideoFrame\(activeEncoder\(\), previousFrame, gapSlots\)/)
+  assert.match(mainSource, /emittedSlots \+= gapSlots \+ 1/)
   assert.match(
     mainSource,
     /const tailSlots = offscreenTailSlots\(recordingElapsedMs, emittedSlots, outputFps\)/

@@ -55,7 +55,7 @@ function slotAt(elapsedMs: number, fps: number): number {
 }
 
 export function offscreenFrameSlots(elapsedMs: number, emittedSlots: number, fps: number): number {
-  return Math.max(1, slotAt(elapsedMs, fps) - emittedSlots)
+  return Math.max(0, slotAt(elapsedMs, fps) - emittedSlots)
 }
 
 export function offscreenTailSlots(elapsedMs: number, emittedSlots: number, fps: number): number {

@@ -2708,6 +2708,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       if (!directory) {
         throw new Error('请先选择可用的视频保存文件夹')
       }
+      const encoderBinary = ffmpegPath()
       await removeStaleOffscreenDirectories(directory)
       if (settled) {
         return
@@ -2774,7 +2775,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       let droppedFrames = 0
       const startRawVideoEncoder = (width: number, height: number): void => {
         const child = spawn(
-          ffmpegPath(),
+          encoderBinary,
           [
             '-hide_banner',
             '-loglevel',
@@ -2813,8 +2814,11 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         encoder = child
         ffmpeg = child
         encoderExit = new Promise<number | null>((resolveClose, rejectClose) => {
-          child.once('error', rejectClose)
           child.once('close', resolveClose)
+          child.once('error', rejectClose)
+        })
+        void encoderExit.catch(error => {
+          fail(error)
         })
       }
       window.webContents.on('paint', (_event, _dirty, image) => {
@@ -2849,13 +2853,19 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           return
         }
         const captureTimeMs = Date.now() - recordingStartedAt
-        const repeatedSlots = offscreenFrameSlots(captureTimeMs, emittedSlots, outputFps)
-        emittedSlots += repeatedSlots
+        const gapSlots = offscreenFrameSlots(captureTimeMs, emittedSlots, outputFps)
+        const previousFrame = lastFrame
+        emittedSlots += gapSlots + 1
         frameIndex += 1
         lastFrame = bitmap
         pendingFrames += 1
         frameWrite = frameWrite
-          .then(() => writeRawVideoFrame(activeEncoder(), bitmap, repeatedSlots))
+          .then(async () => {
+            if (previousFrame && gapSlots > 0) {
+              await writeRawVideoFrame(activeEncoder(), previousFrame, gapSlots)
+            }
+            await writeRawVideoFrame(activeEncoder(), bitmap, 1)
+          })
           .catch(error => {
             fail(error)
           })

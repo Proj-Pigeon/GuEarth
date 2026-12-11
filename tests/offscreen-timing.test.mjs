@@ -58,29 +58,29 @@ test('capture size shrinks width when only the height is constrained', () => {
   assert.ok(Math.abs(narrow.width / narrow.height - 16 / 9) < 0.01)
 })
 
-test('a frame captured on schedule occupies exactly one output slot', () => {
-  assert.equal(offscreenFrameSlots(0, 0, 30), 1)
-  assert.equal(offscreenFrameSlots(1000 / 30, 1, 30), 1)
-  assert.equal(offscreenFrameSlots(1000, 29, 30), 1)
-  assert.equal(offscreenFrameSlots(24_000, 719, 30), 1)
+test('a frame captured on schedule leaves no gap for the previous frame', () => {
+  assert.equal(offscreenFrameSlots(0, 0, 30), 0)
+  assert.equal(offscreenFrameSlots(1000 / 30, 1, 30), 0)
+  assert.equal(offscreenFrameSlots(1000, 30, 30), 0)
+  assert.equal(offscreenFrameSlots(24_000, 720, 30), 0)
 })
 
-test('a frame captured after a stall repeats so the timeline keeps its wall clock length', () => {
-  const stallSlots = offscreenFrameSlots(2000, 30, 30)
-  assert.equal(stallSlots, 30)
-  assert.equal((30 + stallSlots) / 30, 2)
+test('a frame captured after a stall leaves the gap to the previous frame', () => {
+  assert.equal(offscreenFrameSlots(2000, 30, 30), 30)
+  assert.equal(offscreenFrameSlots(2000, 31, 30), 29)
+  assert.equal(offscreenFrameSlots(500, 1, 30), 14)
 })
 
-test('repeated slots stay monotonic across a jittery capture timeline', () => {
+test('gap slots stay monotonic across a jittery capture timeline', () => {
   const captures = [0, 34, 70, 96, 130, 900]
   let emitted = 0
-  const slots = captures.map(capturedAt => {
-    const repeated = offscreenFrameSlots(capturedAt, emitted, 30)
-    emitted += repeated
-    return repeated
+  const gaps = captures.map(capturedAt => {
+    const gap = offscreenFrameSlots(capturedAt, emitted, 30)
+    emitted += gap + 1
+    return gap
   })
-  assert.deepEqual(slots, [1, 1, 1, 1, 1, 22])
-  assert.equal(emitted, 27)
+  assert.deepEqual(gaps, [0, 0, 0, 0, 0, 22])
+  assert.equal(emitted, 28)
 })
 
 test('tail slots complete the recorded duration without ever going negative', () => {
@@ -92,6 +92,6 @@ test('tail slots complete the recorded duration without ever going negative', ()
 test('slot math falls back to a usable frame rate and clock', () => {
   assert.equal(offscreenFrameSlots(1000, 0, 0), 30)
   assert.equal(offscreenFrameSlots(1000, 0, Number.NaN), 30)
-  assert.equal(offscreenFrameSlots(-500, 0, 30), 1)
+  assert.equal(offscreenFrameSlots(-500, 0, 30), 0)
   assert.equal(offscreenTailSlots(Number.POSITIVE_INFINITY, 0, 30), 0)
 })
