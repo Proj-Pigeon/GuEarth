@@ -1,5 +1,6 @@
 import * as Cesium from 'cesium'
 
+import { ANNOTATION_BASELINE_FONT_SIZE } from '../../../common/recordingAnnotationScale'
 import type { GeoPosition } from '../../../preload'
 import { DEFAULT_DRAW_STYLE } from '../stores/drawing'
 import { polygonArea } from './polygonArea'
@@ -37,14 +38,32 @@ export function transientMirrorShape(
 }
 
 export const SHAPE_COLOR = Cesium.Color.fromCssColorString('#1677ff')
+const POINT_PIXEL_SIZE = 10
+const POINT_OUTLINE_WIDTH = 2
+const POINT_MINIMUM_OUTLINE_WIDTH = 2
+const LABEL_OUTLINE_MINIMUM_WIDTH = 3
+const LABEL_OUTLINE_WIDTH_PER_FONT_SIZE = 0.12
+const LABEL_PIXEL_OFFSET_PER_FONT_SIZE = 0.92
+
+function labelOutlineWidthFor(fontSize: number): number {
+  return Math.max(
+    LABEL_OUTLINE_MINIMUM_WIDTH,
+    Math.round(fontSize * LABEL_OUTLINE_WIDTH_PER_FONT_SIZE)
+  )
+}
+
+function labelPixelOffsetFor(fontSize: number): number {
+  return -Math.round(fontSize * LABEL_PIXEL_OFFSET_PER_FONT_SIZE)
+}
+
 export const LABEL_STYLE: Cesium.LabelGraphics.ConstructorOptions = {
-  font: '13px SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace',
+  font: `${ANNOTATION_BASELINE_FONT_SIZE}px SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace`,
   fillColor: Cesium.Color.WHITE,
   outlineColor: Cesium.Color.BLACK,
-  outlineWidth: 3,
+  outlineWidth: labelOutlineWidthFor(ANNOTATION_BASELINE_FONT_SIZE),
   style: Cesium.LabelStyle.FILL_AND_OUTLINE,
   verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-  pixelOffset: new Cesium.Cartesian2(0, -12),
+  pixelOffset: new Cesium.Cartesian2(0, labelPixelOffsetFor(ANNOTATION_BASELINE_FONT_SIZE)),
   heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
   disableDepthTestDistance: Number.POSITIVE_INFINITY
 }
@@ -212,12 +231,15 @@ export function measurementFor(kind: ShapeVisual['kind'], cartesians: Cesium.Car
   return ''
 }
 
-export function pointGraphics(color: Cesium.Color): Cesium.PointGraphics.ConstructorOptions {
+export function pointGraphics(
+  color: Cesium.Color,
+  scale = 1
+): Cesium.PointGraphics.ConstructorOptions {
   return {
     color,
-    pixelSize: 10,
+    pixelSize: Math.round(POINT_PIXEL_SIZE * scale),
     outlineColor: Cesium.Color.WHITE,
-    outlineWidth: 2,
+    outlineWidth: Math.max(POINT_MINIMUM_OUTLINE_WIDTH, Math.round(POINT_OUTLINE_WIDTH * scale)),
     heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
     disableDepthTestDistance: Number.POSITIVE_INFINITY
   }
@@ -250,6 +272,8 @@ export function shapeLabelOptions(
     font: `${shape.fontSize}px ${shape.fontFamily}`,
     fillColor: textColor,
     outlineColor: textOutlineColor(textColor),
+    outlineWidth: labelOutlineWidthFor(shape.fontSize),
+    pixelOffset: new Cesium.Cartesian2(0, labelPixelOffsetFor(shape.fontSize)),
     showBackground: shape.kind === 'text' && shape.textFrame,
     backgroundColor: Cesium.Color.WHITE.withAlpha(0.94),
     backgroundPadding: new Cesium.Cartesian2(8, 4)

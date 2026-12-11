@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 
 import { normalizePerformanceMode, performanceBudget } from '../../common/performanceBudget'
 import type { PerformanceMode } from '../../common/performanceBudget'
+import { overlayRasterScale, recordingAnnotationScale } from '../../common/recordingAnnotationScale'
 import type {
   OffscreenPrewarmQuality,
   OffscreenRecordingProgress,
@@ -133,6 +134,7 @@ let advanceResolve: (() => void) | null = null
 let currentTitle = ''
 let currentNarration = ''
 let terrainLighting = false
+let annotationScale = 1
 
 function requestSkipPrewarm(): void {
   prewarmSkipped = true
@@ -149,6 +151,11 @@ function applyRecordingBudget(script: OffscreenRecordingScript): void {
   viewer.scene.globe.tileCacheSize = budget.tileCacheSize
   viewer.scene.globe.depthTestAgainstTerrain = budget.depthTestAgainstTerrain
   viewer.scene.msaaSamples = 1
+  viewer.scene.requestRender()
+}
+
+function applyRecordingAnnotationScale(outputHeight: number): void {
+  annotationScale = recordingAnnotationScale(outputHeight)
   viewer.scene.requestRender()
 }
 
@@ -205,8 +212,15 @@ function resizeOverlay(): void {
   if (!overlayCanvas) {
     return
   }
-  const width = Math.max(2, viewer.canvas.clientWidth || window.innerWidth)
-  const height = Math.max(2, viewer.canvas.clientHeight || window.innerHeight)
+  const rasterScale = overlayRasterScale(annotationScale)
+  const width = Math.max(
+    2,
+    Math.round((viewer.canvas.clientWidth || window.innerWidth) * rasterScale)
+  )
+  const height = Math.max(
+    2,
+    Math.round((viewer.canvas.clientHeight || window.innerHeight) * rasterScale)
+  )
   if (overlayCanvas.width !== width || overlayCanvas.height !== height) {
     overlayCanvas.width = width
     overlayCanvas.height = height
@@ -296,9 +310,9 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
       color: annotation.color,
       textColor: annotation.textColor,
       fontFamily: annotation.fontFamily,
-      fontSize: annotation.fontSize,
+      fontSize: annotation.fontSize * annotationScale,
       textFrame: annotation.textFrame,
-      lineWidth: annotation.lineWidth
+      lineWidth: annotation.lineWidth * annotationScale
     }
     const cartesians = shape.positions.map(toCartesian)
     if (cartesians.length === 0) {
@@ -309,7 +323,7 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
     let drapedPath: Cesium.Cartographic[] | undefined
     if (shape.kind === 'point') {
       options.position = surfacePosition(cartesians[0])
-      options.point = pointGraphics(color)
+      options.point = pointGraphics(color, annotationScale)
     } else {
       options.position = surfacePosition(centroidOf(cartesians))
       if (shape.kind === 'polygon') {
@@ -539,6 +553,7 @@ async function prepare(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   viewer.resize()
   applyRecordingBudget(script)
+  applyRecordingAnnotationScale(script.height)
   const views = recordingPrewarmViews(script.scenes)
   const originalScreenSpaceError = viewer.scene.globe.maximumScreenSpaceError
   centerTarget = script.centerTarget
@@ -568,6 +583,7 @@ async function play(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   advancePending = false
   viewer.resize()
+  applyRecordingAnnotationScale(script.height)
   for (let index = 0; index < script.scenes.length; index += 1) {
     const scene = script.scenes[index]
     reportProgress('recording', index, script.scenes.length)

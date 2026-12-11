@@ -79,6 +79,34 @@ test('point graphics match the in-app drawing style', () => {
   assert.equal(graphics.disableDepthTestDistance, Number.POSITIVE_INFINITY)
 })
 
+test('point markers grow with the recorded output scale', () => {
+  const color = Cesium.Color.fromCssColorString('#fa541c')
+  const scaled = pointGraphics(color, 2.1639)
+  assert.equal(scaled.pixelSize, 22)
+  assert.equal(scaled.outlineWidth, 4)
+  assert.equal(pointGraphics(color, 1).pixelSize, 10)
+})
+
+test('label outlines and offsets keep their authored proportions as the font grows', () => {
+  const cartesians = positions.map(position =>
+    Cesium.Cartesian3.fromDegrees(position.longitude, position.latitude)
+  )
+  const labelAt = fontSize =>
+    shapeLabelOptions(
+      { kind: 'point', positions, annotation: '珠峰', ...STYLE, fontSize },
+      cartesians
+    )
+  const baseline = labelAt(13)
+  assert.equal(baseline.outlineWidth, 3)
+  assert.equal(baseline.pixelOffset.y, -12)
+  const recorded = labelAt(28)
+  assert.equal(recorded.outlineWidth, 3)
+  assert.equal(recorded.pixelOffset.y, -26)
+  const fourK = labelAt(56)
+  assert.equal(fourK.outlineWidth, 7)
+  assert.equal(fourK.pixelOffset.y, -52)
+})
+
 test('polygon fill uses a quarter opacity of the shape colour', () => {
   const color = Cesium.Color.fromCssColorString('#fa541c')
   const graphics = polygonGraphics(
