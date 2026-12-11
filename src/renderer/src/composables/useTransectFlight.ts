@@ -1,4 +1,9 @@
 import {
+  isPlausibleTerrainHeight,
+  sampleTerrainHeights
+} from '@renderer/composables/terrainSampling'
+import type { TerrainSample } from '@renderer/composables/terrainSampling'
+import {
   bearingDeg,
   exaggeratedSurfaceHeightM,
   groundProfileImplausible,
@@ -11,12 +16,10 @@ import {
 import type { TransectWaypoint } from '@renderer/lib/transect'
 import { useGlobeStore } from '@renderer/stores/globe'
 import { useZonationStore } from '@renderer/stores/zonation'
-import { detailedSamplingTerrain } from '@renderer/terrain/terrainRegistry'
 import * as Cesium from 'cesium'
 
 import { performanceBudget } from '../../../common/performanceBudget'
 import type { PerformanceMode } from '../../../common/performanceBudget'
-import { isAvailabilityStripped } from '../../../common/terrainAvailability'
 
 const SAMPLE_DEADLINE_MS = 30_000
 const SAMPLE_RETRY_DEADLINE_MS = 8000
@@ -160,25 +163,8 @@ function samplesPerLeg(waypointCount: number): number {
   )
 }
 
-const detailedTerrainProviders = new Map<string, Promise<Cesium.TerrainProvider>>()
-
-function resolveSamplingTerrainProvider(viewer: Cesium.Viewer): Promise<Cesium.TerrainProvider> {
-  const active = viewer.terrainProvider
-  if (!isAvailabilityStripped(active)) {
-    return Promise.resolve(active)
-  }
-  const id = useGlobeStore.getState().terrainProviderId
-  const create = detailedSamplingTerrain(id)
-  if (!create) {
-    return Promise.resolve(active)
-  }
-  let provider = detailedTerrainProviders.get(id)
-  if (!provider) {
-    provider = create()
-    detailedTerrainProviders.set(id, provider)
-    provider.catch(() => detailedTerrainProviders.delete(id))
-  }
-  return provider.catch(() => active)
+function isReliableGroundSample(sample: TerrainSample): boolean {
+  return sample.source === 'ellipsoid' || !sample.isApproximate
 }
 
 export async function sampleTransectGround(
@@ -205,45 +191,36 @@ export async function sampleTransectGround(
     Cesium.Cartographic.fromDegrees(longitude, latitude)
   )
   onProgress?.({ stage: 'sampling', completed: 0, total: path.length })
-  const samplingProvider = await resolveSamplingTerrainProvider(viewer)
-  const outcome = await Promise.race([
-    Cesium.sampleTerrainMostDetailed(samplingProvider, cartographics)
-      .then(() => 'resolved' as const)
-      .catch(() => 'rejected' as const),
-    delay(SAMPLE_DEADLINE_MS).then(() => 'timeout' as const)
-  ])
-  let heights: number[]
-  let detailedSampling = outcome === 'resolved'
-  if (outcome === 'rejected') {
-    const retried = await Promise.race([
-      Cesium.sampleTerrainMostDetailed(samplingProvider, cartographics)
-        .then(() => true)
-        .catch(() => false),
-      delay(SAMPLE_RETRY_DEADLINE_MS).then(() => false)
+  const sampleWithDeadline = async (deadlineMs: number) => {
+    const failed = { samples: [] as TerrainSample[], ok: false }
+    return Promise.race([
+      sampleTerrainHeights(terrainProvider, cartographics, {
+        maxLevel: 13,
+        loadedHeight: point => viewer.scene.globe.getHeight(point)
+      })
+        .then(samples => ({ samples, ok: true }))
+        .catch(() => failed),
+      delay(deadlineMs).then(() => failed)
     ])
-    detailedSampling = retried
   }
-  if (detailedSampling) {
-    heights = path.map((_, index) => {
-      const height = cartographics[index].height
-      return Number.isFinite(height) ? height : Number.NaN
-    })
-  } else {
-    heights = path.map(() => Number.NaN)
+  let outcome = await sampleWithDeadline(SAMPLE_DEADLINE_MS)
+  if (!outcome.ok) {
+    outcome = await sampleWithDeadline(SAMPLE_RETRY_DEADLINE_MS)
   }
-  let fallbackCount = 0
+  const samples = outcome.samples
+  const detailedSampling =
+    outcome.ok && samples.length === path.length && samples.every(isReliableGroundSample)
+  let fallbackCount = samples.filter(sample => sample.source === 'loaded-tiles').length
   let holeCount = 0
-  const finalHeights = heights.map((height, index) => {
-    if (Number.isFinite(height)) {
-      return height
+  const finalHeights = cartographics.map((cartographic, index) => {
+    const sample = samples.at(index)
+    if (sample && sample.height !== null) {
+      return sample.height
     }
-    const [longitude, latitude] = path[index]
-    const fallback = viewer.scene.globe.getHeight(
-      Cesium.Cartographic.fromDegrees(longitude, latitude)
-    )
-    if (fallback !== undefined && Number.isFinite(fallback)) {
+    const loaded = viewer.scene.globe.getHeight(cartographic)
+    if (isPlausibleTerrainHeight(loaded)) {
       fallbackCount += 1
-      return fallback
+      return loaded
     }
     holeCount += 1
     return 0

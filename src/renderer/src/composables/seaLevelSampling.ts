@@ -1,3 +1,4 @@
+import { sampleTerrainHeights } from '@renderer/composables/terrainSampling'
 import { useFailureStore } from '@renderer/stores/failure'
 import {
   buildLandMask,
@@ -13,6 +14,9 @@ import {
 import * as Cesium from 'cesium'
 
 export type SeaSampleOutcome = 'ready' | 'partial' | 'terrain-required' | 'failed'
+
+const SEA_SAMPLE_MAX_LEVEL = 10
+const SEA_SAMPLE_DEADLINE_MS = 20_000
 
 let maskPromise: Promise<boolean> | undefined
 let maskDegradeReported = false
@@ -62,17 +66,20 @@ export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleO
     }
     const points = coastalZones.flatMap(zone => gridPointsOf(zone))
     const cartographics = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
+    const loadedHeights = (): number[] =>
+      cartographics.map(cartographic => viewer.scene.globe.getHeight(cartographic) ?? Number.NaN)
     try {
-      const sampled = await Cesium.sampleTerrainMostDetailed(viewer.terrainProvider, cartographics)
+      const sampled = await sampleTerrainHeights(viewer.terrainProvider, cartographics, {
+        maxLevel: SEA_SAMPLE_MAX_LEVEL,
+        deadlineMs: SEA_SAMPLE_DEADLINE_MS,
+        loadedHeight: cartographic => viewer.scene.globe.getHeight(cartographic)
+      })
       recordSamples(
         points,
-        sampled.map(cartographic => cartographic.height)
+        sampled.map(sample => sample.height ?? Number.NaN)
       )
     } catch {
-      recordSamples(
-        points,
-        cartographics.map(cartographic => viewer.scene.globe.getHeight(cartographic) ?? Number.NaN)
-      )
+      recordSamples(points, loadedHeights())
     }
     if (heightCache.size === 0) {
       seaSamplingStatus.value = 'idle'

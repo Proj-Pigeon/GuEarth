@@ -1,4 +1,6 @@
 import { Alert, Button } from '@renderer/components/ui'
+import { sampleTerrainHeights } from '@renderer/composables/terrainSampling'
+import type { TerrainSample } from '@renderer/composables/terrainSampling'
 import * as Cesium from 'cesium'
 import { Loader2Icon, XIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -11,6 +13,34 @@ import styles from './RiverLandformPanel.module.css'
 export interface RiverLandformPanelProps {
   viewer?: Cesium.Viewer
   onClose: () => void
+}
+
+type ProfileDegradeReason = 'unavailable' | 'ellipsoid' | 'coarse' | null
+
+const PROFILE_MAX_SAMPLE_LEVEL = 12
+const PROFILE_SAMPLE_DEADLINE_MS = 12_000
+
+function degradeNoticeOf(reason: Exclude<ProfileDegradeReason, null>): string {
+  if (reason === 'ellipsoid') {
+    return '当前为平滑球面地形，没有真实高程数据，剖面高度均为 0'
+  }
+  if (reason === 'coarse') {
+    return '地形瓦片仅取到较粗层级，剖面细节为粗略估算值'
+  }
+  return '地形源不可用或部分格网未取到，本剖面为粗略估算值'
+}
+
+function degradeReasonOf(samples: readonly TerrainSample[]): ProfileDegradeReason {
+  if (samples.some(sample => sample.source === 'ellipsoid')) {
+    return 'ellipsoid'
+  }
+  if (samples.some(sample => sample.height === null || sample.source === 'loaded-tiles')) {
+    return 'unavailable'
+  }
+  if (samples.some(sample => sample.isApproximate)) {
+    return 'coarse'
+  }
+  return null
 }
 
 interface RiverReach {
@@ -100,7 +130,7 @@ export function RiverLandformPanel({ viewer, onClose }: RiverLandformPanelProps)
   const [activeReach, setActiveReach] = useState<RiverReach>(reaches[0])
   const [profile, setProfile] = useState<[number, number][]>([])
   const [sampling, setSampling] = useState(false)
-  const [degraded, setDegraded] = useState(false)
+  const [degradeReason, setDegradeReason] = useState<ProfileDegradeReason>(null)
 
   const activeReachRef = useRef<RiverReach>(reaches[0])
   const sampleSeqRef = useRef(0)
@@ -119,42 +149,33 @@ export function RiverLandformPanel({ viewer, onClose }: RiverLandformPanelProps)
         return
       }
       setSampling(true)
-      setDegraded(false)
+      setDegradeReason(null)
       try {
         const points = interpolate(reach.waypoints)
         const cartographics = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
         let heights: number[]
-        let isDegraded = false
+        let reason: ProfileDegradeReason = 'unavailable'
         try {
-          const sampled = await Cesium.sampleTerrainMostDetailed(
-            targetViewer.terrainProvider,
-            cartographics
-          )
+          const sampled = await sampleTerrainHeights(targetViewer.terrainProvider, cartographics, {
+            maxLevel: PROFILE_MAX_SAMPLE_LEVEL,
+            deadlineMs: PROFILE_SAMPLE_DEADLINE_MS,
+            loadedHeight: item => targetViewer.scene.globe.getHeight(item)
+          })
           if (sampleSeqRef.current !== seq || targetViewer.isDestroyed()) {
             return
           }
-          heights = sampled.map(item =>
-            Number.isFinite(item.height)
-              ? item.height
-              : (targetViewer.scene.globe.getHeight(
-                  Cesium.Cartographic.fromDegrees(
-                    (item.longitude * 180) / Math.PI,
-                    (item.latitude * 180) / Math.PI
-                  )
-                ) ?? 0)
-          )
-          isDegraded = sampled.some(item => !Number.isFinite(item.height))
+          heights = sampled.map(item => item.height ?? 0)
+          reason = degradeReasonOf(sampled)
         } catch {
           if (sampleSeqRef.current !== seq || targetViewer.isDestroyed()) {
             return
           }
           heights = cartographics.map(item => targetViewer.scene.globe.getHeight(item) ?? 0)
-          isDegraded = true
         }
         if (sampleSeqRef.current !== seq) {
           return
         }
-        setDegraded(isDegraded)
+        setDegradeReason(reason)
         let distance = 0
         setProfile(
           points.map((point, index) => {
@@ -257,9 +278,7 @@ export function RiverLandformPanel({ viewer, onClose }: RiverLandformPanelProps)
         yMax={yMax}
         height={150}
       />
-      {degraded && (
-        <Alert type='warning' showIcon title='地形源不可用或部分格网未取到，本剖面为粗略估算值' />
-      )}
+      {degradeReason && <Alert type='warning' showIcon title={degradeNoticeOf(degradeReason)} />}
       {activeReach.facts.map(fact => (
         <div key={fact} className={styles.fact}>
           · {fact}

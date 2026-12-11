@@ -1,9 +1,4 @@
-import {
-  Cartesian3,
-  Cartographic,
-  EllipsoidTerrainProvider,
-  sampleTerrainMostDetailed
-} from 'cesium'
+import { Cartesian3, Cartographic, EllipsoidTerrainProvider } from 'cesium'
 import type { Scene } from 'cesium'
 
 import {
@@ -15,6 +10,7 @@ import {
   flightSampleCeilingM,
   planFlightCameraHeight
 } from '../lib/flightFraming.ts'
+import { sampleTerrainHeights } from './terrainSampling.ts'
 
 const FLIGHT_TERRAIN_TIMEOUT_MS = 4000
 
@@ -89,7 +85,7 @@ export async function resolveFlightDestination(
   let clearTerrainTimeout: (() => void) | undefined
   try {
     const sampled = await Promise.race([
-      sampleTerrainMostDetailed(scene.terrainProvider, positions, false),
+      sampleTerrainHeights(scene.terrainProvider, positions, { maxLevel: 16 }),
       new Promise<undefined>(resolve => {
         // oxlint-disable-next-line unicorn/no-useless-undefined -- `resolve` of a `Promise<undefined>` requires its argument
         const timer = setTimeout(() => resolve(undefined), FLIGHT_TERRAIN_TIMEOUT_MS)
@@ -99,23 +95,30 @@ export async function resolveFlightDestination(
     if (request?.isCancelled?.()) {
       return undefined
     }
-    const centerGround = sampled?.[0]?.height
-    if (centerGround === undefined || !Number.isFinite(centerGround)) {
+    const centerSample = sampled?.at(0)
+    const centerGround = centerSample?.height
+    if (typeof centerGround !== 'number' || !Number.isFinite(centerGround)) {
       return deliver(conservativeFlightHeightM(height, exaggeration, relativeHeight))
     }
+    const framedHeight = planFlightCameraHeight({
+      requestedHeightM: height,
+      centerGroundM: centerGround,
+      relief: offsets.map((offset, index) => ({
+        distanceM: offset.distanceM,
+        groundM: sampled?.at(index + 1)?.height ?? Number.NaN
+      })),
+      verticalExaggeration: exaggeration,
+      relativeHeightM: relativeHeight,
+      pitchRadians: pitch,
+      fovYRadians: fovY
+    })
+    const hasCoarseSample = (sampled ?? []).some(
+      sample => sample.height !== null && sample.isApproximate
+    )
     return deliver(
-      planFlightCameraHeight({
-        requestedHeightM: height,
-        centerGroundM: centerGround,
-        relief: offsets.map((offset, index) => ({
-          distanceM: offset.distanceM,
-          groundM: sampled?.[index + 1]?.height ?? Number.NaN
-        })),
-        verticalExaggeration: exaggeration,
-        relativeHeightM: relativeHeight,
-        pitchRadians: pitch,
-        fovYRadians: fovY
-      })
+      hasCoarseSample
+        ? Math.max(framedHeight, conservativeFlightHeightM(height, exaggeration, relativeHeight))
+        : framedHeight
     )
   } catch {
     if (request?.isCancelled?.()) {

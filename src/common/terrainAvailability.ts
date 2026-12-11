@@ -4,6 +4,7 @@ export interface TileAvailabilitySource {
 
 interface AvailabilityFlagged {
   _hasAvailability?: boolean
+  _tilesAvailable?: unknown
 }
 
 const availabilityStripped = new WeakSet()
@@ -14,6 +15,7 @@ export function withoutTileAvailability<Terrain extends TileAvailabilitySource>(
   availabilityStripped.add(terrain)
   const flagged = terrain as Terrain & AvailabilityFlagged
   flagged._hasAvailability = false
+  flagged._tilesAvailable = undefined
   flagged.getTileDataAvailable = () => {}
   return terrain
 }

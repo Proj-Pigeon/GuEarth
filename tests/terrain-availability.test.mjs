@@ -8,6 +8,7 @@ function availabilityProbe() {
   const state = { availabilityRequests: 0 }
   const terrain = {
     _hasAvailability: true,
+    _tilesAvailable: { id: 'level-0-only' },
     tilingScheme: { id: 'probe' },
     getTileDataAvailable(x, y, level) {
       state.availabilityRequests += 1
@@ -40,6 +41,7 @@ test('the availability flag is cleared too, so the geometry path stops requestin
   const { state, terrain } = availabilityProbe()
   const wrapped = withoutTileAvailability(terrain)
   assert.equal(wrapped._hasAvailability, false)
+  assert.equal(wrapped._tilesAvailable, undefined)
   for (let level = 0; level < 4; level += 1) {
     assert.equal(await wrapped.requestTileGeometry(0, 0, level), 'geometry')
   }
