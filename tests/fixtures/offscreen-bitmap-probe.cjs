@@ -31,6 +31,7 @@ void app.whenReady().then(() => {
     }
   })
   let latest = { error: 'no-paint' }
+  let settleTimer = 0
   const settle = () => {
     process.stdout.write(`PROBE ${JSON.stringify({ color, ...latest })}`)
     app.exit(0)
@@ -53,10 +54,12 @@ void app.whenReady().then(() => {
       corner: pixelAt(1, 1),
       center: pixelAt(Math.floor(size.width / 2), Math.floor(size.height / 2))
     }
+    if (!settleTimer) {
+      settleTimer = setTimeout(settle, PROBE_SETTLE_MS)
+    }
   })
   window.webContents.once('did-finish-load', () => window.webContents.startPainting())
   void window.loadURL(`data:text/html,${encodeURIComponent(probeDocument(color))}`)
-  setTimeout(settle, PROBE_SETTLE_MS)
   setTimeout(() => {
     process.stdout.write(`PROBE ${JSON.stringify({ color, error: 'timeout' })}`)
     app.exit(0)

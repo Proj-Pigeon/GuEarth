@@ -119,7 +119,10 @@ test('raw frames are scaled and padded to the requested output size', { skip }, 
   const directory = mkdtempSync(join(tmpdir(), 'guearth-raw-size-'))
   try {
     encodeRawFrames({ directory, width: 1237, height: 776, fps: 30, frames: 6 })
-    assert.match(probe('recording.mp4', directory), new RegExp(`${OUTPUT_WIDTH}x${OUTPUT_HEIGHT}`))
+    assert.ok(
+      probe('recording.mp4', directory).includes(`${OUTPUT_WIDTH}x${OUTPUT_HEIGHT}`),
+      `成片尺寸应为 ${OUTPUT_WIDTH}x${OUTPUT_HEIGHT}`
+    )
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
