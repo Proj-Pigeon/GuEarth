@@ -392,6 +392,7 @@ test('the offscreen recorder renders on demand and stops the wind frame source w
   assert.match(offscreenSource, /requestRenderMode: true/)
   assert.match(offscreenSource, /maximumRenderTimeChange: Number\.POSITIVE_INFINITY/)
   assert.match(offscreenSource, /paused=\{windPaused\}/)
+  assert.match(offscreenSource, /const \[windPaused, setWindPaused\] = useState\(false\)/)
   assert.match(offscreenSource, /setRecordingWindPaused\(true\)/)
   assert.match(offscreenSource, /setRecordingWindPaused\(false\)/)
   assert.match(windSource, /paused\?: boolean/)

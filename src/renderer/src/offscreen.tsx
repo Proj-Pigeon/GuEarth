@@ -91,7 +91,7 @@ function OffscreenOverlays({ viewer: cesiumViewer }: { viewer: Cesium.Viewer }) 
   const overlays = useClimateStore(state => state.overlays)
   const ensoPhase = useClimateStore(state => state.ensoPhase)
   const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(recordingPerformanceMode)
-  const [windPaused, setWindPaused] = useState(true)
+  const [windPaused, setWindPaused] = useState(false)
   useEffect(() => {
     setRecordingPerformanceMode = setPerformanceMode
     setRecordingWindPaused = setWindPaused
@@ -550,7 +550,6 @@ async function prepare(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   viewer.resize()
   applyRecordingBudget(script)
-  setRecordingWindPaused(true)
   const views = recordingPrewarmViews(script.scenes)
   const originalScreenSpaceError = viewer.scene.globe.maximumScreenSpaceError
   centerTarget = script.centerTarget
