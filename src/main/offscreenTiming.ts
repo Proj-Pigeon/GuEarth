@@ -48,27 +48,16 @@ export function offscreenCaptureSize(
   return { width, height }
 }
 
-export function offscreenFrameDurations(frameTimesMs: number[], totalMs: number): number[] {
-  const minimumSeconds = 1 / 240
-  return frameTimesMs.map((capturedAt, index) => {
-    const next = index + 1 < frameTimesMs.length ? frameTimesMs[index + 1] : totalMs
-    const seconds = (next - capturedAt) / 1000
-    return Number.isFinite(seconds) && seconds > minimumSeconds ? seconds : minimumSeconds
-  })
+function slotAt(elapsedMs: number, fps: number): number {
+  const safeFps = Number.isFinite(fps) && fps > 0 ? fps : 30
+  const safeElapsed = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0
+  return Math.round((safeElapsed / 1000) * safeFps)
 }
 
-const concatFileFramerate = 1000
+export function offscreenFrameSlots(elapsedMs: number, emittedSlots: number, fps: number): number {
+  return Math.max(0, slotAt(elapsedMs, fps) - emittedSlots)
+}
 
-export function offscreenConcatPlaylist(frameNames: string[], durations: number[]): string {
-  const lines = ['ffconcat version 1.0']
-  frameNames.forEach((name, index) => {
-    lines.push(`file '${name}'`)
-    lines.push(`option framerate ${concatFileFramerate}`)
-    lines.push(`duration ${(durations[index] ?? 1 / 30).toFixed(6)}`)
-  })
-  if (frameNames.length > 0) {
-    lines.push(`file '${frameNames[frameNames.length - 1]}'`)
-    lines.push(`option framerate ${concatFileFramerate}`)
-  }
-  return `${lines.join('\n')}\n`
+export function offscreenTailSlots(elapsedMs: number, emittedSlots: number, fps: number): number {
+  return Math.max(0, slotAt(elapsedMs, fps) - emittedSlots)
 }
