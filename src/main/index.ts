@@ -26,7 +26,6 @@ import {
   nativeTheme,
   net,
   protocol,
-  screen,
   session
 } from 'electron'
 
@@ -157,7 +156,6 @@ import {
 import type { OffscreenMacSessionHost } from './offscreenMac'
 import { resolveOffscreenEntry } from './offscreenPaths'
 import {
-  offscreenCaptureSize,
   offscreenConcatPlaylist,
   offscreenFrameDurations,
   offscreenFrameRate,
@@ -271,6 +269,8 @@ const OFFSCREEN_PLAY_TIMEOUT_MARGIN_MS = 90_000
 const OFFSCREEN_PREPARE_TIMEOUT_MS = 180_000
 const OFFSCREEN_MIN_FLUENT_FPS = 24
 const OFFSCREEN_MAX_PENDING_FRAMES = 24
+const OFFSCREEN_BOOTSTRAP_WIDTH = 640
+const OFFSCREEN_BOOTSTRAP_HEIGHT = 360
 
 let settingsPath = ''
 let tileCachePath = ''
@@ -2631,6 +2631,25 @@ async function removeStaleOffscreenDirectories(directory: string): Promise<void>
   }
 }
 
+function createRecorderWindowSizedForOutput(width: number, height: number): BrowserWindow {
+  const window = new BrowserWindow({
+    show: false,
+    frame: false,
+    width: OFFSCREEN_BOOTSTRAP_WIDTH,
+    height: OFFSCREEN_BOOTSTRAP_HEIGHT,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      offscreen: true,
+      backgroundThrottling: false,
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+  window.setContentSize(width, height)
+  return window
+}
+
 function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<RecordingSaveResult> {
   return new Promise((resolve, reject) => {
     let settled = false
@@ -2727,27 +2746,12 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
       const outputPath = join(directory, `GuEarth-${stamp}-${randomUUID().slice(0, 8)}.mp4`)
       const targetFps = script.fps
-      const workArea = screen.getPrimaryDisplay().workAreaSize
-      const capture = offscreenCaptureSize(
-        script.width,
-        script.height,
-        workArea.width,
-        workArea.height
-      )
-      recorderWindow = new BrowserWindow({
-        show: false,
-        width: capture.width,
-        height: capture.height,
-        webPreferences: {
-          preload: join(__dirname, '../preload/index.js'),
-          offscreen: true,
-          backgroundThrottling: false,
-          sandbox: false,
-          contextIsolation: true,
-          nodeIntegration: false
-        }
-      })
+      recorderWindow = createRecorderWindowSizedForOutput(script.width, script.height)
       const window = recorderWindow
+      logger.info(
+        'recording',
+        `离屏录制窗口内容区 ${window.getContentSize().join('x')}，目标输出 ${script.width}x${script.height}`
+      )
       offscreenRecordingWindow = window
       window.webContents.on('render-process-gone', (_event, details) => {
         fail(new Error(`离屏录制渲染进程异常退出（${details.reason}）`))
@@ -2780,8 +2784,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           captureLogged = true
           logger.info(
             'recording',
-            `离屏采集 ${size.width}x${size.height}，输出 ${script.width}x${script.height}`,
-            `窗口 ${capture.width}x${capture.height} 工作区 ${workArea.width}x${workArea.height}`
+            `离屏采集 ${size.width}x${size.height}，输出 ${script.width}x${script.height}`
           )
           if (Math.abs(size.width / size.height - script.width / script.height) > 0.02) {
             logger.warn('recording', '离屏采集比例与输出比例不一致，将以补边方式适配')

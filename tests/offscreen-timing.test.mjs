@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { test } from 'vite-plus/test'
 
 import {
-  offscreenCaptureSize,
   offscreenConcatPlaylist,
   offscreenFrameDurations,
   offscreenFrameRate,
@@ -38,24 +37,6 @@ test('encoded frame rate never returns zero or a non-finite value', () => {
   assert.equal(offscreenFrameRate(100, 0), 1)
   assert.equal(offscreenFrameRate(Number.NaN, 10_000), 1)
   assert.equal(offscreenFrameRate(100, Number.POSITIVE_INFINITY), 1)
-})
-
-test('capture size keeps the requested aspect inside a smaller work area', () => {
-  const clamped = offscreenCaptureSize(1920, 1080, 1235, 775)
-  assert.deepEqual(clamped, { width: 1233, height: 694 })
-  assert.ok(Math.abs(clamped.width / clamped.height - 16 / 9) < 0.005)
-  assert.ok(clamped.width <= 1233 && clamped.height <= 773)
-})
-
-test('capture size uses the full request when the work area allows it', () => {
-  assert.deepEqual(offscreenCaptureSize(1920, 1080, 2560, 1440), { width: 1920, height: 1080 })
-  assert.deepEqual(offscreenCaptureSize(1280, 720, 3840, 2160), { width: 1280, height: 720 })
-})
-
-test('capture size shrinks width when only the height is constrained', () => {
-  const narrow = offscreenCaptureSize(1920, 1080, 4000, 500)
-  assert.equal(narrow.height, 498)
-  assert.ok(Math.abs(narrow.width / narrow.height - 16 / 9) < 0.01)
 })
 
 test('frame durations follow the real capture timeline instead of an average rate', () => {
