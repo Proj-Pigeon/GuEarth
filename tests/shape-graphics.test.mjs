@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url'
 import * as Cesium from 'cesium'
 import { test } from 'vite-plus/test'
 
+import { recordingAnnotationScale } from '../src/common/recordingAnnotationScale.ts'
+
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier.startsWith('@renderer/')) {
@@ -77,6 +79,45 @@ test('point graphics match the in-app drawing style', () => {
   assert.ok(Cesium.Color.equals(graphics.outlineColor, Cesium.Color.WHITE))
   assert.equal(graphics.heightReference, Cesium.HeightReference.CLAMP_TO_GROUND)
   assert.equal(graphics.disableDepthTestDistance, Number.POSITIVE_INFINITY)
+})
+
+test('point markers grow with the recorded output scale', () => {
+  const color = Cesium.Color.fromCssColorString('#fa541c')
+  const scaled = pointGraphics(color, 2.1639)
+  assert.equal(scaled.pixelSize, 22)
+  assert.equal(scaled.outlineWidth, 4)
+  assert.equal(pointGraphics(color, 1).pixelSize, 10)
+})
+
+test('the in-app label keeps one outline and offset whatever font size is authored', () => {
+  const cartesians = positions.map(position =>
+    Cesium.Cartesian3.fromDegrees(position.longitude, position.latitude)
+  )
+  const labelAt = fontSize =>
+    shapeLabelOptions(
+      { kind: 'point', positions, annotation: '珠峰', ...STYLE, fontSize },
+      cartesians
+    )
+  for (const fontSize of [13, 28, 56]) {
+    assert.equal(labelAt(fontSize).outlineWidth, 3)
+    assert.equal(labelAt(fontSize).pixelOffset.y, -12)
+  }
+})
+
+test('only the recording scale inflates the label outline and its offset', () => {
+  const cartesians = positions.map(position =>
+    Cesium.Cartesian3.fromDegrees(position.longitude, position.latitude)
+  )
+  const labelAt = scale =>
+    shapeLabelOptions({ kind: 'point', positions, annotation: '珠峰', ...STYLE }, cartesians, scale)
+  assert.equal(labelAt(1).pixelOffset.y, -12)
+  assert.equal(labelAt(1).outlineWidth, 3)
+  const hd = labelAt(recordingAnnotationScale(1080))
+  assert.equal(hd.pixelOffset.y, -27)
+  assert.equal(hd.outlineWidth, 6)
+  const fourK = labelAt(recordingAnnotationScale(2160))
+  assert.equal(fourK.pixelOffset.y, -54)
+  assert.equal(fourK.outlineWidth, 6)
 })
 
 test('polygon fill uses a quarter opacity of the shape colour', () => {
