@@ -343,7 +343,7 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
         drapedPath = polyline.drapedPath
       }
     }
-    const label = shapeLabelOptions(shape, cartesians)
+    const label = shapeLabelOptions(shape, cartesians, annotationScale)
     if (label) {
       options.label = label
     }
