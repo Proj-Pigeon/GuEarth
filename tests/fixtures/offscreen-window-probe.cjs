@@ -1,6 +1,3 @@
-// 探针：验证离屏录制窗口能否真正达到目标采集尺寸。
-// 由 tests/offscreen-window.test.mjs 拉起，也可直接运行：
-// 直接运行 electron tests/fixtures/offscreen-window-probe.cjs 1920 1080
 const { app, BrowserWindow } = require('electron')
 
 const targetWidth = Number(process.argv[2] ?? 1920)
@@ -10,9 +7,9 @@ const BOOTSTRAP_HEIGHT = 360
 const PAGE =
   'data:text/html,<body style="margin:0;background:%2300ff00"><div style="position:fixed;inset:0;background:%2300ff00"></div></body>'
 
-app.on('window-all-closed', () => {
-  // 探针由 finish() 主动退出，不要跟随窗口关闭
-})
+function keepProbeAliveUntilFinish() {}
+
+app.on('window-all-closed', keepProbeAliveUntilFinish)
 
 void app.whenReady().then(() => {
   const window = new BrowserWindow({
@@ -31,10 +28,8 @@ void app.whenReady().then(() => {
     }
     done = true
     console.log(`PROBE ${JSON.stringify(result)}`)
-    try {
+    if (!window.isDestroyed()) {
       window.destroy()
-    } catch {
-      // 窗口可能已被销毁，忽略
     }
     app.quit()
   }
