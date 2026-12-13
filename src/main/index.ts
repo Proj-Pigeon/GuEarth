@@ -2859,10 +2859,11 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         frameIndex += 1
         lastFrame = bitmap
         pendingFrames += 1
+        const gapFrame = previousFrame ?? bitmap
         frameWrite = frameWrite
           .then(async () => {
-            if (previousFrame && gapSlots > 0) {
-              await writeRawVideoFrame(activeEncoder(), previousFrame, gapSlots)
+            if (gapSlots > 0) {
+              await writeRawVideoFrame(activeEncoder(), gapFrame, gapSlots)
             }
             await writeRawVideoFrame(activeEncoder(), bitmap, 1)
           })

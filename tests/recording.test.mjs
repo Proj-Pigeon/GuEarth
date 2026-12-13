@@ -134,7 +134,8 @@ test('offscreen recording gates capture without stalling the paint stream and ke
     mainSource,
     /const gapSlots = offscreenFrameSlots\(captureTimeMs, emittedSlots, outputFps\)/
   )
-  assert.match(mainSource, /await writeRawVideoFrame\(activeEncoder\(\), previousFrame, gapSlots\)/)
+  assert.match(mainSource, /const gapFrame = previousFrame \?\? bitmap/)
+  assert.match(mainSource, /await writeRawVideoFrame\(activeEncoder\(\), gapFrame, gapSlots\)/)
   assert.match(mainSource, /emittedSlots \+= gapSlots \+ 1/)
   assert.match(
     mainSource,

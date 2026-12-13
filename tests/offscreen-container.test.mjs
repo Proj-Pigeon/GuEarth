@@ -9,6 +9,7 @@ import { test } from 'vite-plus/test'
 
 import { findFfmpegBinary, offscreenVideoEncoderArgs } from '../src/main/ffmpeg.ts'
 import { writeRawVideoFrame } from '../src/main/offscreenFrames.ts'
+import { offscreenFrameSlots, offscreenTailSlots } from '../src/main/offscreenTiming.ts'
 
 const ffmpegPath = findFfmpegBinary(fileURLToPath(new URL('..', import.meta.url)), '', false)
 const skip = ffmpegPath ? false : '内置 ffmpeg 不可用（运行 npm run fetch:ffmpeg 获取）'
@@ -139,6 +140,47 @@ test('raw frames carry their colours through the encoder without a channel swap'
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+test(
+  'the frame writer fills a leading gap and the tail so the video matches the capture clock',
+  { skip, timeout: 60_000 },
+  async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'guearth-raw-gap-'))
+    const child = spawn(ffmpegPath, rawVideoArgs(OUTPUT_WIDTH, OUTPUT_HEIGHT, 30), {
+      cwd: directory,
+      windowsHide: true,
+      stdio: ['pipe', 'ignore', 'pipe']
+    })
+    try {
+      const stderr = []
+      child.stderr.on('data', chunk => stderr.push(chunk))
+      const closed = new Promise(resolveClose => {
+        child.once('close', code => resolveClose(code))
+      })
+      const frame = solidBgraFrame(OUTPUT_WIDTH, OUTPUT_HEIGHT)
+      const firstFrameAtMs = 500
+      const recordingElapsedMs = 2000
+      const fps = 30
+      const leadingSlots = offscreenFrameSlots(firstFrameAtMs, 0, fps) + 1
+      const emittedSlots = leadingSlots
+      const tailSlots = offscreenTailSlots(recordingElapsedMs, emittedSlots, fps)
+      await writeRawVideoFrame(child, frame, leadingSlots)
+      await writeRawVideoFrame(child, frame, tailSlots)
+      child.stdin.end()
+      const code = await closed
+      assert.equal(code, 0, Buffer.concat(stderr).toString('utf8').trim())
+      assert.equal(leadingSlots + tailSlots, 60)
+      const encoded = probeDurationSeconds(probe('recording.mp4', directory))
+      assert.ok(
+        Math.abs(encoded - 2) < 0.12,
+        `首帧前有 ${leadingSlots - 1} 个时隙时，成片应为 2s，实际 ${encoded.toFixed(2)}s`
+      )
+    } finally {
+      child.stdin.destroy()
+      rmSync(directory, { recursive: true, force: true })
+    }
+  }
+)
 
 test(
   'the frame writer pushes repeated raw frames into a live encoder',
