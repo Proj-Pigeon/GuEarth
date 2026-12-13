@@ -1159,7 +1159,7 @@ function createCesiumViewerController(
       selectionIndicator: false,
       requestRenderMode: true,
       maximumRenderTimeChange: Infinity,
-      useBrowserRecommendedResolution: true,
+      useBrowserRecommendedResolution: false,
       useDefaultRenderLoop: false,
       showRenderLoopErrors: false,
       contextOptions: contextOptionsForAttempt(contextAttempt)
@@ -1659,9 +1659,7 @@ function createCesiumViewerController(
     }
     const budget = performanceBudget(useGlobeStore.getState().performanceMode)
     const software = shouldUseSoftwareMsaaWorkaround(canvasRendererName(currentViewer.canvas))
-    if (!useGlobeStore.getState().recordingMirrorActive) {
-      currentViewer.resolutionScale = budget.resolutionScale
-    }
+    currentViewer.resolutionScale = budget.resolutionScale
     currentViewer.scene.globe.maximumScreenSpaceError = budget.screenSpaceError
     if (useZonationStore.getState().flightTileCacheActive) {
       currentViewer.scene.globe.tileCacheSize = budget.flightTileCacheSize
