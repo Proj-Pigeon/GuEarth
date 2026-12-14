@@ -79,12 +79,19 @@ test('the visible window keeps the ordinary render policy during recording', () 
   assert.doesNotMatch(recordVideoBody, /disableRecordingRender\(\)/)
 })
 
-test('offscreen recording keeps the captured aspect ratio instead of stretching', () => {
+test('offscreen recording captures at the output size instead of the screen work area', () => {
+  assert.doesNotMatch(mainSource, /offscreenCaptureSize/)
+  assert.doesNotMatch(mainSource, /workAreaSize/)
   assert.match(
     mainSource,
-    /const capture = offscreenCaptureSize\(\r?\n\s+script\.width,\r?\n\s+script\.height,\r?\n\s+workArea\.width,\r?\n\s+workArea\.height\r?\n\s+\)/
+    /function createRecorderWindowSizedForOutput\(width: number, height: number\): BrowserWindow/
   )
-  assert.match(mainSource, /width: capture\.width,/)
+  assert.match(
+    mainSource,
+    /frame: false,\r?\n\s+width: OFFSCREEN_BOOTSTRAP_WIDTH,\r?\n\s+height: OFFSCREEN_BOOTSTRAP_HEIGHT,/
+  )
+  assert.match(mainSource, /window\.setContentSize\(width, height\)/)
+  assert.match(mainSource, /createRecorderWindowSizedForOutput\(script\.width, script\.height\)/)
   assert.doesNotMatch(mainSource, /image\.resize\(/)
   assert.match(mainSource, /const frame = image\.toJPEG\(95\)/)
   assert.match(
