@@ -2386,19 +2386,7 @@ async function startOffscreenRecordingWindow(
   const targetFps = script?.fps ?? 30
   let created: BrowserWindow | null = null
   try {
-    created = new BrowserWindow({
-      show: false,
-      width: targetWidth,
-      height: targetHeight,
-      webPreferences: {
-        preload: join(__dirname, '../preload/index.js'),
-        offscreen: true,
-        backgroundThrottling: false,
-        sandbox: false,
-        contextIsolation: true,
-        nodeIntegration: false
-      }
-    })
+    created = createRecorderWindowSizedForOutput(targetWidth, targetHeight)
     const window = created
     offscreenRecordingWindow = window
     offscreenPaintStartedAt = Date.now()

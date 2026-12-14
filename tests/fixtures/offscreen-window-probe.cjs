@@ -34,8 +34,15 @@ void app.whenReady().then(() => {
     app.quit()
   }
   window.webContents.on('paint', (_event, _dirty, image) => {
+    if (image.isEmpty()) {
+      return
+    }
     const size = image.getSize()
+    if (size.width <= 0 || size.height <= 0) {
+      return
+    }
     const bitmap = image.toBitmap()
+    const expectedBytes = size.width * size.height * 4
     const stride = bitmap.length / size.height
     const pixelAt = (x, y) => {
       const offset = y * stride + x * 4
@@ -45,7 +52,14 @@ void app.whenReady().then(() => {
       target: { width: targetWidth, height: targetHeight },
       content: { width: content[0], height: content[1] },
       paint: { width: size.width, height: size.height },
-      corner: pixelAt(0, 0)
+      corners: [
+        pixelAt(0, 0),
+        pixelAt(size.width - 1, 0),
+        pixelAt(0, size.height - 1),
+        pixelAt(size.width - 1, size.height - 1)
+      ],
+      bitmapBytes: bitmap.length,
+      expectedBytes
     })
   })
   window.webContents.on('did-finish-load', () => {

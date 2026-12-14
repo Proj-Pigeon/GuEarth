@@ -76,7 +76,14 @@ test(
           result.paint.height <= height + CAPTURE_SIZE_TOLERANCE,
         `${width}x${height}：采集 ${result.paint.width}x${result.paint.height} 超出目标 ${CAPTURE_SIZE_TOLERANCE}px 以上`
       )
-      assert.deepEqual(result.corner, [0, 255, 0], '采集面边缘不是页面内容')
+      assert.equal(
+        result.bitmapBytes,
+        result.expectedBytes,
+        `${width}x${height}：位图字节数 ${result.bitmapBytes} 与 ${result.paint.width}x${result.paint.height}×4 不一致`
+      )
+      for (const corner of result.corners) {
+        assert.deepEqual(corner, [0, 255, 0], '采集面边缘不是页面内容')
+      }
     }
   }
 )
