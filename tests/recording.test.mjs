@@ -361,7 +361,7 @@ test('the recording script carries the annotation styling', () => {
 
 test('offscreen annotations reuse the in-app shape styling', () => {
   assert.match(offscreenSource, /from '\.\/lib\/shapeGraphics'/)
-  assert.match(offscreenSource, /options\.point = pointGraphics\(color\)/)
+  assert.match(offscreenSource, /options\.point = pointGraphics\(color, annotationScale\)/)
   assert.match(offscreenSource, /options\.polygon = polygonGraphics\(color, hierarchy\)/)
   assert.match(
     offscreenSource,
