@@ -89,6 +89,11 @@ test('offscreen recording keeps the captured aspect ratio instead of stretching'
   assert.match(mainSource, /width: capture\.width,/)
   assert.doesNotMatch(mainSource, /image\.resize\(/)
   assert.match(mainSource, /const frame = image\.toJPEG\(95\)/)
+  assert.match(mainSource, /captureSizeVaried/)
+  assert.match(
+    mainSource,
+    /captureSizeVaried \|\| capturedWidth !== script\.width \|\| capturedHeight !== script\.height/
+  )
   assert.match(mainSource, /resamplesToOutput/)
   assert.match(
     mainSource,
@@ -224,6 +229,9 @@ test('the encoder bitrate tiers by performance mode and the GOP tracks the frame
   assert.equal(argumentAfter('-g', 'balanced', 24), '48')
   assert.equal(argumentAfter('-g', 'balanced', 30), '60')
   assert.equal(argumentAfter('-g', 'balanced', 60), '120')
+  assert.equal(argumentAfter('-g', 'balanced', Number.NaN), '60')
+  assert.equal(argumentAfter('-g', 'balanced', 0), '60')
+  assert.equal(argumentAfter('-g', 'balanced', -10), '60')
 })
 
 test('offscreen recording applies the authored terrain and scene state', () => {
