@@ -9,13 +9,25 @@ import {
   Tag,
   useToast
 } from '@renderer/components/ui'
-import { credentialOnlyProviders, providerCatalog, useGlobeStore } from '@renderer/stores/globe'
+import {
+  credentialOnlyProviders,
+  detectBasemapSourcePreset,
+  useGlobeStore
+} from '@renderer/stores/globe'
+import type { BasemapSourcePreset } from '@renderer/stores/globe'
 import { SaveIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { networkProxyMode, normalizeNetworkProxy } from '../../../../common/networkProxy'
 import type { NetworkProxyMode } from '../../../../common/networkProxy'
 import type { PerformanceMode } from '../../../../common/performanceBudget'
+import {
+  isValidTiandituRefererInput,
+  normalizeTiandituReferer,
+  TIANDITU_CONSOLE_URL,
+  TIANDITU_CREDENTIAL_ID
+} from '../../../../common/tianditu'
+import type { TiandituKeyType } from '../../../../common/tianditu'
 import { mirrorEndpointLabel, mirrorEndpointShortLabel } from '../../../../common/tileMirror'
 import type { MirrorEndpointPreference } from '../../../../common/tileMirror'
 import {
@@ -28,7 +40,17 @@ import styles from './MapSettings.module.css'
 
 export interface MapSettingsProps {}
 
-const allProviders = [...providerCatalog, ...credentialOnlyProviders]
+const searchKeyProviders = credentialOnlyProviders.filter(provider => provider.requiresKey)
+
+const basemapSourceOptions: { value: BasemapSourcePreset; label: string }[] = [
+  { value: 'default', label: '默认' },
+  { value: 'tianditu', label: '天地图' }
+]
+
+const tiandituKeyTypeOptions: { value: TiandituKeyType; label: string }[] = [
+  { value: 'server', label: '服务端（推荐）' },
+  { value: 'browser', label: '浏览器端' }
+]
 
 const touchInteractionModeLabels: Record<TouchInteractionMode, string> = {
   auto: '自动',
@@ -84,10 +106,20 @@ export function MapSettings(_props: MapSettingsProps) {
   const mirroredProviders = useGlobeStore(state => state.mirroredProviders)
   const mirrorFallenBackProviders = useGlobeStore(state => state.mirrorFallenBackProviders)
   const providerCredentials = useGlobeStore(state => state.providerCredentials)
+  const categoryProviders = useGlobeStore(state => state.categoryProviders)
+  const tiandituAnnotations = useGlobeStore(state => state.tiandituAnnotations)
+  const tiandituBoundaries = useGlobeStore(state => state.tiandituBoundaries)
+  const tiandituKeyType = useGlobeStore(state => state.tiandituKeyType)
+  const tiandituReferer = useGlobeStore(state => state.tiandituReferer)
   const touchInteractionMode = useGlobeStore(state => state.touchInteractionMode)
   const touchInteractionActive = useGlobeStore(state => state.touchInteractionActive)
   const performanceMode = useGlobeStore(state => state.performanceMode)
   const setPerformanceMode = useGlobeStore(state => state.setPerformanceMode)
+  const applyBasemapSourcePreset = useGlobeStore(state => state.applyBasemapSourcePreset)
+  const setTiandituAnnotations = useGlobeStore(state => state.setTiandituAnnotations)
+  const setTiandituBoundaries = useGlobeStore(state => state.setTiandituBoundaries)
+  const setTiandituKeyType = useGlobeStore(state => state.setTiandituKeyType)
+  const setTiandituReferer = useGlobeStore(state => state.setTiandituReferer)
   const applyTileMirrorStatus = useGlobeStore(state => state.applyTileMirrorStatus)
   const setTileMirrorSource = useGlobeStore(state => state.setTileMirrorSource)
   const openMirrorConsent = useGlobeStore(state => state.openMirrorConsent)
@@ -98,10 +130,19 @@ export function MapSettings(_props: MapSettingsProps) {
   const openMirrorPolicy = useGlobeStore(state => state.openMirrorPolicy)
   const setTouchInteractionMode = useGlobeStore(state => state.setTouchInteractionMode)
 
-  const keyProviders = useMemo(() => allProviders.filter(provider => provider.requiresKey), [])
+  const keyProviders = searchKeyProviders
   const [credentialProviderId, setCredentialProviderId] = useState(() => keyProviders[0]?.id ?? '')
   const [credentialDraft, setCredentialDraft] = useState('')
   const [credentialSkDraft, setCredentialSkDraft] = useState('')
+
+  const [tiandituKeyDraft, setTiandituKeyDraft] = useState('')
+  const [tiandituRefererDraft, setTiandituRefererDraft] = useState<string | null>(null)
+  const [tiandituTesting, setTiandituTesting] = useState(false)
+  const [tiandituTestResult, setTiandituTestResult] = useState<{
+    ok: boolean
+    text: string
+  } | null>(null)
+  const tiandituRefererValue = tiandituRefererDraft ?? tiandituReferer
 
   const [proxyPendingCustom, setProxyPendingCustom] = useState(false)
   const [proxyDraft, setProxyDraft] = useState(() =>
@@ -179,7 +220,12 @@ export function MapSettings(_props: MapSettingsProps) {
 
   const selectedCredentialStatus = providerCredentials[credentialProviderId]
   const selectedSecurityCredentialStatus = providerCredentials[`${credentialProviderId}-sk`]
-  const selectedProvider = allProviders.find(provider => provider.id === credentialProviderId)
+  const selectedProvider = searchKeyProviders.find(provider => provider.id === credentialProviderId)
+  const tiandituConfigured = Boolean(providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured)
+  const basemapSourcePreset = useMemo(
+    () => detectBasemapSourcePreset(categoryProviders),
+    [categoryProviders]
+  )
   const supportsSecurityKey = Boolean(
     selectedProvider?.requiresSk || selectedProvider?.requiresSecurityKey
   )
@@ -252,6 +298,94 @@ export function MapSettings(_props: MapSettingsProps) {
       return
     }
     setTileMirrorMode('off')
+  }
+
+  function handleBasemapSourceChange(value: BasemapSourcePreset | 'custom'): void {
+    if (value === 'custom') {
+      return
+    }
+    if (value === 'tianditu' && !tiandituConfigured) {
+      toast.warning('请先配置天地图密钥')
+      return
+    }
+    applyBasemapSourcePreset(value)
+  }
+
+  function handleTiandituKeyTypeChange(nextType: TiandituKeyType): void {
+    setTiandituKeyType(nextType)
+    setTiandituTestResult(null)
+  }
+
+  function commitTiandituReferer(): boolean {
+    if (!isValidTiandituRefererInput(tiandituRefererValue)) {
+      setTiandituTestResult({ ok: false, text: '请输入有效的来源网址' })
+      return false
+    }
+    const normalized = normalizeTiandituReferer(tiandituRefererValue)
+    setTiandituRefererDraft(null)
+    if (normalized !== tiandituReferer) {
+      setTiandituReferer(normalized)
+    }
+    return true
+  }
+
+  async function saveTiandituKey(): Promise<void> {
+    const value = tiandituKeyDraft.trim()
+    if (!value) {
+      return
+    }
+    if (tiandituKeyType === 'browser' && !commitTiandituReferer()) {
+      return
+    }
+    try {
+      const status = await window.guEarth.settings.setProviderApiKey(TIANDITU_CREDENTIAL_ID, value)
+      setCredentialStatus(TIANDITU_CREDENTIAL_ID, status)
+      setTiandituKeyDraft('')
+      setTiandituTestResult(null)
+      toast.success('天地图密钥已保存')
+    } catch {
+      toast.error('保存失败，请重试')
+    }
+  }
+
+  async function clearTiandituKey(): Promise<void> {
+    try {
+      const status = await window.guEarth.settings.clearProviderApiKey(TIANDITU_CREDENTIAL_ID)
+      setCredentialStatus(TIANDITU_CREDENTIAL_ID, status)
+      setTiandituKeyDraft('')
+      setTiandituTestResult(null)
+      toast.success('天地图密钥已清除')
+    } catch {
+      toast.error('清除失败，请重试')
+    }
+  }
+
+  async function testTiandituKey(): Promise<void> {
+    if (tiandituTesting) {
+      return
+    }
+    if (tiandituKeyType === 'browser' && !isValidTiandituRefererInput(tiandituRefererValue)) {
+      setTiandituTestResult({ ok: false, text: '请输入有效的来源网址' })
+      return
+    }
+    setTiandituTesting(true)
+    setTiandituTestResult(null)
+    try {
+      const result = await window.guEarth.settings.testTiandituKey({
+        apiKey: tiandituKeyDraft.trim() || undefined,
+        keyType: tiandituKeyType,
+        referer: tiandituKeyType === 'browser' ? tiandituRefererValue.trim() : ''
+      })
+      setTiandituTestResult(
+        result.ok
+          ? { ok: true, text: `连接正常 · ${result.elapsedMs} ms` }
+          : { ok: false, text: result.error || '连接失败，请稍后重试' }
+      )
+    } catch {
+      setTiandituTestResult({ ok: false, text: '连接失败，请稍后重试' })
+    } finally {
+      setTiandituTesting(false)
+    }
   }
 
   async function saveCredential(): Promise<void> {
@@ -370,10 +504,136 @@ export function MapSettings(_props: MapSettingsProps) {
         />
       </section>
 
+      <section className={styles.settingsBlock}>
+        <div className={styles.blockHeading}>
+          <span>天地图</span>
+          <Tag tone={tiandituConfigured ? 'success' : 'neutral'}>
+            {tiandituConfigured ? '已配置' : '未配置'}
+          </Tag>
+        </div>
+
+        <div className={styles.inlineSettingRow}>
+          <span className={styles.inlineSettingLabel}>默认底图源</span>
+          <Segmented<BasemapSourcePreset | 'custom'>
+            size='sm'
+            value={basemapSourcePreset}
+            options={basemapSourceOptions}
+            aria-label='默认底图源'
+            onChange={handleBasemapSourceChange}
+          />
+        </div>
+
+        <PasswordInput
+          value={tiandituKeyDraft}
+          placeholder='输入天地图密钥'
+          className={styles.keyInput}
+          onChange={event => {
+            setTiandituKeyDraft(event.target.value)
+            setTiandituTestResult(null)
+          }}
+          onPressEnter={() => void saveTiandituKey()}
+        />
+        <p className={styles.tiandituHint}>
+          前往
+          <a
+            href={TIANDITU_CONSOLE_URL}
+            target='_blank'
+            rel='noreferrer'
+            className={styles.tiandituLink}
+          >
+            天地图官网
+          </a>
+          免费申请密钥，推荐选择“服务端”类型
+        </p>
+
+        <div className={styles.inlineSettingRow}>
+          <span className={styles.inlineSettingLabel}>密钥类型</span>
+          <Segmented<TiandituKeyType>
+            size='sm'
+            value={tiandituKeyType}
+            options={tiandituKeyTypeOptions}
+            aria-label='天地图密钥类型'
+            onChange={handleTiandituKeyTypeChange}
+          />
+        </div>
+
+        {tiandituKeyType === 'browser' && (
+          <Input
+            value={tiandituRefererValue}
+            placeholder='来源网址（可选，未设白名单可留空）'
+            className={styles.keyInput}
+            onChange={event => {
+              setTiandituRefererDraft(event.target.value)
+              setTiandituTestResult(null)
+            }}
+            onBlur={() => {
+              commitTiandituReferer()
+            }}
+            onPressEnter={() => {
+              commitTiandituReferer()
+            }}
+          />
+        )}
+
+        <div className={styles.keyActions}>
+          <Button
+            variant='primary'
+            disabled={!tiandituKeyDraft.trim()}
+            icon={<SaveIcon className='size-3.5' />}
+            onClick={() => void saveTiandituKey()}
+          >
+            保存
+          </Button>
+          <Button
+            loading={tiandituTesting}
+            disabled={!tiandituKeyDraft.trim() && !tiandituConfigured}
+            onClick={() => void testTiandituKey()}
+          >
+            测试连接
+          </Button>
+          <Button
+            disabled={!tiandituConfigured}
+            icon={<Trash2Icon className='size-3.5' />}
+            onClick={() => void clearTiandituKey()}
+          >
+            清除
+          </Button>
+        </div>
+
+        {tiandituTestResult && (
+          <div
+            className={`${styles.proxyResult} ${tiandituTestResult.ok ? styles.proxyResultOk : styles.proxyResultFail}`}
+          >
+            {tiandituTestResult.text}
+          </div>
+        )}
+
+        <div className={styles.tiandituToggles}>
+          <div className={styles.inlineSettingRow}>
+            <span className={styles.inlineSettingLabel}>显示中文地名</span>
+            <Switch
+              size='sm'
+              checked={tiandituAnnotations}
+              aria-label='显示中文地名'
+              onChange={setTiandituAnnotations}
+            />
+          </div>
+          <div className={styles.inlineSettingRow}>
+            <span className={styles.inlineSettingLabel}>显示国界线</span>
+            <Switch
+              size='sm'
+              checked={tiandituBoundaries}
+              aria-label='显示国界线'
+              onChange={setTiandituBoundaries}
+            />
+          </div>
+        </div>
+      </section>
+
       {keyProviders.length > 0 && (
         <section className={styles.settingsBlock} data-guide-target='map-credentials'>
           <div className={styles.blockHeading}>
-            <span>地图搜索密钥</span>
+            <span>地点搜索密钥</span>
             {selectedCredentialStatus?.configured &&
               (!requiresSecurityKey || selectedSecurityCredentialStatus?.configured) && (
                 <Tag tone='success'>已配置</Tag>

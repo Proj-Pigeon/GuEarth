@@ -14,6 +14,8 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
+import { inflate } from 'node:zlib'
 
 import * as Sentry from '@sentry/electron/main'
 import {
@@ -50,6 +52,26 @@ import {
 import type { EnsoPhase } from '../common/thematicState'
 import { isThemeMode, normalizeThemeMode } from '../common/themeMode'
 import type { ThemeMode } from '../common/themeMode'
+import {
+  describeTiandituHttpFailure,
+  detectTiandituElevationFormat,
+  isTiandituBasemapProviderId,
+  isTiandituKeyType,
+  isValidTiandituRefererInput,
+  normalizeTiandituKeyType,
+  normalizeTiandituReferer,
+  TIANDITU_CREDENTIAL_ID,
+  TIANDITU_DEFAULT_KEY_TYPE,
+  TIANDITU_TERRAIN_MAX_LEVEL,
+  TIANDITU_TERRAIN_MIN_LEVEL,
+  TIANDITU_TERRAIN_MIN_PAYLOAD_BYTES,
+  TIANDITU_TERRAIN_PROVIDER_ID,
+  tiandituLayerSpec,
+  tiandituRequestHeaders,
+  tiandituTerrainTileUrl,
+  tiandituWmtsTileUrl
+} from '../common/tianditu'
+import type { TiandituKeyType } from '../common/tianditu'
 import {
   hasLegacyTileMirrorSetting,
   isMirrorCoverageNotFound,
@@ -111,6 +133,7 @@ import type {
   TileCacheStats,
   TileKey,
   TileMirrorStatus,
+  TiandituKeyTestResult,
   WindowControlsState
 } from '../preload'
 import { initAccount } from './account'
@@ -209,6 +232,8 @@ Sentry.init({
   }
 })
 
+const inflateAsync = promisify(inflate)
+
 interface PersistedSettings {
   selectedImageryProviderId: string
   selectedTerrainProviderId: string
@@ -222,6 +247,11 @@ interface PersistedSettings {
   themeMode: ThemeMode
   networkProxy: string
   providerStyles: Record<string, string>
+  categoryProviders: Record<string, string>
+  tiandituAnnotations: boolean
+  tiandituBoundaries: boolean
+  tiandituKeyType: TiandituKeyType
+  tiandituReferer: string
   providerCredentials: Record<string, ProviderCredentialStatus>
   sceneMode: '2D' | '3D'
   performanceMode: PerformanceMode
@@ -248,8 +278,16 @@ const defaultSettings: PersistedSettings = {
     osm: 'standard',
     'esri-imagery': 'satellite',
     opentopomap: 'topo',
-    baidu: 'road'
+    baidu: 'road',
+    'tianditu-vec': 'base',
+    'tianditu-img': 'base',
+    'tianditu-ter': 'base'
   },
+  categoryProviders: {},
+  tiandituAnnotations: true,
+  tiandituBoundaries: true,
+  tiandituKeyType: TIANDITU_DEFAULT_KEY_TYPE,
+  tiandituReferer: '',
   providerCredentials: {},
   sceneMode: '3D',
   performanceMode: 'balanced',
@@ -344,6 +382,17 @@ async function readSettings(): Promise<PersistedSettings> {
         normalizedStyles[providerId] = styleId
       }
     }
+    const rawCategoryProviders = isRecord(parsed.categoryProviders) ? parsed.categoryProviders : {}
+    const normalizedCategoryProviders: Record<string, string> = {}
+    for (const [categoryId, providerId] of Object.entries(rawCategoryProviders)) {
+      if (
+        /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(categoryId) &&
+        typeof providerId === 'string' &&
+        /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(providerId)
+      ) {
+        normalizedCategoryProviders[categoryId] = providerId
+      }
+    }
     const legacyTerrain = parsed.terrainExaggeration === undefined
     const storedTerrainProviderId =
       typeof parsed.selectedTerrainProviderId === 'string'
@@ -386,6 +435,11 @@ async function readSettings(): Promise<PersistedSettings> {
       themeMode: normalizeThemeMode(parsed.themeMode),
       networkProxy: normalizeNetworkProxy(parsed.networkProxy),
       providerStyles: normalizedStyles,
+      categoryProviders: normalizedCategoryProviders,
+      tiandituAnnotations: parsed.tiandituAnnotations !== false,
+      tiandituBoundaries: parsed.tiandituBoundaries !== false,
+      tiandituKeyType: normalizeTiandituKeyType(parsed.tiandituKeyType),
+      tiandituReferer: normalizeTiandituReferer(parsed.tiandituReferer),
       providerCredentials,
       sceneMode: parsed.sceneMode === '2D' ? '2D' : '3D',
       performanceMode: normalizePerformanceMode(parsed.performanceMode),
@@ -473,7 +527,12 @@ function applyPrivacySettings(current: PersistedSettings): void {
 
 function settingsSnapshot(): GuEarthSettings {
   const providerCredentials: Record<string, ProviderCredentialStatus> = {}
-  const providerIds = new Set([...Object.keys(settings.providerCredentials), 'amap', 'baidu'])
+  const providerIds = new Set([
+    ...Object.keys(settings.providerCredentials),
+    'amap',
+    'baidu',
+    TIANDITU_CREDENTIAL_ID
+  ])
   for (const providerId of providerIds) {
     providerCredentials[providerId] = credentialStatus(providerId)
   }
@@ -635,6 +694,31 @@ function tileRemoteUrl(
   if (providerId === 'opentopomap') {
     return `https://${['a', 'b', 'c'][((x % 3) + 3) % 3]}.tile.opentopomap.org/${level}/${x}/${y}.png`
   }
+  if (isTiandituBasemapProviderId(providerId)) {
+    const spec = tiandituLayerSpec(providerId, styleId)
+    if (!spec || level < spec.minLevel || level > spec.maxLevel) {
+      return undefined
+    }
+    const key = readProviderKey(TIANDITU_CREDENTIAL_ID)
+    if (!key) {
+      return undefined
+    }
+    return tiandituWmtsTileUrl(spec.code, level, x, y, key)
+  }
+  if (providerId === TIANDITU_TERRAIN_PROVIDER_ID) {
+    if (
+      styleId !== 'elv' ||
+      level < TIANDITU_TERRAIN_MIN_LEVEL ||
+      level > TIANDITU_TERRAIN_MAX_LEVEL
+    ) {
+      return undefined
+    }
+    const key = readProviderKey(TIANDITU_CREDENTIAL_ID)
+    if (!key) {
+      return undefined
+    }
+    return tiandituTerrainTileUrl(level, x, y, key)
+  }
   if (providerId === 'baidu') {
     const key = readProviderKey(providerId)
     if (!key) {
@@ -692,10 +776,113 @@ function describeTileTarget(key: TileKey, url: string): string {
   return `z=${key.level} x=${key.x} y=${key.y} url=${sanitizeTileUrlForLog(url)}`
 }
 
-function fetchTilePayload(url: string): Promise<FetchedTilePayload> {
-  return fetchTilePayloadWithRetry(signal =>
-    net.fetch(url, { headers: TILE_FETCH_HEADERS, signal })
+function fetchTilePayload(
+  url: string,
+  headers: Record<string, string> = TILE_FETCH_HEADERS
+): Promise<FetchedTilePayload> {
+  return fetchTilePayloadWithRetry(signal => net.fetch(url, { headers, signal }))
+}
+
+function activeTiandituHeaders(): Record<string, string> {
+  return tiandituRequestHeaders(
+    settings.tiandituKeyType,
+    settings.tiandituReferer,
+    app.getVersion()
   )
+}
+
+function isTiandituProvider(providerId: string): boolean {
+  return isTiandituBasemapProviderId(providerId) || providerId === TIANDITU_TERRAIN_PROVIDER_ID
+}
+
+async function inflatedTiandituTerrainResponse(
+  compressed: ArrayBuffer,
+  cacheHeader: string
+): Promise<Response | null> {
+  if (compressed.byteLength < TIANDITU_TERRAIN_MIN_PAYLOAD_BYTES) {
+    return null
+  }
+  try {
+    const inflated = await inflateAsync(Buffer.from(compressed))
+    const format = detectTiandituElevationFormat(inflated.byteLength)
+    if (!format) {
+      return null
+    }
+    return new Response(toArrayBuffer(inflated), {
+      headers: {
+        'content-type': 'application/octet-stream',
+        'x-guearth-cache': cacheHeader,
+        'x-guearth-elevation-format': format
+      }
+    })
+  } catch {
+    return null
+  }
+}
+
+async function serveTiandituTerrainTile(key: TileKey, remoteUrl: string): Promise<Response> {
+  if (settings.tileCacheEnabled) {
+    const cached = await readTile(key, false)
+    if (cached) {
+      const response = await inflatedTiandituTerrainResponse(cached.data, 'hit')
+      if (response) {
+        return response
+      }
+    }
+  }
+  try {
+    const payload = await fetchTilePayload(remoteUrl, activeTiandituHeaders())
+    if (payload.ok && payload.data) {
+      const response = await inflatedTiandituTerrainResponse(payload.data, 'miss')
+      if (!response) {
+        return new Response('Tile unavailable', { status: 404 })
+      }
+      if (settings.tileCacheEnabled) {
+        void writeTile({
+          ...key,
+          data: payload.data,
+          contentType: 'application/octet-stream',
+          expiresAt: Date.now() + TILE_TTL_MS
+        })
+      }
+      return response
+    }
+    if (shouldLogTileFailure(`origin:${key.providerId}`)) {
+      logger.warn(
+        'tiles',
+        `天地图三维地形瓦片请求失败`,
+        `HTTP ${payload.status} ${describeTileTarget(key, remoteUrl)}`
+      )
+    }
+    if (isRetryableTileStatus(payload.status) && settings.tileCacheEnabled) {
+      const stale = await readTile(key, true)
+      if (stale) {
+        const response = await inflatedTiandituTerrainResponse(stale.data, 'stale')
+        if (response) {
+          return response
+        }
+      }
+    }
+    return new Response(`Tile request failed: ${payload.status}`, { status: payload.status })
+  } catch (error) {
+    if (shouldLogTileFailure(`origin:${key.providerId}`)) {
+      logger.warn(
+        'tiles',
+        '天地图三维地形瓦片请求异常',
+        `${describeTileFetchError(error)} ${describeTileTarget(key, remoteUrl)}`
+      )
+    }
+    if (settings.tileCacheEnabled) {
+      const stale = await readTile(key, true)
+      if (stale) {
+        const response = await inflatedTiandituTerrainResponse(stale.data, 'stale')
+        if (response) {
+          return response
+        }
+      }
+    }
+    return new Response('Tile unavailable', { status: 502 })
+  }
 }
 
 const mirrorLoggedProviders = new Set<string>()
@@ -1183,10 +1370,24 @@ async function serveOriginTile(
   remoteUrl: string
 ): Promise<Response> {
   const previous = tileMirrorRouter.mirroredProviders(mirrorEligibleProviderIds())
+  const headers = isTiandituProvider(providerId) ? activeTiandituHeaders() : TILE_FETCH_HEADERS
   try {
-    const payload = await fetchTilePayload(remoteUrl)
+    const payload = await fetchTilePayload(remoteUrl, headers)
     if (payload.ok && payload.data) {
       const contentType = payload.headers.get('content-type') ?? 'image/png'
+      if (
+        isTiandituBasemapProviderId(providerId) &&
+        !contentType.toLowerCase().startsWith('image/')
+      ) {
+        if (shouldLogTileFailure(`origin:${providerId}`)) {
+          logger.warn(
+            'tiles',
+            `天地图瓦片返回非图像内容，${providerId}`,
+            `contentType=${contentType} ${describeTileTarget(key, remoteUrl)}`
+          )
+        }
+        return new Response('Tile rejected', { status: 403 })
+      }
       if (settings.tileCacheEnabled) {
         void writeTile({
           ...key,
@@ -1271,6 +1472,19 @@ async function handleTileProtocol(request: Request): Promise<Response> {
     y
   }
   const originKey: TileKey = { providerId, styleId: requestStyleId, level, x, y }
+  if (providerId === TIANDITU_TERRAIN_PROVIDER_ID) {
+    if (!readProviderKey(TIANDITU_CREDENTIAL_ID)) {
+      return new Response('Missing Tianditu key', { status: 401 })
+    }
+    const remoteUrl = tileRemoteUrl(providerId, requestStyleId, level, x, y, granuleDate)
+    if (!remoteUrl) {
+      return new Response('Tile out of range', { status: 404 })
+    }
+    return serveTiandituTerrainTile(originKey, remoteUrl)
+  }
+  if (isTiandituBasemapProviderId(providerId) && !readProviderKey(TIANDITU_CREDENTIAL_ID)) {
+    return new Response('Missing Tianditu key', { status: 401 })
+  }
   const modeGeneration = tileMirrorRouter.currentModeGeneration()
   const routeGeneration = mirrorRouteGeneration
   const endpoint = mirrorEndpointManager.getActive()
@@ -1880,6 +2094,43 @@ function registerIpcHandlers(): void {
           }
           nextSettings.providerStyles = providerStyles
         }
+        if (patch.categoryProviders !== undefined) {
+          if (!isRecord(patch.categoryProviders)) {
+            throw new Error('无效的地图源设置')
+          }
+          const categoryProviders = { ...settings.categoryProviders }
+          for (const [categoryId, providerId] of Object.entries(patch.categoryProviders)) {
+            categoryProviders[safeId(categoryId)] = safeId(providerId)
+          }
+          nextSettings.categoryProviders = categoryProviders
+        }
+        if (patch.tiandituAnnotations !== undefined) {
+          if (typeof patch.tiandituAnnotations !== 'boolean') {
+            throw new TypeError('无效的中文地名设置')
+          }
+          nextSettings.tiandituAnnotations = patch.tiandituAnnotations
+        }
+        if (patch.tiandituBoundaries !== undefined) {
+          if (typeof patch.tiandituBoundaries !== 'boolean') {
+            throw new TypeError('无效的国界线设置')
+          }
+          nextSettings.tiandituBoundaries = patch.tiandituBoundaries
+        }
+        if (patch.tiandituKeyType !== undefined) {
+          if (!isTiandituKeyType(patch.tiandituKeyType)) {
+            throw new Error('无效的天地图密钥类型')
+          }
+          nextSettings.tiandituKeyType = patch.tiandituKeyType
+        }
+        if (patch.tiandituReferer !== undefined) {
+          if (typeof patch.tiandituReferer !== 'string') {
+            throw new TypeError('无效的来源网址设置')
+          }
+          if (!isValidTiandituRefererInput(patch.tiandituReferer)) {
+            throw new Error('无效的来源网址')
+          }
+          nextSettings.tiandituReferer = normalizeTiandituReferer(patch.tiandituReferer)
+        }
         if (patch.setupGuideDismissed !== undefined) {
           if (typeof patch.setupGuideDismissed !== 'boolean') {
             throw new TypeError('无效的向导设置')
@@ -2033,6 +2284,67 @@ function registerIpcHandlers(): void {
           ok: false,
           elapsedMs: Date.now() - startedAt,
           error: error instanceof Error ? error.message : String(error)
+        }
+      }
+    }
+  )
+  ipcMain.handle(
+    'settings:test-tianditu-key',
+    async (_event, options?: unknown): Promise<TiandituKeyTestResult> => {
+      const record = isRecord(options) ? options : {}
+      const draftKey = typeof record.apiKey === 'string' ? record.apiKey.trim() : ''
+      const token = draftKey || readProviderKey(TIANDITU_CREDENTIAL_ID) || ''
+      if (!token) {
+        return { ok: false, elapsedMs: 0, error: '请先输入天地图密钥' }
+      }
+      const keyType =
+        record.keyType === undefined
+          ? settings.tiandituKeyType
+          : normalizeTiandituKeyType(record.keyType)
+      const rawReferer =
+        typeof record.referer === 'string' ? record.referer : settings.tiandituReferer
+      if (keyType === 'browser' && !isValidTiandituRefererInput(rawReferer)) {
+        return { ok: false, elapsedMs: 0, error: '请输入有效的来源网址' }
+      }
+      const referer = normalizeTiandituReferer(rawReferer)
+      const startedAt = Date.now()
+      try {
+        const response = await net.fetch(tiandituWmtsTileUrl('vec', 1, 1, 0, token), {
+          headers: tiandituRequestHeaders(keyType, referer, app.getVersion()),
+          cache: 'no-store',
+          signal: AbortSignal.timeout(TILE_FETCH_TIMEOUT_MS)
+        })
+        const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
+        if (!response.ok) {
+          const bodyText = await response.text().catch(() => '')
+          return {
+            ok: false,
+            elapsedMs: Date.now() - startedAt,
+            error: describeTiandituHttpFailure(response.status, bodyText.slice(0, 512))
+          }
+        }
+        if (!contentType.startsWith('image/')) {
+          const bodyText = await response.text().catch(() => '')
+          return {
+            ok: false,
+            elapsedMs: Date.now() - startedAt,
+            error: describeTiandituHttpFailure(403, bodyText.slice(0, 512))
+          }
+        }
+        const buffer = await response.arrayBuffer()
+        if (buffer.byteLength === 0) {
+          return {
+            ok: false,
+            elapsedMs: Date.now() - startedAt,
+            error: '返回内容为空，请稍后重试'
+          }
+        }
+        return { ok: true, elapsedMs: Math.max(1, Date.now() - startedAt), error: '' }
+      } catch {
+        return {
+          ok: false,
+          elapsedMs: Date.now() - startedAt,
+          error: '网络连接失败，请检查网络或代理设置'
         }
       }
     }

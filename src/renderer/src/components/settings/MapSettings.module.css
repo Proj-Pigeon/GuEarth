@@ -184,3 +184,41 @@
   width: 112px;
   flex-shrink: 0;
 }
+
+.inlineSettingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.inlineSettingLabel {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.tiandituHint {
+  margin: 6px 0 0;
+  color: var(--ink-tertiary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.tiandituLink {
+  margin: 0 2px;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tiandituLink:hover {
+  color: var(--ink);
+}
+
+.tiandituToggles {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}

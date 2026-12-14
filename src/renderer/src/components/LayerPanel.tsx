@@ -1,5 +1,4 @@
 import {
-  Accordion,
   Alert,
   Button,
   Drawer,
@@ -7,16 +6,31 @@ import {
   RadioDot,
   RadioGroup,
   RadioItem,
+  Segmented,
   Select,
   Slider,
   Switch,
+  Tag,
   Tooltip
 } from '@renderer/components/ui'
-import { basemapCategories, providerCatalog, terrainCatalog } from '@renderer/stores/globe'
-import type { LayerMeta, ProviderMeta } from '@renderer/stores/globe'
+import {
+  basemapCategories,
+  detectBasemapSourcePreset,
+  providerCatalog,
+  terrainCatalog,
+  useGlobeStore
+} from '@renderer/stores/globe'
+import type { BasemapSourcePreset, LayerMeta, ProviderMeta } from '@renderer/stores/globe'
+import { useSettingsWindowStore } from '@renderer/stores/settingsWindow'
 import { MoreHorizontalIcon, RotateCwIcon, XIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { MouseEvent } from 'react'
+
+import {
+  isTiandituBasemapProviderId,
+  TIANDITU_CREDENTIAL_ID,
+  TIANDITU_TERRAIN_PROVIDER_ID
+} from '../../../common/tianditu'
 
 import styles from './LayerPanel.module.css'
 
@@ -57,6 +71,11 @@ const terrainSelectOptions = terrainCatalog.map(option => ({
 
 const exaggerationMarks = { 1: '1×', 3: '3×', 5: '5×' }
 
+const basemapSourceOptions: { value: BasemapSourcePreset; label: string }[] = [
+  { value: 'default', label: '默认' },
+  { value: 'tianditu', label: '天地图' }
+]
+
 export function LayerPanel({
   open,
   layers,
@@ -76,6 +95,39 @@ export function LayerPanel({
   onTerrainLighting
 }: LayerPanelProps) {
   const [settingsCategoryId, setSettingsCategoryId] = useState('')
+  const [tiandituPromptVisible, setTiandituPromptVisible] = useState(false)
+
+  const categoryProviders = useGlobeStore(state => state.categoryProviders)
+  const providerCredentials = useGlobeStore(state => state.providerCredentials)
+  const tiandituAnnotations = useGlobeStore(state => state.tiandituAnnotations)
+  const tiandituBoundaries = useGlobeStore(state => state.tiandituBoundaries)
+  const applyBasemapSourcePreset = useGlobeStore(state => state.applyBasemapSourcePreset)
+  const setTiandituAnnotations = useGlobeStore(state => state.setTiandituAnnotations)
+  const setTiandituBoundaries = useGlobeStore(state => state.setTiandituBoundaries)
+  const openSettings = useSettingsWindowStore(state => state.open)
+
+  const tiandituConfigured = Boolean(providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured)
+  const sourcePreset = useMemo(
+    () => detectBasemapSourcePreset(categoryProviders),
+    [categoryProviders]
+  )
+
+  useEffect(() => {
+    if (tiandituConfigured) {
+      setTiandituPromptVisible(false)
+    }
+  }, [tiandituConfigured])
+
+  const isProviderConfigured = useCallback(
+    (provider: ProviderMeta): boolean => {
+      if (!provider.requiresKey) {
+        return true
+      }
+      const credentialId = provider.credentialId ?? provider.id
+      return Boolean(providerCredentials[credentialId]?.configured)
+    },
+    [providerCredentials]
+  )
 
   const basemapOptions = useMemo<BasemapOption[]>(
     () =>
@@ -83,9 +135,13 @@ export function LayerPanel({
         const providers = category.providerIds
           .map(id => providerCatalog.find(provider => provider.id === id))
           .filter((provider): provider is ProviderMeta => Boolean(provider))
+        const preferredId = categoryProviders[category.id]
+        const preferredProvider = providers.find(provider => provider.id === preferredId)
         const activeProviderId = providers.some(provider => provider.id === selectedLayerId)
           ? selectedLayerId
-          : (providers[0]?.id ?? '')
+          : preferredProvider && isProviderConfigured(preferredProvider)
+            ? preferredProvider.id
+            : (providers[0]?.id ?? '')
         return {
           id: category.id,
           name: category.name,
@@ -97,21 +153,55 @@ export function LayerPanel({
           activeLayer: layers.find(layer => layer.id === activeProviderId)
         }
       }),
-    [layers, selectedLayerId]
+    [categoryProviders, isProviderConfigured, layers, selectedLayerId]
   )
 
   const activeTerrainName =
     terrainCatalog.find(terrain => terrain.id === activeTerrainId)?.name ?? ''
   const terrainDegraded = Boolean(activeTerrainId) && activeTerrainId !== terrainProviderId
+  const tiandituTerrainUnconfigured =
+    terrainProviderId === TIANDITU_TERRAIN_PROVIDER_ID && !tiandituConfigured
   const settingsCategory = basemapOptions.find(option => option.id === settingsCategoryId)
   const settingsOpacity = Math.round((settingsCategory?.activeLayer?.opacity ?? 1) * 100)
+  const settingsCategoryIsTianditu = Boolean(
+    settingsCategory && isTiandituBasemapProviderId(settingsCategory.activeProviderId)
+  )
 
-  function openSettings(id: string, event: MouseEvent): void {
+  function handleOpenMapSettings(): void {
+    openSettings('map')
+  }
+
+  function handleBasemapSourceChange(value: BasemapSourcePreset | 'custom'): void {
+    if (value === 'custom') {
+      return
+    }
+    if (value === 'tianditu' && !tiandituConfigured) {
+      setTiandituPromptVisible(true)
+      return
+    }
+    setTiandituPromptVisible(false)
+    const nextLayerId = applyBasemapSourcePreset(value)
+    if (nextLayerId) {
+      onSelect(nextLayerId)
+    }
+  }
+
+  function handleModalProviderChange(value: string): void {
+    const provider = providerCatalog.find(item => item.id === value)
+    if (provider && !isProviderConfigured(provider)) {
+      setTiandituPromptVisible(true)
+      return
+    }
+    setTiandituPromptVisible(false)
+    onSelect(value)
+  }
+
+  function openCategorySettings(id: string, event: MouseEvent): void {
     event.stopPropagation()
     setSettingsCategoryId(id)
   }
 
-  function closeSettings(): void {
+  function closeCategorySettings(): void {
     setSettingsCategoryId('')
   }
 
@@ -161,6 +251,29 @@ export function LayerPanel({
       )}
       <div className={styles.layerSpin}>
         <section className={styles.panelSection}>
+          <div className={styles.sourceBar}>
+            <span className={styles.sourceLabel}>底图源</span>
+            <Segmented<BasemapSourcePreset | 'custom'>
+              size='sm'
+              value={sourcePreset}
+              options={basemapSourceOptions}
+              aria-label='底图源'
+              onChange={handleBasemapSourceChange}
+            />
+          </div>
+          {tiandituPromptVisible && !tiandituConfigured && (
+            <Alert
+              type='warning'
+              showIcon
+              title='使用天地图需先配置密钥'
+              className={styles.sourceAlert}
+              action={
+                <Button variant='ghost' size='sm' onClick={handleOpenMapSettings}>
+                  去配置
+                </Button>
+              }
+            />
+          )}
           <div className={styles.basemapList}>
             {basemapOptions.map(option => (
               <div
@@ -189,7 +302,7 @@ export function LayerPanel({
                     className={styles.moreButton}
                     aria-label={`${option.name}设置`}
                     icon={<MoreHorizontalIcon className='size-4' />}
-                    onClick={event => openSettings(option.id, event)}
+                    onClick={event => openCategorySettings(option.id, event)}
                   />
                 </Tooltip>
               </div>
@@ -212,8 +325,21 @@ export function LayerPanel({
               }
             }}
           />
+          {tiandituTerrainUnconfigured && (
+            <Alert
+              type='warning'
+              showIcon
+              title='天地图 3D 地形需先配置密钥'
+              className={styles.terrainAlert}
+              action={
+                <Button variant='ghost' size='sm' onClick={handleOpenMapSettings}>
+                  去配置
+                </Button>
+              }
+            />
+          )}
           {terrainDegraded && (
-            <div className={styles.terrainActiveHint}>当前实际使用「{activeTerrainName}」</div>
+            <div className={styles.terrainActiveHint}>当前实际使用“{activeTerrainName}”</div>
           )}
           <div className={styles.terrainSliderHead}>
             <span>垂直夸张</span>
@@ -248,7 +374,7 @@ export function LayerPanel({
         title={settingsCategory ? `${settingsCategory.name}设置` : ''}
         footer={null}
         width={420}
-        onCancel={closeSettings}
+        onCancel={closeCategorySettings}
       >
         {settingsCategory && (
           <>
@@ -266,42 +392,80 @@ export function LayerPanel({
                 onChange={handleSettingsOpacity}
               />
             </div>
-            <Accordion
-              items={[
-                {
-                  key: 'advanced',
-                  label: '高级设置',
-                  children: (
-                    <>
-                      <div className={styles.settingHead}>
-                        <span>供应商</span>
-                      </div>
-                      <RadioGroup
-                        value={settingsCategory.activeProviderId}
-                        className={styles.providerGroup}
-                        aria-label='底图供应商'
-                        onChange={value => onSelect(value)}
+            {settingsCategory.providers.length > 1 && (
+              <div className={styles.modalBlock}>
+                <div className={styles.settingHead}>
+                  <span>地图源</span>
+                </div>
+                <RadioGroup
+                  value={settingsCategory.activeProviderId}
+                  className={styles.providerGroup}
+                  aria-label='地图源'
+                  onChange={handleModalProviderChange}
+                >
+                  {settingsCategory.providers.map(provider => {
+                    const configured = isProviderConfigured(provider)
+                    return (
+                      <RadioItem
+                        key={provider.id}
+                        value={provider.id}
+                        className={styles.providerRadio}
                       >
-                        {settingsCategory.providers.map(provider => (
-                          <RadioItem
-                            key={provider.id}
-                            value={provider.id}
-                            className={styles.providerRadio}
-                          >
-                            <div className={styles.providerCopy}>
-                              <div className={styles.providerName}>{provider.name}</div>
-                              <div className={styles.providerDescription}>
-                                {provider.description}
-                              </div>
-                            </div>
-                          </RadioItem>
-                        ))}
-                      </RadioGroup>
-                    </>
-                  )
-                }
-              ]}
-            />
+                        <div className={styles.providerCopy}>
+                          <div className={styles.providerTitleRow}>
+                            <span className={styles.providerName}>{provider.name}</span>
+                            {!configured && <Tag tone='neutral'>未配置</Tag>}
+                          </div>
+                          <div className={styles.providerDescription}>{provider.description}</div>
+                        </div>
+                      </RadioItem>
+                    )
+                  })}
+                </RadioGroup>
+                {tiandituPromptVisible && !tiandituConfigured && (
+                  <Alert
+                    type='warning'
+                    showIcon
+                    title='使用天地图需先配置密钥'
+                    className={styles.modalAlert}
+                    action={
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => {
+                          closeCategorySettings()
+                          handleOpenMapSettings()
+                        }}
+                      >
+                        去配置
+                      </Button>
+                    }
+                  />
+                )}
+              </div>
+            )}
+            {settingsCategoryIsTianditu && (
+              <div className={styles.modalToggleGroup}>
+                <div className={styles.modalToggleRow}>
+                  <span>显示中文地名</span>
+                  <Switch
+                    size='sm'
+                    checked={tiandituAnnotations}
+                    aria-label='显示中文地名'
+                    onChange={setTiandituAnnotations}
+                  />
+                </div>
+                <div className={styles.modalToggleRow}>
+                  <span>显示国界线</span>
+                  <Switch
+                    size='sm'
+                    checked={tiandituBoundaries}
+                    aria-label='显示国界线'
+                    onChange={setTiandituBoundaries}
+                  />
+                </div>
+              </div>
+            )}
           </>
         )}
       </Modal>

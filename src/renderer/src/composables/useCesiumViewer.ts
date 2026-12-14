@@ -40,6 +40,11 @@ import type {
 import { logger, stringifyLogValue } from '../../../common/logger'
 import { performanceBudget } from '../../../common/performanceBudget'
 import {
+  isTiandituBasemapProviderId,
+  TIANDITU_CREDENTIAL_ID,
+  TIANDITU_TERRAIN_PROVIDER_ID
+} from '../../../common/tianditu'
+import {
   DEFAULT_MIRROR_ENDPOINT,
   isLikelyMainlandChinaEnv,
   mirrorEligibleProviders
@@ -47,7 +52,8 @@ import {
 import type { MirrorEndpointId } from '../../../common/tileMirror'
 import type { PlaceSuggestion, TileMirrorStatus } from '../../../preload'
 import { flightArrivalAllowed, flightPointerIsSteering } from '../lib/flightFraming'
-import { createBasemapImageryProvider } from './basemapImagery'
+import { createBasemapCompanionProviders, createBasemapImageryProvider } from './basemapImagery'
+import type { BasemapCompanionKind } from './basemapImagery'
 import { createPolarCaps } from './polarCaps'
 import { resolveFlightDestination } from './terrainFlight'
 import { cancelTransectFlight } from './useTransectFlight'
@@ -80,6 +86,18 @@ const layerRegistry: Record<string, LayerProvider> = {
   'viirs-night': {
     meta: providerMeta('viirs-night'),
     createImageryProvider: async styleId => createBasemapImageryProvider('viirs-night', styleId)
+  },
+  'tianditu-vec': {
+    meta: providerMeta('tianditu-vec'),
+    createImageryProvider: async styleId => createBasemapImageryProvider('tianditu-vec', styleId)
+  },
+  'tianditu-img': {
+    meta: providerMeta('tianditu-img'),
+    createImageryProvider: async styleId => createBasemapImageryProvider('tianditu-img', styleId)
+  },
+  'tianditu-ter': {
+    meta: providerMeta('tianditu-ter'),
+    createImageryProvider: async styleId => createBasemapImageryProvider('tianditu-ter', styleId)
   }
 }
 
@@ -138,10 +156,15 @@ function createCesiumViewerController(
   setCurrentViewer: (next: Cesium.Viewer | undefined) => void
 ) {
   const imageryLayers = new Map<string, Cesium.ImageryLayer>()
+  const companionImageryLayers = new Map<
+    string,
+    { kind: BasemapCompanionKind; layer: Cesium.ImageryLayer }[]
+  >()
   const imageryLayerStyles = new Map<string, string>()
   const styleRequestSequences = new Map<string, number>()
   const layersInFlight = new Set<string>()
   let generation = 0
+  let switchingBasemap = false
   let flightRequestSequence = 0
   let terrainRequestSeq = 0
   let terrainRequestInFlight = false
@@ -437,6 +460,32 @@ function createCesiumViewerController(
     useGlobeStore.getState().setGlobeError('地图加载失败，暂显示已缓存画面', detail)
   }
 
+  function isCompanionVisible(kind: BasemapCompanionKind): boolean {
+    const state = useGlobeStore.getState()
+    return kind === 'boundary' ? state.tiandituBoundaries : state.tiandituAnnotations
+  }
+
+  function syncCompanionVisibility(id: string, visible: boolean): void {
+    const companions = companionImageryLayers.get(id)
+    if (!companions) {
+      return
+    }
+    for (const entry of companions) {
+      entry.layer.show = visible && isCompanionVisible(entry.kind)
+    }
+  }
+
+  function retireCompanionLayers(id: string): void {
+    const companions = companionImageryLayers.get(id)
+    if (!companions) {
+      return
+    }
+    companionImageryLayers.delete(id)
+    for (const entry of companions) {
+      retireImageryLayer(entry.layer)
+    }
+  }
+
   async function addLayer(id: string, expectedGeneration: number): Promise<LayerLoadResult> {
     const provider = layerRegistry[id]
     if (!viewerRef.current || !provider) {
@@ -448,15 +497,16 @@ function createCesiumViewerController(
     if (layersInFlight.has(id)) {
       return { ok: false, reason: 'inflight', message: '', detail: '' }
     }
+    const credentialId = provider.meta.credentialId ?? id
     if (
       provider.meta.requiresKey &&
-      !useGlobeStore.getState().providerCredentials[id]?.configured
+      !useGlobeStore.getState().providerCredentials[credentialId]?.configured
     ) {
       return {
         ok: false,
         reason: 'key',
-        message: `${provider.meta.name}需要配置密钥`,
-        detail: '请在「设置 → 地图」中配置密钥后重试'
+        message: `${provider.meta.name}需先配置密钥`,
+        detail: '请在“设置 → 地图”中配置后重试'
       }
     }
     layersInFlight.add(id)
@@ -470,11 +520,23 @@ function createCesiumViewerController(
       if (!currentViewer || currentViewer.isDestroyed() || expectedGeneration !== generation) {
         return { ok: false, reason: 'cancelled', message: '', detail: '' }
       }
+      const isSelected = id === useGlobeStore.getState().selectedLayerId
+      const alpha = layerMeta(id)?.opacity ?? 1
       const layer = currentViewer.imageryLayers.addImageryProvider(imageryProvider)
-      layer.show = id === useGlobeStore.getState().selectedLayerId
-      layer.alpha = layerMeta(id)?.opacity ?? 1
+      layer.show = isSelected
+      layer.alpha = alpha
       imageryLayers.set(id, layer)
       imageryLayerStyles.set(id, styleId)
+      const companionSpecs = createBasemapCompanionProviders(id)
+      if (companionSpecs.length > 0) {
+        const addedCompanions = companionSpecs.map(spec => {
+          const companionLayer = currentViewer.imageryLayers.addImageryProvider(spec.provider)
+          companionLayer.show = isSelected && isCompanionVisible(spec.kind)
+          companionLayer.alpha = alpha
+          return { kind: spec.kind, layer: companionLayer }
+        })
+        companionImageryLayers.set(id, addedCompanions)
+      }
       return { ok: true }
     } catch (error) {
       const detail = error instanceof Error ? error.message : ''
@@ -488,6 +550,7 @@ function createCesiumViewerController(
   function revealBasemap(id: string): void {
     imageryLayers.forEach((layer, layerId) => {
       layer.show = layerId === id
+      syncCompanionVisibility(layerId, layerId === id)
     })
     activeBasemapId = id
     const currentViewer = viewerRef.current
@@ -518,7 +581,12 @@ function createCesiumViewerController(
       return
     }
     const previousId = activeBasemapId
-    useGlobeStore.getState().selectBasemap(id)
+    switchingBasemap = true
+    try {
+      useGlobeStore.getState().selectBasemap(id)
+    } finally {
+      switchingBasemap = false
+    }
     if (imageryLayers.has(id)) {
       revealBasemap(id)
       return
@@ -535,7 +603,12 @@ function createCesiumViewerController(
         return
       }
       if (previousId && previousId !== id && imageryLayers.has(previousId)) {
-        useGlobeStore.getState().selectBasemap(previousId)
+        switchingBasemap = true
+        try {
+          useGlobeStore.getState().selectBasemap(previousId)
+        } finally {
+          switchingBasemap = false
+        }
         revealBasemap(previousId)
         useFailureStore
           .getState()
@@ -1265,6 +1338,7 @@ function createCesiumViewerController(
     selectedPlaceMarker = undefined
     polarCaps = undefined
     imageryLayers.clear()
+    companionImageryLayers.clear()
     imageryLayerStyles.clear()
     styleRequestSequences.clear()
     layersInFlight.clear()
@@ -1565,6 +1639,7 @@ function createCesiumViewerController(
       retireImageryLayer(existing)
       imageryLayers.delete(id)
     }
+    retireCompanionLayers(id)
     const result = await addLayer(id, expectedGeneration)
     if (
       viewerRef.current !== currentViewer ||
@@ -1915,6 +1990,82 @@ function createCesiumViewerController(
       },
       { equalityFn: (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3] }
     )
+    const unsubscribeSelectedLayer = useGlobeStore.subscribe(
+      state => state.selectedLayerId,
+      nextId => {
+        if (
+          switchingBasemap ||
+          !nextId ||
+          nextId === activeBasemapId ||
+          !viewerRef.current ||
+          viewerRef.current.isDestroyed()
+        ) {
+          return
+        }
+        switchBasemap(nextId)
+      }
+    )
+    const unsubscribeTiandituOverlays = useGlobeStore.subscribe(
+      state => [state.tiandituAnnotations, state.tiandituBoundaries] as const,
+      () => {
+        if (!activeBasemapId || !isTiandituBasemapProviderId(activeBasemapId)) {
+          return
+        }
+        syncCompanionVisibility(activeBasemapId, true)
+        const currentViewer = viewerRef.current
+        if (currentViewer && !currentViewer.isDestroyed()) {
+          currentViewer.scene.requestRender()
+        }
+      },
+      { equalityFn: (a, b) => a[0] === b[0] && a[1] === b[1] }
+    )
+    const unsubscribeTiandituConfig = useGlobeStore.subscribe(
+      state =>
+        [
+          Boolean(state.providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured),
+          state.providerCredentials[TIANDITU_CREDENTIAL_ID]?.updatedAt ?? null,
+          state.tiandituKeyType,
+          state.tiandituReferer
+        ] as const,
+      ([configured]) => {
+        const currentViewer = viewerRef.current
+        if (!currentViewer || currentViewer.isDestroyed()) {
+          return
+        }
+        for (const id of [...imageryLayers.keys()]) {
+          if (!isTiandituBasemapProviderId(id)) {
+            continue
+          }
+          const existing = imageryLayers.get(id)
+          if (existing) {
+            retireImageryLayer(existing)
+            imageryLayers.delete(id)
+          }
+          retireCompanionLayers(id)
+        }
+        const state = useGlobeStore.getState()
+        if (isTiandituBasemapProviderId(state.selectedLayerId)) {
+          if (configured) {
+            void retryBasemap()
+          } else {
+            switchBasemap('osm')
+            useFailureStore.getState().reportDegrade('天地图密钥已清除，已切回默认底图')
+          }
+        }
+        if (state.terrainProviderId === TIANDITU_TERRAIN_PROVIDER_ID) {
+          if (configured) {
+            void retryTerrain()
+          } else {
+            useGlobeStore.getState().setTerrainProvider('ellipsoid')
+            void setTerrain('ellipsoid', generation)
+            useFailureStore.getState().reportDegrade('天地图密钥已清除，已切换为平滑球面')
+          }
+        }
+      },
+      {
+        equalityFn: (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]
+      }
+    )
     useFailureStore.getState().registerRetry('webgl', retryWebGlSurface)
     void (async () => {
       if (cancelled || !containerRef.current) {
@@ -1940,6 +2091,9 @@ function createCesiumViewerController(
       unsubscribePerformance()
       unsubscribeSolar()
       unsubscribeMirror()
+      unsubscribeSelectedLayer()
+      unsubscribeTiandituOverlays()
+      unsubscribeTiandituConfig()
       bootstrapGeneration += 1
       destroyActiveViewer()
     }
@@ -1954,6 +2108,12 @@ function createCesiumViewerController(
       const layer = imageryLayers.get(id)
       if (layer) {
         layer.alpha = value
+      }
+      const companions = companionImageryLayers.get(id)
+      if (companions) {
+        for (const entry of companions) {
+          entry.layer.alpha = value
+        }
       }
       useGlobeStore.getState().setLayerOpacity(id, value)
     },

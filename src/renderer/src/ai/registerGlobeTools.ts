@@ -49,6 +49,7 @@ import { functionalZoneCities, functionalZoneCityById } from '@renderer/thematic
 import * as Cesium from 'cesium'
 
 import { parseFlyToArgs } from '../../../common/flightStops'
+import { TIANDITU_CREDENTIAL_ID, TIANDITU_TERRAIN_PROVIDER_ID } from '../../../common/tianditu'
 import type { TeachingScene } from '../../../preload'
 
 const MAX_RECORD_STEPS = 12
@@ -217,9 +218,11 @@ export function parseRecordingStep(raw: unknown, index: number): RecordingStep |
   }
 }
 
-const basemapChoices = basemapCategories
-  .map(category => providerCatalog.find(provider => provider.id === category.providerIds[0]))
-  .filter((provider): provider is (typeof providerCatalog)[number] => Boolean(provider))
+const basemapChoices = basemapCategories.flatMap(category =>
+  category.providerIds
+    .map(id => providerCatalog.find(provider => provider.id === id))
+    .filter((provider): provider is (typeof providerCatalog)[number] => Boolean(provider))
+)
 
 const teachingPanelCatalog: { id: string; name: string; hint: string; open: () => void }[] = [
   {
@@ -1104,12 +1107,21 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
           error: `未知底图 ${String(args.basemapId)}，可用底图：${basemapChoices.map(provider => `${provider.id}（${provider.name}）`).join('、')}`
         }
       }
+      const credentialId = basemap.credentialId ?? basemap.id
+      if (
+        basemap.requiresKey &&
+        !useGlobeStore.getState().providerCredentials[credentialId]?.configured
+      ) {
+        return {
+          error: `${basemap.name}需先配置密钥，请在“设置 → 地图”中配置后重试`
+        }
+      }
       if (useGlobeStore.getState().selectedLayerId === basemap.id) {
         return {
           status: 'ok',
           basemapId: basemap.id,
           name: basemap.name,
-          message: `当前已是「${basemap.name}」底图`
+          message: `当前已是“${basemap.name}”底图`
         }
       }
       bridge.switchBasemap(basemap.id)
@@ -1117,7 +1129,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         status: 'ok',
         basemapId: basemap.id,
         name: basemap.name,
-        message: `已切换到「${basemap.name}」底图（${basemap.description}）`
+        message: `已切换到“${basemap.name}”底图（${basemap.description}）`
       }
     }
   })
@@ -1151,6 +1163,14 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         if (!terrain) {
           return {
             error: `未知地形 ${String(args.terrainId)}，可用地形：${terrainCatalog.map(item => `${item.id}（${item.name}）`).join('、')}`
+          }
+        }
+        if (
+          terrain.id === TIANDITU_TERRAIN_PROVIDER_ID &&
+          !useGlobeStore.getState().providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured
+        ) {
+          return {
+            error: '天地图 3D 地形需先配置密钥，请在“设置 → 地图”中配置后重试'
           }
         }
       }

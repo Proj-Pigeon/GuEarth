@@ -7,8 +7,10 @@ import {
   withoutTileAvailability
 } from '../../../common/terrainAvailability'
 import type { TerrainProviderId } from '../../../common/terrainProviders'
+import { TIANDITU_CREDENTIAL_ID } from '../../../common/tianditu'
 import { mirrorArcGisTerrainUrl, mirrorEndpointLabel } from '../../../common/tileMirror'
 import type { MirrorEndpointId } from '../../../common/tileMirror'
+import { TiandituTerrainProvider } from './tiandituTerrain'
 
 const arcgisTerrainUrl =
   'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer'
@@ -48,9 +50,40 @@ async function createArcGisTerrain(): Promise<Cesium.ArcGISTiledElevationTerrain
   return createOrigin()
 }
 
+async function hasTiandituCredential(): Promise<boolean> {
+  try {
+    const store = useGlobeStore.getState()
+    if (store.settingsHydrated) {
+      return Boolean(store.providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured)
+    }
+  } catch {
+    void 0
+  }
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.guEarth?.settings?.hasProviderApiKey === 'function'
+  ) {
+    try {
+      const status = await window.guEarth.settings.hasProviderApiKey(TIANDITU_CREDENTIAL_ID)
+      return status.configured
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
+async function createTiandituTerrain(): Promise<TiandituTerrainProvider> {
+  if (!(await hasTiandituCredential())) {
+    throw new Error('天地图 3D 地形需先配置密钥，请在“设置 → 地图”中配置后重试')
+  }
+  return new TiandituTerrainProvider()
+}
+
 export const terrainRegistry: Record<TerrainProviderId, () => Promise<Cesium.TerrainProvider>> = {
   ellipsoid: async () => new Cesium.EllipsoidTerrainProvider(),
   'arcgis-terrain': async () => withoutTileAvailability(await createArcGisTerrain()),
+  'tianditu-terrain': () => createTiandituTerrain(),
   'cesium-world-terrain': () =>
     Cesium.CesiumTerrainProvider.fromUrl(Cesium.IonResource.fromAssetId(1), {
       requestVertexNormals: true
