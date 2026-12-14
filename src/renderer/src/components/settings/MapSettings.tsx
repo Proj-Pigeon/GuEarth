@@ -49,9 +49,9 @@ const performanceModeOptions: { value: PerformanceMode; label: string }[] = [
 ]
 
 const performanceModeDescriptions: Record<PerformanceMode, string> = {
-  fluent: '降低分辨率和地形细节，适合核显机房。录课使用标准画质和 1280×720。',
-  balanced: '保持当前地形细节，适合大多数教室电脑。',
-  quality: '更细的地形和抗锯齿，适合演示机。静止时同样不会持续重绘。'
+  fluent: '画面精细度稍低，操作更顺畅，适合配置较低的电脑。',
+  balanced: '顺畅与清晰兼顾，适合大多数电脑。',
+  quality: '画面更精致，适合配置较好的电脑。'
 }
 
 const touchInteractionModeOptions = touchInteractionModes.map(mode => ({
@@ -148,18 +148,18 @@ export function MapSettings(_props: MapSettingsProps) {
         : 'success'
       : 'neutral'
   const tileMirrorStatusLabel = tileMirrorFallenBack
-    ? '镜像异常，已回退直连'
+    ? '加速服务异常，已改为直接连接'
     : tileMirrorRouteActive
       ? mirrorProbingEndpoints
-        ? '正在匹配镜像源…'
+        ? '正在选择最快的线路…'
         : `已启用 · ${mirrorEndpointShortLabel(activeMirrorEndpoint)}`
       : '直连原服务'
   const tileMirrorSourceHint =
     tileMirrorSource === 'auto'
       ? mirrorProbingEndpoints
-        ? '正在测速 EdgeOne 与 Cloudflare，自动选择最适合当前网络的镜像源…'
-        : `每次启动自动测速并在 EdgeOne 与 Cloudflare 中选择更优线路，当前使用：${mirrorEndpointLabel(activeMirrorEndpoint)}`
-      : `已固定使用 ${mirrorEndpointLabel(tileMirrorSource)}，启动时不会自动切换`
+        ? '正在测试网速，自动选择最快的线路…'
+        : `每次启动时自动选择更快的线路，当前使用：${mirrorEndpointLabel(activeMirrorEndpoint)}`
+      : `已固定使用 ${mirrorEndpointLabel(tileMirrorSource)}，不会自动更换线路`
 
   const mirrorProbeEntries = useMemo(
     () =>
@@ -392,7 +392,7 @@ export function MapSettings(_props: MapSettingsProps) {
               credentialProviderId === 'amap'
                 ? '输入高德 Web 服务 Key'
                 : supportsSecurityKey
-                  ? '输入 AK（访问密钥）'
+                  ? '输入访问密钥（AK）'
                   : '输入 API Key'
             }
             className={styles.keyInput}
@@ -413,8 +413,8 @@ export function MapSettings(_props: MapSettingsProps) {
               type='neutral'
               title={
                 credentialProviderId === 'amap'
-                  ? '仅在高德控制台开启数字签名时填写签名私钥'
-                  : '若使用签名鉴权，需填写有效签名密钥'
+                  ? '只有在高德控制台开启了 “数字签名” 功能时，才需要填写下方的签名密钥'
+                  : '如果开启了签名验证，请填写对应的签名密钥'
               }
               showIcon
               className={styles.credentialHint}
