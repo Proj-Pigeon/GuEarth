@@ -7,7 +7,11 @@ import { createRoot } from 'react-dom/client'
 
 import { normalizePerformanceMode, performanceBudget } from '../../common/performanceBudget'
 import type { PerformanceMode } from '../../common/performanceBudget'
-import { overlayRasterScale, recordingAnnotationScale } from '../../common/recordingAnnotationScale'
+import {
+  overlayRasterScale,
+  recordingGeometryScale,
+  scaledRecordingFontSize
+} from '../../common/recordingAnnotationScale'
 import type {
   OffscreenPrewarmQuality,
   OffscreenRecordingProgress,
@@ -134,6 +138,7 @@ let advanceResolve: (() => void) | null = null
 let currentTitle = ''
 let currentNarration = ''
 let terrainLighting = false
+let recordingOutputHeight = 0
 let annotationScale = 1
 
 function requestSkipPrewarm(): void {
@@ -155,7 +160,8 @@ function applyRecordingBudget(script: OffscreenRecordingScript): void {
 }
 
 function applyRecordingAnnotationScale(outputHeight: number): void {
-  annotationScale = recordingAnnotationScale(outputHeight)
+  recordingOutputHeight = outputHeight
+  annotationScale = recordingGeometryScale(outputHeight)
   viewer.scene.requestRender()
 }
 
@@ -212,15 +218,11 @@ function resizeOverlay(): void {
   if (!overlayCanvas) {
     return
   }
-  const rasterScale = overlayRasterScale(annotationScale)
-  const width = Math.max(
-    2,
-    Math.round((viewer.canvas.clientWidth || window.innerWidth) * rasterScale)
-  )
-  const height = Math.max(
-    2,
-    Math.round((viewer.canvas.clientHeight || window.innerHeight) * rasterScale)
-  )
+  const cssWidth = Math.max(2, viewer.canvas.clientWidth || window.innerWidth)
+  const cssHeight = Math.max(2, viewer.canvas.clientHeight || window.innerHeight)
+  const rasterScale = overlayRasterScale(recordingOutputHeight, cssHeight)
+  const width = Math.max(2, Math.round(cssWidth * rasterScale))
+  const height = Math.max(2, Math.round(cssHeight * rasterScale))
   if (overlayCanvas.width !== width || overlayCanvas.height !== height) {
     overlayCanvas.width = width
     overlayCanvas.height = height
@@ -310,7 +312,7 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
       color: annotation.color,
       textColor: annotation.textColor,
       fontFamily: annotation.fontFamily,
-      fontSize: annotation.fontSize * annotationScale,
+      fontSize: scaledRecordingFontSize(annotation.fontSize, recordingOutputHeight),
       textFrame: annotation.textFrame,
       lineWidth: annotation.lineWidth * annotationScale
     }
@@ -343,7 +345,7 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
         drapedPath = polyline.drapedPath
       }
     }
-    const label = shapeLabelOptions(shape, cartesians, annotationScale)
+    const label = shapeLabelOptions(shape, cartesians, undefined, annotationScale)
     if (label) {
       options.label = label
     }

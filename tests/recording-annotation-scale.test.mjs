@@ -8,7 +8,9 @@ import {
   ANNOTATION_LEGIBILITY_FRAME_SHARE,
   OVERLAY_RASTER_SCALE_LIMIT,
   overlayRasterScale,
-  recordingAnnotationScale
+  recordingAnnotationScale,
+  recordingGeometryScale,
+  scaledRecordingFontSize
 } from '../src/common/recordingAnnotationScale.ts'
 
 const drawingSource = await readFile(
@@ -21,15 +23,24 @@ const offscreenSource = await readFile(
 )
 
 test('the default annotation font keeps its share of the recorded frame height', () => {
-  const shareAt = height =>
-    (ANNOTATION_BASELINE_FONT_SIZE * recordingAnnotationScale(height)) / height
   for (const height of [720, 1080, 1440, 2160]) {
-    const share = shareAt(height)
+    const fontSize = scaledRecordingFontSize(ANNOTATION_BASELINE_FONT_SIZE, height)
+    assert.ok(Number.isInteger(fontSize))
+    const share = fontSize / height
     assert.ok(
       share >= 0.025 && share <= 0.03,
       `${height}p 字号占帧高 ${(share * 100).toFixed(2)}%，应落在 2.5–3%`
     )
   }
+})
+
+test('larger authored fonts scale proportionally with output height and stay capped', () => {
+  assert.equal(scaledRecordingFontSize(36, 720), 36)
+  assert.equal(scaledRecordingFontSize(72, 720), 72)
+  assert.equal(scaledRecordingFontSize(36, 1080), 54)
+  assert.equal(scaledRecordingFontSize(72, 1080), 108)
+  assert.equal(recordingGeometryScale(720), 1)
+  assert.equal(recordingGeometryScale(1080), 1.5)
 })
 
 test('the annotation baseline tracks the drawing default that shapes are authored with', () => {
@@ -46,17 +57,29 @@ test('the scale never shrinks annotations below their authored size', () => {
   assert.ok(recordingAnnotationScale(2160) > recordingAnnotationScale(1080))
 })
 
-test('the overlay canvas supersamples with the annotation scale and stays bounded', () => {
-  assert.equal(overlayRasterScale(recordingAnnotationScale(720)), recordingAnnotationScale(720))
-  assert.equal(overlayRasterScale(recordingAnnotationScale(1080)), OVERLAY_RASTER_SCALE_LIMIT)
-  assert.equal(overlayRasterScale(recordingAnnotationScale(2160)), OVERLAY_RASTER_SCALE_LIMIT)
-  assert.equal(overlayRasterScale(0.5), 1)
+test('the overlay canvas avoids fractional scaling when already at output height and supersamples when clamped', () => {
+  assert.equal(overlayRasterScale(720, 720), 1)
+  assert.equal(overlayRasterScale(1080, 1080), 1)
+  assert.equal(overlayRasterScale(1080, 693), 1080 / 693)
+  assert.equal(overlayRasterScale(2160, 720), OVERLAY_RASTER_SCALE_LIMIT)
+  assert.equal(overlayRasterScale(0, 720), 1)
+  assert.equal(overlayRasterScale(1080, 0), 1)
 })
 
 test('the offscreen recorder scales labels, markers, strokes and the overlay canvas', () => {
-  assert.match(offscreenSource, /fontSize: annotation\.fontSize \* annotationScale/)
+  assert.match(
+    offscreenSource,
+    /fontSize: scaledRecordingFontSize\(annotation\.fontSize, recordingOutputHeight\)/
+  )
   assert.match(offscreenSource, /lineWidth: annotation\.lineWidth \* annotationScale/)
   assert.match(offscreenSource, /pointGraphics\(color, annotationScale\)/)
-  assert.match(offscreenSource, /const rasterScale = overlayRasterScale\(annotationScale\)/)
+  assert.match(
+    offscreenSource,
+    /const rasterScale = overlayRasterScale\(recordingOutputHeight, cssHeight\)/
+  )
+  assert.match(
+    offscreenSource,
+    /const label = shapeLabelOptions\(shape, cartesians, undefined, annotationScale\)/
+  )
   assert.match(offscreenSource, /applyRecordingAnnotationScale\(script\.height\)/)
 })

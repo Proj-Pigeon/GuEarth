@@ -44,6 +44,12 @@ const POINT_MINIMUM_OUTLINE_WIDTH = 2
 const LABEL_OUTLINE_WIDTH = 3
 const LABEL_OUTLINE_MAXIMUM_WIDTH = 6
 const LABEL_PIXEL_OFFSET = -12
+const LABEL_BACKGROUND_PADDING_X = 8
+const LABEL_BACKGROUND_PADDING_Y = 4
+
+function safeScaleOf(scale: number): number {
+  return Number.isFinite(scale) && scale > 0 ? scale : 1
+}
 
 function labelOutlineWidthFor(scale: number): number {
   return Math.min(
@@ -235,11 +241,15 @@ export function pointGraphics(
   color: Cesium.Color,
   scale = 1
 ): Cesium.PointGraphics.ConstructorOptions {
+  const appliedScale = safeScaleOf(scale)
   return {
     color,
-    pixelSize: Math.round(POINT_PIXEL_SIZE * scale),
+    pixelSize: Math.round(POINT_PIXEL_SIZE * appliedScale),
     outlineColor: Cesium.Color.WHITE,
-    outlineWidth: Math.max(POINT_MINIMUM_OUTLINE_WIDTH, Math.round(POINT_OUTLINE_WIDTH * scale)),
+    outlineWidth: Math.max(
+      POINT_MINIMUM_OUTLINE_WIDTH,
+      Math.round(POINT_OUTLINE_WIDTH * appliedScale)
+    ),
     heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
     disableDepthTestDistance: Number.POSITIVE_INFINITY
   }
@@ -255,8 +265,8 @@ export function polygonGraphics(
 export function shapeLabelOptions(
   shape: ShapeVisual,
   cartesians: Cesium.Cartesian3[],
-  scale = 1,
-  textOverride?: string
+  textOverride?: string,
+  scale = 1
 ): Cesium.LabelGraphics.ConstructorOptions | undefined {
   const text =
     textOverride ??
@@ -266,6 +276,7 @@ export function shapeLabelOptions(
   if (!text) {
     return undefined
   }
+  const appliedScale = safeScaleOf(scale)
   const textColor = Cesium.Color.fromCssColorString(shape.textColor) ?? Cesium.Color.WHITE
   return {
     ...LABEL_STYLE,
@@ -273,10 +284,13 @@ export function shapeLabelOptions(
     font: `${shape.fontSize}px ${shape.fontFamily}`,
     fillColor: textColor,
     outlineColor: textOutlineColor(textColor),
-    outlineWidth: labelOutlineWidthFor(scale),
-    pixelOffset: new Cesium.Cartesian2(0, labelPixelOffsetFor(scale)),
+    outlineWidth: labelOutlineWidthFor(appliedScale),
+    pixelOffset: new Cesium.Cartesian2(0, labelPixelOffsetFor(appliedScale)),
     showBackground: shape.kind === 'text' && shape.textFrame,
     backgroundColor: Cesium.Color.WHITE.withAlpha(0.94),
-    backgroundPadding: new Cesium.Cartesian2(8, 4)
+    backgroundPadding: new Cesium.Cartesian2(
+      Math.round(LABEL_BACKGROUND_PADDING_X * appliedScale),
+      Math.round(LABEL_BACKGROUND_PADDING_Y * appliedScale)
+    )
   }
 }
