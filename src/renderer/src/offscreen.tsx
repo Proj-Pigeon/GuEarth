@@ -19,7 +19,11 @@ import HuLineOverlay from './components/HuLineOverlay'
 import TyphoonOverlay from './components/TyphoonOverlay'
 import WalkerCirculationOverlay from './components/WalkerCirculationOverlay'
 import WindParticles from './components/WindParticles'
-import { createBasemapImageryProvider } from './composables/basemapImagery'
+import {
+  createBasemapCompanionProviders,
+  createBasemapImageryProvider
+} from './composables/basemapImagery'
+import type { BasemapCompanionKind } from './composables/basemapImagery'
 import { ensureSeaLevelSamples } from './composables/seaLevelSampling'
 import { useThematicLayers } from './composables/useThematicLayers'
 import { visibleThematicLayers } from './lib/nightBasemap'
@@ -114,7 +118,13 @@ const overlayRoot = createRoot(overlayLayer)
 overlayRoot.render(<OffscreenOverlays viewer={viewer} />)
 
 const imageryLayers = new Map<string, Cesium.ImageryLayer>()
+const companionImageryLayers = new Map<
+  string,
+  { kind: BasemapCompanionKind; layer: Cesium.ImageryLayer }[]
+>()
 const failedImageryKeys = new Set<string>()
+let tiandituAnnotationsEnabled = true
+let tiandituBoundariesEnabled = true
 let visibleAnnotations: Cesium.Entity[] = []
 const drapedAnnotations = new Map<Cesium.Entity, Cesium.Cartographic[]>()
 let drapeRefreshTimer: number | undefined
@@ -354,14 +364,31 @@ async function applySnapshot(snapshot: TeachingScene['snapshot']): Promise<void>
   if (!imageryLayers.has(imageryKey) && !failedImageryKeys.has(imageryKey)) {
     try {
       const provider = createBasemapImageryProvider(basemapId, styleId)
-      imageryLayers.set(imageryKey, viewer.imageryLayers.addImageryProvider(provider, 0))
+      const baseLayer = viewer.imageryLayers.addImageryProvider(provider, 0)
+      imageryLayers.set(imageryKey, baseLayer)
+      const companionSpecs = createBasemapCompanionProviders(basemapId)
+      if (companionSpecs.length > 0) {
+        const added = companionSpecs.map((spec, offset) => ({
+          kind: spec.kind,
+          layer: viewer.imageryLayers.addImageryProvider(spec.provider, offset + 1)
+        }))
+        companionImageryLayers.set(imageryKey, added)
+      }
     } catch {
       failedImageryKeys.add(imageryKey)
-      reportNotice(`录制画面的底图「${basemapId}」加载失败，成片可能缺少地图底图`)
+      reportNotice(`录制画面的底图“${basemapId}”加载失败，成片可能缺少地图底图`)
     }
   }
   imageryLayers.forEach((layer, id) => {
     layer.show = id === imageryKey
+  })
+  companionImageryLayers.forEach((companions, id) => {
+    const active = id === imageryKey
+    for (const entry of companions) {
+      entry.layer.show =
+        active &&
+        (entry.kind === 'boundary' ? tiandituBoundariesEnabled : tiandituAnnotationsEnabled)
+    }
   })
   const climateStore = useClimateStore.getState()
   const solarStore = useSolarStore.getState()
@@ -539,6 +566,16 @@ async function prepare(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   viewer.resize()
   applyRecordingBudget(script)
+  if (typeof window.guEarth?.settings?.get === 'function') {
+    try {
+      const currentSettings = await window.guEarth.settings.get()
+      tiandituAnnotationsEnabled = currentSettings.tiandituAnnotations !== false
+      tiandituBoundariesEnabled = currentSettings.tiandituBoundaries !== false
+    } catch {
+      tiandituAnnotationsEnabled = true
+      tiandituBoundariesEnabled = true
+    }
+  }
   const views = recordingPrewarmViews(script.scenes)
   const originalScreenSpaceError = viewer.scene.globe.maximumScreenSpaceError
   centerTarget = script.centerTarget
