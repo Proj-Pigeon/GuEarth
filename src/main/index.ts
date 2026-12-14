@@ -157,6 +157,7 @@ import {
 import type { OffscreenMacSessionHost } from './offscreenMac'
 import { resolveOffscreenEntry } from './offscreenPaths'
 import {
+  createOffscreenMotionTracker,
   offscreenCaptureSize,
   offscreenConcatPlaylist,
   offscreenFrameDurations,
@@ -284,6 +285,7 @@ let offscreenRecordRequester: Electron.WebContents | null = null
 let offscreenPrewarmWarned = false
 let cancelOffscreenRecording: (() => void) | null = null
 let teardownOffscreenRecording: (() => void) | null = null
+let offscreenMotionListener: ((moving: boolean) => void) | null = null
 let offscreenPaintStartedAt = 0
 let offscreenPaintFrames = 0
 let settings: PersistedSettings = { ...defaultSettings, providerCredentials: {} }
@@ -1637,6 +1639,14 @@ const macRecordingHost: OffscreenMacSessionHost = {
       teardownOffscreenRecording = null
     }
   },
+  setMotionListener: listener => {
+    offscreenMotionListener = listener
+  },
+  clearMotionListener: listener => {
+    if (offscreenMotionListener === listener) {
+      offscreenMotionListener = null
+    }
+  },
   setSessionPerformanceMode: mode => {
     offscreenRecordingPerformanceMode = mode ?? null
   },
@@ -2237,6 +2247,10 @@ function registerIpcHandlers(): void {
     if (!isRecord(payload)) {
       return
     }
+    if (payload.phase === 'motion') {
+      offscreenMotionListener?.(payload.moving === true)
+      return
+    }
     const sceneIndex = normalizeNumber(payload.sceneIndex, 0, 1000, 0)
     const totalScenes = normalizeNumber(payload.totalScenes, 0, 1000, 0)
     const preparing = payload.phase === 'preparing'
@@ -2637,6 +2651,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
     let tempDir: string | null = null
     let ffmpeg: ReturnType<typeof spawn> | null = null
     let recorderWindow: BrowserWindow | null = null
+    const motionTracker = createOffscreenMotionTracker()
+    const onMotion = (moving: boolean): void => motionTracker.setMoving(moving)
     const release = (): void => {
       if (cancelOffscreenRecording === cancel) {
         cancelOffscreenRecording = null
@@ -2645,6 +2661,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         teardownOffscreenRecording = null
       }
       stopOffscreenRecordingWindow()
+      if (offscreenMotionListener === onMotion) {
+        offscreenMotionListener = null
+      }
       terminateOffscreenEncoder(ffmpeg)
       ffmpeg = null
       if (tempDir) {
@@ -2661,6 +2680,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         teardownOffscreenRecording = null
       }
       stopOffscreenRecordingWindow()
+      if (offscreenMotionListener === onMotion) {
+        offscreenMotionListener = null
+      }
       terminateOffscreenEncoder(ffmpeg)
       ffmpeg = null
       const directory = tempDir
@@ -2696,6 +2718,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
     }
     offscreenPrewarmWarned = false
     cancelOffscreenRecording = cancel
+    offscreenMotionListener = onMotion
     void (async () => {
       stopOffscreenRecordingWindow()
       offscreenRecordingPerformanceMode = script.performanceMode ?? null
@@ -2795,6 +2818,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         frameNames.push(name)
         frameTimes.push(Date.now() - recordingStartedAt)
         frameIndex += 1
+        motionTracker.recordFrame()
         pendingFrames += 1
         frameWrite = frameWrite
           .then(() => writeFile(join(frameDirectory, name), frame))
@@ -2866,10 +2890,15 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         'recording',
         `离屏录制 ${frameIndex} 帧 / ${(recordingElapsedMs / 1000).toFixed(1)} 秒，实测约 ${measuredFps.toFixed(1)} FPS`
       )
-      if (measuredFps < OFFSCREEN_MIN_FLUENT_FPS) {
+      const motionStats = motionTracker.finish()
+      const motionFps =
+        motionStats.elapsedMs > 0
+          ? offscreenFrameRate(motionStats.frames, motionStats.elapsedMs)
+          : null
+      if (motionFps !== null && motionFps < OFFSCREEN_MIN_FLUENT_FPS) {
         logger.warn(
           'recording',
-          `离屏采集帧率偏低（${measuredFps.toFixed(1)} FPS），画面可能不够流畅`
+          `离屏运动段帧率偏低（${motionFps.toFixed(1)} FPS），画面可能不够流畅`
         )
       }
       const durations = offscreenFrameDurations(frameTimes, recordingElapsedMs)
@@ -2958,6 +2987,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       if (teardownOffscreenRecording === teardown) {
         teardownOffscreenRecording = null
       }
+      if (offscreenMotionListener === onMotion) {
+        offscreenMotionListener = null
+      }
       ffmpeg = null
       tempDir = null
       stopOffscreenRecordingWindow()
@@ -2967,7 +2999,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         `${(bytes / 1024 / 1024).toFixed(1)} MB`
       )
       shell.showItemInFolder(outputPath)
-      resolve({ path: outputPath, bytes, fps: measuredFps })
+      resolve({ path: outputPath, bytes, fps: motionFps ?? undefined })
     })().catch(error => fail(error))
   })
 }

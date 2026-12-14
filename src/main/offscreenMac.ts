@@ -8,13 +8,19 @@ import { BrowserWindow, shell } from 'electron'
 
 import { logger } from '../common/logger'
 import type { OffscreenRecordingScript, RecordingSaveResult } from '../preload'
-import { offscreenFrameRate, offscreenScriptDurationMs } from './offscreenTiming'
+import {
+  createOffscreenMotionTracker,
+  offscreenFrameRate,
+  offscreenScriptDurationMs
+} from './offscreenTiming'
 
 export interface OffscreenMacSessionHost {
   setCancelHook(hook: () => void): void
   clearCancelHook(hook: () => void): void
   setTeardownHook(hook: () => void): void
   clearTeardownHook(hook: () => void): void
+  setMotionListener(listener: (moving: boolean) => void): void
+  clearMotionListener(listener: (moving: boolean) => void): void
   setSessionPerformanceMode(mode: OffscreenRecordingScript['performanceMode']): void
   adoptWindow(window: BrowserWindow): void
   dropWindow(): void
@@ -103,9 +109,12 @@ export function encodeMacOffscreenRecording(
     let videoCompleteReject: ((error: unknown) => void) | null = null
     let pendingFrames = 0
     let frameDrainResolve: (() => void) | null = null
+    const motionTracker = createOffscreenMotionTracker()
+    const onMotion = (moving: boolean): void => motionTracker.setMoving(moving)
     const release = (): void => {
       host.clearCancelHook(cancel)
       host.clearTeardownHook(teardown)
+      host.clearMotionListener(onMotion)
       activeMacSession = null
       host.dropWindow()
       if (videoFile) {
@@ -120,6 +129,7 @@ export function encodeMacOffscreenRecording(
       settled = true
       host.clearCancelHook(cancel)
       host.clearTeardownHook(teardown)
+      host.clearMotionListener(onMotion)
       activeMacSession = null
       host.dropWindow()
       if (videoFile) {
@@ -158,6 +168,7 @@ export function encodeMacOffscreenRecording(
     }
     host.resetPrewarnWarned()
     host.setCancelHook(cancel)
+    host.setMotionListener(onMotion)
     activeMacSession = {
       noteFrameAck: count => {
         pendingFrames = Math.max(0, pendingFrames - count)
@@ -269,6 +280,7 @@ export function encodeMacOffscreenRecording(
         pendingFrames += 1
         window.webContents.send('recordings:offscreen-frame', frameIndex, captureTimeMs, frame)
         frameIndex += 1
+        motionTracker.recordFrame()
       })
       const ready = new Promise<void>((resolveReady, rejectReady) => {
         window.webContents.once('did-finish-load', () => resolveReady())
@@ -365,10 +377,15 @@ export function encodeMacOffscreenRecording(
         'recording',
         `离屏录制 ${frameIndex} 帧 / ${(recordingElapsedMs / 1000).toFixed(1)} 秒，实测约 ${measuredFps.toFixed(1)} FPS`
       )
-      if (measuredFps < OFFSCREEN_MIN_FLUENT_FPS) {
+      const motionStats = motionTracker.finish()
+      const motionFps =
+        motionStats.elapsedMs > 0
+          ? offscreenFrameRate(motionStats.frames, motionStats.elapsedMs)
+          : null
+      if (motionFps !== null && motionFps < OFFSCREEN_MIN_FLUENT_FPS) {
         logger.warn(
           'recording',
-          `离屏采集帧率偏低（${measuredFps.toFixed(1)} FPS），画面可能不够流畅`
+          `离屏运动段帧率偏低（${motionFps.toFixed(1)} FPS），画面可能不够流畅`
         )
       }
       const videoReady = new Promise<void>((resolveVideo, rejectVideo) => {
@@ -381,7 +398,9 @@ export function encodeMacOffscreenRecording(
       )
       await Promise.all([
         withOffscreenTimeout(
-          window.webContents.executeJavaScript('window.guEarthOffscreenMacEncoder.finish()'),
+          window.webContents.executeJavaScript(
+            `window.guEarthOffscreenMacEncoder.finish(${Math.round(recordingElapsedMs)})`
+          ),
           encodeBudgetMs,
           '离屏视频编码超时，已中止录制'
         ),
@@ -410,6 +429,7 @@ export function encodeMacOffscreenRecording(
       settled = true
       host.clearCancelHook(cancel)
       host.clearTeardownHook(teardown)
+      host.clearMotionListener(onMotion)
       activeMacSession = null
       tempDir = null
       host.dropWindow()
@@ -419,7 +439,7 @@ export function encodeMacOffscreenRecording(
         `${(bytes / 1024 / 1024).toFixed(1)} MB`
       )
       shell.showItemInFolder(outputPath)
-      resolve({ path: outputPath, bytes, fps: measuredFps })
+      resolve({ path: outputPath, bytes, fps: motionFps ?? undefined })
     })().catch(error => fail(error))
   })
 }

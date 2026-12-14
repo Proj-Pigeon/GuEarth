@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'vite-plus/test'
 
 import {
+  createOffscreenMotionTracker,
   offscreenCaptureSize,
   offscreenConcatPlaylist,
   offscreenFrameDurations,
@@ -22,6 +23,23 @@ test('script duration excludes the first scene flight and clamps negative timing
 test('script duration keeps a one second floor', () => {
   assert.equal(offscreenScriptDurationMs([]), 1000)
   assert.equal(offscreenScriptDurationMs([{ dwellMs: 0, flyDurationMs: 0 }]), 1000)
+})
+
+test('motion tracker counts only frames and elapsed time inside flight windows', () => {
+  const tracker = createOffscreenMotionTracker()
+  tracker.recordFrame()
+  tracker.setMoving(true, 1000)
+  tracker.recordFrame()
+  tracker.recordFrame()
+  tracker.setMoving(false, 2500)
+  tracker.recordFrame()
+  tracker.setMoving(true, 5000)
+  tracker.recordFrame()
+  assert.deepEqual(tracker.finish(5500), { frames: 3, elapsedMs: 2000 })
+
+  const idleTracker = createOffscreenMotionTracker()
+  idleTracker.recordFrame()
+  assert.deepEqual(idleTracker.finish(3000), { frames: 0, elapsedMs: 0 })
 })
 
 test('encoded frame rate preserves wall clock duration when capture drops frames', () => {

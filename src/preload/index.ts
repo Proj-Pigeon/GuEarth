@@ -496,10 +496,11 @@ export interface OffscreenRecordingProbeResult {
 }
 
 export interface OffscreenRecordingProgress {
-  phase: 'preparing' | 'recording'
+  phase: 'preparing' | 'recording' | 'motion'
   sceneIndex: number
   totalScenes: number
   timedOut?: boolean
+  moving?: boolean
 }
 
 export type UpdatePackageKind = 'nsis' | 'appimage' | 'deb'

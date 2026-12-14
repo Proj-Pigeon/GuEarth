@@ -128,8 +128,12 @@ test('the macOS capture window skips the work-area clamp and waits for the page-
   assert.doesNotMatch(macSource, /offscreenCaptureSize/)
   assert.doesNotMatch(macSource, /workArea/)
   assert.match(macSource, /width: script\.width,\r?\n\s*height: script\.height,/)
+  assert.match(macSource, /createOffscreenMotionTracker/)
   assert.match(macSource, /window\.guEarthOffscreenMacEncoder\.begin\(\$\{encoderConfig\}\)/)
-  assert.match(macSource, /window\.guEarthOffscreenMacEncoder\.finish\(\)/)
+  assert.match(
+    macSource,
+    /window\.guEarthOffscreenMacEncoder\.finish\(\$\{Math\.round\(recordingElapsedMs\)\}\)/
+  )
   assert.match(
     macSource,
     /webContents\.send\('recordings:offscreen-frame', frameIndex, captureTimeMs, frame\)/
@@ -176,6 +180,8 @@ test('the macOS encoder streams frames through a serial queue and acks after enc
     encoderSource.indexOf('function stats')
   )
   assert.match(finishBody, /await whenDrained\(active\)/)
+  assert.match(finishBody, /closingFrame/)
+  assert.match(finishBody, /duration: frameDurationUs/)
   assert.doesNotMatch(encoderSource, /frames: Map/)
 })
 
