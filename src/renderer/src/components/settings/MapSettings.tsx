@@ -17,7 +17,7 @@ import {
 } from '@renderer/stores/globe'
 import type { BasemapSourcePreset } from '@renderer/stores/globe'
 import { SaveIcon, Trash2Icon } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { networkProxyMode, normalizeNetworkProxy } from '../../../../common/networkProxy'
 import type { NetworkProxyMode } from '../../../../common/networkProxy'
@@ -143,6 +143,7 @@ export function MapSettings(_props: MapSettingsProps) {
     ok: boolean
     text: string
   } | null>(null)
+  const tiandituTestSeqRef = useRef(0)
   const tiandituRefererValue = tiandituRefererDraft ?? tiandituReferer
 
   const [proxyPendingCustom, setProxyPendingCustom] = useState(false)
@@ -175,6 +176,13 @@ export function MapSettings(_props: MapSettingsProps) {
     setProxyPendingCustom(false)
     setProxyTestResult(null)
   }, [networkProxy])
+
+  useEffect(
+    () => () => {
+      tiandituTestSeqRef.current += 1
+    },
+    []
+  )
 
   const tileMirrorEnabled = tileMirrorMode === 'on'
   const tileMirrorRouteActive = tileMirrorEnabled || mirroredProviders.length > 0
@@ -312,21 +320,30 @@ export function MapSettings(_props: MapSettingsProps) {
     applyBasemapSourcePreset(value)
   }
 
-  function handleTiandituKeyTypeChange(nextType: TiandituKeyType): void {
-    setTiandituKeyType(nextType)
+  function invalidateTiandituTest(): void {
+    tiandituTestSeqRef.current += 1
+    setTiandituTesting(false)
     setTiandituTestResult(null)
   }
 
-  function commitTiandituReferer(): boolean {
+  function handleTiandituKeyTypeChange(nextType: TiandituKeyType): void {
+    invalidateTiandituTest()
+    void setTiandituKeyType(nextType)
+  }
+
+  async function commitTiandituReferer(): Promise<boolean> {
     if (!isValidTiandituRefererInput(tiandituRefererValue)) {
       setTiandituTestResult({ ok: false, text: '请输入有效的来源网址' })
       return false
     }
     const normalized = normalizeTiandituReferer(tiandituRefererValue)
-    setTiandituRefererDraft(null)
     if (normalized !== tiandituReferer) {
-      setTiandituReferer(normalized)
+      const saved = await setTiandituReferer(normalized)
+      if (!saved) {
+        return false
+      }
     }
+    setTiandituRefererDraft(null)
     return true
   }
 
@@ -335,14 +352,15 @@ export function MapSettings(_props: MapSettingsProps) {
     if (!value) {
       return
     }
-    if (tiandituKeyType === 'browser' && !commitTiandituReferer()) {
+    if (tiandituKeyType === 'browser' && !(await commitTiandituReferer())) {
       return
     }
+    invalidateTiandituTest()
     try {
       const status = await window.guEarth.settings.setProviderApiKey(TIANDITU_CREDENTIAL_ID, value)
+      invalidateTiandituTest()
       setCredentialStatus(TIANDITU_CREDENTIAL_ID, status)
       setTiandituKeyDraft('')
-      setTiandituTestResult(null)
       toast.success('天地图密钥已保存')
     } catch {
       toast.error('保存失败，请重试')
@@ -350,12 +368,13 @@ export function MapSettings(_props: MapSettingsProps) {
   }
 
   function clearTiandituKey(): void {
+    invalidateTiandituTest()
     void window.guEarth.settings
       .clearProviderApiKey(TIANDITU_CREDENTIAL_ID)
       .then(status => {
+        invalidateTiandituTest()
         setCredentialStatus(TIANDITU_CREDENTIAL_ID, status)
         setTiandituKeyDraft('')
-        setTiandituTestResult(null)
         toast.success('天地图密钥已清除')
       })
       .catch(() => {
@@ -371,6 +390,7 @@ export function MapSettings(_props: MapSettingsProps) {
       setTiandituTestResult({ ok: false, text: '请输入有效的来源网址' })
       return
     }
+    const requestSeq = ++tiandituTestSeqRef.current
     setTiandituTesting(true)
     setTiandituTestResult(null)
     try {
@@ -379,15 +399,22 @@ export function MapSettings(_props: MapSettingsProps) {
         keyType: tiandituKeyType,
         referer: tiandituKeyType === 'browser' ? tiandituRefererValue.trim() : ''
       })
+      if (requestSeq !== tiandituTestSeqRef.current) {
+        return
+      }
       setTiandituTestResult(
         result.ok
           ? { ok: true, text: `连接正常 · ${result.elapsedMs} ms` }
           : { ok: false, text: result.error || '连接失败，请稍后重试' }
       )
     } catch {
-      setTiandituTestResult({ ok: false, text: '连接失败，请稍后重试' })
+      if (requestSeq === tiandituTestSeqRef.current) {
+        setTiandituTestResult({ ok: false, text: '连接失败，请稍后重试' })
+      }
     } finally {
-      setTiandituTesting(false)
+      if (requestSeq === tiandituTestSeqRef.current) {
+        setTiandituTesting(false)
+      }
     }
   }
 
@@ -532,7 +559,7 @@ export function MapSettings(_props: MapSettingsProps) {
           className={styles.keyInput}
           onChange={event => {
             setTiandituKeyDraft(event.target.value)
-            setTiandituTestResult(null)
+            invalidateTiandituTest()
           }}
           onPressEnter={() => void saveTiandituKey()}
         />
@@ -567,13 +594,13 @@ export function MapSettings(_props: MapSettingsProps) {
             className={styles.keyInput}
             onChange={event => {
               setTiandituRefererDraft(event.target.value)
-              setTiandituTestResult(null)
+              invalidateTiandituTest()
             }}
             onBlur={() => {
-              commitTiandituReferer()
+              void commitTiandituReferer()
             }}
             onPressEnter={() => {
-              commitTiandituReferer()
+              void commitTiandituReferer()
             }}
           />
         )}

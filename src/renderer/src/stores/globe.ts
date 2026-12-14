@@ -389,8 +389,8 @@ export interface GlobeActions {
   applyBasemapSourcePreset: (preset: BasemapSourcePreset) => string | null
   setTiandituAnnotations: (value: boolean) => void
   setTiandituBoundaries: (value: boolean) => void
-  setTiandituKeyType: (value: TiandituKeyType) => void
-  setTiandituReferer: (value: string) => void
+  setTiandituKeyType: (value: TiandituKeyType) => Promise<boolean>
+  setTiandituReferer: (value: string) => Promise<boolean>
   setLayerOpacity: (id: string, opacity: number) => void
   setProviderStyle: (providerId: string, styleId: string) => void
   setTerrainProvider: (id: string) => void
@@ -530,6 +530,8 @@ let mirrorSourceSettledSeq = 0
 let touchModePersistSeq = 0
 let themeModePersistSeq = 0
 let performanceModePersistSeq = 0
+let tiandituKeyTypePersistSeq = 0
+let tiandituRefererPersistSeq = 0
 let persistedPerformanceMode: PerformanceMode | null = null
 let prewarmQualityBaseline: {
   original: RecordingPrewarmQuality
@@ -869,13 +871,39 @@ export const useGlobeStore = create<GlobeStore>()(
         set({ tiandituBoundaries: value })
         void persistSettings()
       },
-      setTiandituKeyType(value: TiandituKeyType): void {
-        set({ tiandituKeyType: normalizeTiandituKeyType(value) })
-        void persistSettings()
+      async setTiandituKeyType(value: TiandituKeyType): Promise<boolean> {
+        const normalized = normalizeTiandituKeyType(value)
+        if (normalized === get().tiandituKeyType) {
+          return true
+        }
+        const seq = ++tiandituKeyTypePersistSeq
+        const saved = await persistSettingsPatch({ tiandituKeyType: normalized })
+        if (seq !== tiandituKeyTypePersistSeq) {
+          return false
+        }
+        if (!saved) {
+          useFailureStore.getState().reportDegrade('天地图密钥类型保存失败，已保持原设置')
+          return false
+        }
+        set({ tiandituKeyType: normalized })
+        return true
       },
-      setTiandituReferer(value: string): void {
-        set({ tiandituReferer: normalizeTiandituReferer(value) })
-        void persistSettings()
+      async setTiandituReferer(value: string): Promise<boolean> {
+        const normalized = normalizeTiandituReferer(value)
+        if (normalized === get().tiandituReferer) {
+          return true
+        }
+        const seq = ++tiandituRefererPersistSeq
+        const saved = await persistSettingsPatch({ tiandituReferer: normalized })
+        if (seq !== tiandituRefererPersistSeq) {
+          return false
+        }
+        if (!saved) {
+          useFailureStore.getState().reportDegrade('天地图来源网址保存失败，已保持原设置')
+          return false
+        }
+        set({ tiandituReferer: normalized })
+        return true
       },
       setLayerOpacity(id: string, opacity: number): void {
         set(state => ({
@@ -1219,5 +1247,7 @@ export function resetGlobeStore(): void {
   mirrorSourceSettledSeq = 0
   touchModePersistSeq = 0
   themeModePersistSeq = 0
+  tiandituKeyTypePersistSeq = 0
+  tiandituRefererPersistSeq = 0
   useGlobeStore.setState(createInitialGlobeState())
 }

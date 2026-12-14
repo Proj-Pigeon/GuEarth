@@ -1,6 +1,6 @@
 import * as Cesium from 'cesium'
 
-import { TIANDITU_TERRAIN_MAX_LEVEL } from '../../../common/tianditu.ts'
+import { TIANDITU_TERRAIN_MAX_LEVEL, TIANDITU_TERRAIN_MIN_LEVEL } from '../../../common/tianditu.ts'
 import { TiandituTerrainProvider } from '../terrain/tiandituTerrain.ts'
 
 export type TerrainSampleSource =
@@ -48,6 +48,14 @@ function detailedFallbackLevels(maxLevel: number | undefined): number[] {
     DETAILED_FALLBACK_MAX_SAMPLE_LEVEL
   )
   return descendingLevels(ceiling)
+}
+
+export function tiandituFallbackLevels(maxLevel: number | undefined): number[] {
+  const ceiling = clampLevel(
+    Math.min(maxLevel ?? TIANDITU_TERRAIN_MAX_LEVEL, TIANDITU_TERRAIN_MAX_LEVEL),
+    TIANDITU_TERRAIN_MAX_LEVEL
+  )
+  return descendingLevels(ceiling).filter(level => level >= TIANDITU_TERRAIN_MIN_LEVEL)
 }
 
 function clampLevel(value: number, ceiling: number): number {
@@ -451,20 +459,22 @@ export async function sampleTerrainHeights(
       )
       pending = detailed.remaining
       if (!detailed.budgetSpent && pending.length > 0) {
-        const fallbackMaxLevel =
+        const levelsToTry =
           kind === 'tianditu'
-            ? Math.min(options.maxLevel ?? TIANDITU_TERRAIN_MAX_LEVEL, TIANDITU_TERRAIN_MAX_LEVEL)
-            : options.maxLevel
-        pending = (
-          await fillByLevels(
-            provider,
-            pending,
-            primarySource,
-            detailedFallbackLevels(fallbackMaxLevel),
-            sampleAtLevel,
-            deadline
-          )
-        ).remaining
+            ? tiandituFallbackLevels(options.maxLevel)
+            : detailedFallbackLevels(options.maxLevel)
+        if (levelsToTry.length > 0) {
+          pending = (
+            await fillByLevels(
+              provider,
+              pending,
+              primarySource,
+              levelsToTry,
+              sampleAtLevel,
+              deadline
+            )
+          ).remaining
+        }
       }
     }
 

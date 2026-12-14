@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
+import * as Cesium from 'cesium'
 import { test } from 'vite-plus/test'
 
 import {
@@ -22,6 +23,11 @@ import {
   tiandituWmtsTileUrl
 } from '../src/common/tianditu.ts'
 import { createBasemapCompanionProviders } from '../src/renderer/src/composables/basemapImagery.ts'
+import {
+  sampleTerrainHeights,
+  tiandituFallbackLevels
+} from '../src/renderer/src/composables/terrainSampling.ts'
+import { TiandituTerrainProvider } from '../src/renderer/src/terrain/tiandituTerrain.ts'
 
 test('tianditu WMTS and terrain URLs follow official service templates', () => {
   assert.equal(tiandituSubdomain(0, 0), '0')
@@ -171,4 +177,43 @@ test('main process and UI wire tianditu protocol, key test IPC, and standard quo
   assert.doesNotMatch(layerPanelSource, /[「」『』]/)
   assert.doesNotMatch(mapSettingsSource, /[「」『』]/)
   assert.doesNotMatch(mapSettingsSource, /WMTS|Token|User-Agent/i)
+})
+
+test('tianditu fallback sampling skips synthetic levels below 5 and preserves real zero elevation', async () => {
+  assert.deepEqual(tiandituFallbackLevels(undefined), [11, 9, 7, 5])
+  assert.deepEqual(tiandituFallbackLevels(4), [])
+
+  const provider = new TiandituTerrainProvider()
+  const positions = [Cesium.Cartographic.fromDegrees(120, 30)]
+  const attemptedLevels = []
+  const sampleMostDetailed = async () => {
+    throw new Error('detail unavailable')
+  }
+  const sampleAtLevel = async (_provider, level) => {
+    attemptedLevels.push(level)
+    throw new Error('level unavailable')
+  }
+
+  const unloaded = await sampleTerrainHeights(provider, positions, {
+    sampleMostDetailed,
+    sampleAtLevel
+  })
+  assert.deepEqual(attemptedLevels, [11, 9, 7, 5])
+  assert.equal(unloaded[0].height, null)
+
+  const loadedFallback = await sampleTerrainHeights(provider, positions, {
+    sampleMostDetailed,
+    sampleAtLevel,
+    loadedHeight: () => 42
+  })
+  assert.equal(loadedFallback[0].height, 42)
+  assert.equal(loadedFallback[0].source, 'loaded-tiles')
+
+  const realSeaLevel = await sampleTerrainHeights(provider, positions, {
+    sampleMostDetailed: async (_provider, cartographics) => {
+      cartographics[0].height = 0
+    }
+  })
+  assert.equal(realSeaLevel[0].height, 0)
+  assert.equal(realSeaLevel[0].source, 'tianditu-terrain')
 })
