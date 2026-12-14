@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { test } from 'vite-plus/test'
 
 import {
+  createOffscreenMotionTracker,
   offscreenCaptureSize,
   offscreenConcatPlaylist,
   offscreenFrameDurations,
   offscreenFrameRate,
-  offscreenMotionDurationMs,
   offscreenScriptDurationMs
 } from '../src/main/offscreenTiming.ts'
 
@@ -25,17 +25,21 @@ test('script duration keeps a one second floor', () => {
   assert.equal(offscreenScriptDurationMs([{ dwellMs: 0, flyDurationMs: 0 }]), 1000)
 })
 
-test('motion duration only counts the flights that actually animate the scene', () => {
-  assert.equal(
-    offscreenMotionDurationMs([
-      { dwellMs: 6000, flyDurationMs: 3500 },
-      { dwellMs: 4000, flyDurationMs: 2000 },
-      { dwellMs: -1000, flyDurationMs: -500 }
-    ]),
-    2000
-  )
-  assert.equal(offscreenMotionDurationMs([{ dwellMs: 8000, flyDurationMs: 4000 }]), 0)
-  assert.equal(offscreenMotionDurationMs([]), 0)
+test('motion tracker counts only frames and elapsed time inside flight windows', () => {
+  const tracker = createOffscreenMotionTracker()
+  tracker.recordFrame()
+  tracker.setMoving(true, 1000)
+  tracker.recordFrame()
+  tracker.recordFrame()
+  tracker.setMoving(false, 2500)
+  tracker.recordFrame()
+  tracker.setMoving(true, 5000)
+  tracker.recordFrame()
+  assert.deepEqual(tracker.finish(5500), { frames: 3, elapsedMs: 2000 })
+
+  const idleTracker = createOffscreenMotionTracker()
+  idleTracker.recordFrame()
+  assert.deepEqual(idleTracker.finish(3000), { frames: 0, elapsedMs: 0 })
 })
 
 test('encoded frame rate preserves wall clock duration when capture drops frames', () => {

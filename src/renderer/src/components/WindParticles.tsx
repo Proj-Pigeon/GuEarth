@@ -414,7 +414,7 @@ export function WindParticles({ viewer, performanceMode, paused }: WindParticles
       }
       refreshVisibleArea(currentViewer)
       if (trailsStale && !viewMoved) {
-        let remaining = TRAIL_REPROJECT_BUDGET
+        let remaining = pausedRef.current ? particles.length : TRAIL_REPROJECT_BUDGET
         while (remaining > 0 && reprojectIndex < particles.length) {
           reprojectParticle(particles[reprojectIndex], currentViewer)
           reprojectIndex += 1
@@ -490,15 +490,30 @@ export function WindParticles({ viewer, performanceMode, paused }: WindParticles
       }
     }
 
+    const PAUSE_SETTLE_FRAMES = 2
+    let settleFramesRemaining = 0
+
     function stopAnimation(): void {
       cancelAnimationFrame(animationFrame)
       animationFrame = 0
       lastTime = 0
+      settleFramesRemaining = 0
     }
 
     function animate(now: number): void {
       animationFrame = 0
-      if (document.hidden || !activeViewer || activeViewer.isDestroyed() || pausedRef.current) {
+      if (document.hidden || !activeViewer || activeViewer.isDestroyed()) {
+        return
+      }
+      if (pausedRef.current) {
+        if (settleFramesRemaining <= 0) {
+          return
+        }
+        settleFramesRemaining -= 1
+        frame()
+        if (settleFramesRemaining > 0) {
+          animationFrame = requestAnimationFrame(animate)
+        }
         return
       }
       if (!lastTime || now - lastTime >= particleBudget(modeRef.current).windFrameIntervalMs) {
@@ -509,10 +524,12 @@ export function WindParticles({ viewer, performanceMode, paused }: WindParticles
 
     function syncAnimation(): void {
       stopAnimation()
-      if (!document.hidden && !pausedRef.current && activeViewer && !activeViewer.isDestroyed()) {
-        viewDirty = true
-        animationFrame = requestAnimationFrame(animate)
+      if (document.hidden || !activeViewer || activeViewer.isDestroyed()) {
+        return
       }
+      viewDirty = true
+      settleFramesRemaining = pausedRef.current ? PAUSE_SETTLE_FRAMES : 0
+      animationFrame = requestAnimationFrame(animate)
     }
 
     const resizeObserver = new ResizeObserver(resizeCanvas)

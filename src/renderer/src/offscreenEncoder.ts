@@ -223,7 +223,7 @@ function whenDrained(active: OffscreenMacEncoderSession): Promise<void> {
   })
 }
 
-async function finish(): Promise<{ frames: number }> {
+async function finish(totalDurationMs?: number): Promise<{ frames: number }> {
   const active = session
   if (!active) {
     throw new Error('macOS 编码会话尚未开始')
@@ -235,6 +235,32 @@ async function finish(): Promise<{ frames: number }> {
   await whenDrained(active)
   if (active.failure) {
     throw new Error(active.failure)
+  }
+  if (
+    active.encoded > 0 &&
+    typeof totalDurationMs === 'number' &&
+    Number.isFinite(totalDurationMs) &&
+    totalDurationMs > 0
+  ) {
+    const frameDurationUs = Math.max(
+      OFFSCREEN_MAC_MIN_FRAME_GAP_US,
+      Math.round(1_000_000 / Math.max(1, active.config.framerate))
+    )
+    const targetEndUs = Math.round(totalDurationMs * 1000)
+    if (targetEndUs > active.lastTimestampUs + frameDurationUs) {
+      const closingTimestampUs = Math.max(
+        active.lastTimestampUs + OFFSCREEN_MAC_MIN_FRAME_GAP_US,
+        targetEndUs - frameDurationUs
+      )
+      const closingFrame = new VideoFrame(active.canvas, {
+        timestamp: closingTimestampUs,
+        duration: frameDurationUs
+      })
+      active.encoder.encode(closingFrame, { keyFrame: false })
+      closingFrame.close()
+      active.lastTimestampUs = closingTimestampUs
+      active.encoded += 1
+    }
   }
   const { encoder, muxer } = active
   await encoder.flush()

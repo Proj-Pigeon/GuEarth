@@ -21,6 +21,11 @@
         inset: 0;
         pointer-events: none;
       }
+      #recording-overlays.overlays-paused *,
+      #recording-overlays.overlays-paused *::before,
+      #recording-overlays.overlays-paused *::after {
+        animation-play-state: paused !important;
+      }
       #recording-overlay {
         position: fixed;
         inset: 0;

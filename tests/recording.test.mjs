@@ -388,15 +388,24 @@ test('offscreen capture renders without multisampling', () => {
   assert.match(offscreenSource, /viewer\.scene\.msaaSamples = 1/)
 })
 
-test('the offscreen recorder renders on demand and stops the wind frame source while static', () => {
+test('the offscreen recorder renders on demand and freezes overlays while static', () => {
   assert.match(offscreenSource, /requestRenderMode: true/)
   assert.match(offscreenSource, /maximumRenderTimeChange: Number\.POSITIVE_INFINITY/)
   assert.match(offscreenSource, /paused=\{windPaused\}/)
-  assert.match(offscreenSource, /const \[windPaused, setWindPaused\] = useState\(false\)/)
-  assert.match(offscreenSource, /setRecordingWindPaused\(true\)/)
-  assert.match(offscreenSource, /setRecordingWindPaused\(false\)/)
+  assert.match(
+    offscreenSource,
+    /const \[windPaused, setWindPaused\] = useState\(recordingOverlaysPaused\)/
+  )
+  assert.match(offscreenSource, /applyRecordingOverlaysPaused\(true\)/)
+  assert.match(offscreenSource, /applyRecordingOverlaysPaused\(false\)/)
+  assert.match(offscreenSource, /function reportMotion\(/)
+  assert.match(offscreenHtml, /#recording-overlays\.overlays-paused/)
+  assert.match(offscreenHtml, /animation-play-state: paused !important/)
+  assert.match(mainSource, /createOffscreenMotionTracker/)
+  assert.match(mainSource, /payload\.phase === 'motion'/)
   assert.match(windSource, /paused\?: boolean/)
-  assert.match(windSource, /pausedRef\.current\) \{\r?\n\s+return/)
+  assert.match(windSource, /const PAUSE_SETTLE_FRAMES = 2/)
+  assert.match(windSource, /settleFramesRemaining <= 0/)
   assert.match(windSource, /syncAnimationRef\.current = syncAnimation/)
 })
 

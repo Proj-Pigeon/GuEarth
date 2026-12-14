@@ -14,11 +14,48 @@ export function offscreenScriptDurationMs(scenes: OffscreenSceneTiming[]): numbe
   )
 }
 
-export function offscreenMotionDurationMs(scenes: OffscreenSceneTiming[]): number {
-  return scenes.reduce(
-    (total, scene, index) => total + (index > 0 ? Math.max(0, scene.flyDurationMs) : 0),
-    0
-  )
+export interface OffscreenMotionWindowStats {
+  frames: number
+  elapsedMs: number
+}
+
+export interface OffscreenMotionTracker {
+  setMoving(moving: boolean, nowMs?: number): void
+  recordFrame(): void
+  finish(nowMs?: number): OffscreenMotionWindowStats
+}
+
+export function createOffscreenMotionTracker(): OffscreenMotionTracker {
+  let moving = false
+  let segmentStartedAt = 0
+  let elapsedMs = 0
+  let frames = 0
+  return {
+    setMoving(nextMoving: boolean, nowMs = Date.now()): void {
+      if (nextMoving === moving) {
+        return
+      }
+      if (nextMoving) {
+        moving = true
+        segmentStartedAt = nowMs
+        return
+      }
+      moving = false
+      elapsedMs += Math.max(0, nowMs - segmentStartedAt)
+    },
+    recordFrame(): void {
+      if (moving) {
+        frames += 1
+      }
+    },
+    finish(nowMs = Date.now()): OffscreenMotionWindowStats {
+      if (moving) {
+        moving = false
+        elapsedMs += Math.max(0, nowMs - segmentStartedAt)
+      }
+      return { frames, elapsedMs }
+    }
+  }
 }
 
 export function offscreenFrameRate(frameCount: number, elapsedMs: number): number {

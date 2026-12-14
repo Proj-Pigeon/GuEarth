@@ -83,19 +83,27 @@ const viewer = new Cesium.Viewer(container, {
 viewer.scene.msaaSamples = 1
 
 let recordingPerformanceMode: PerformanceMode = 'balanced'
+let recordingOverlaysPaused = false
 let setRecordingPerformanceMode: (mode: PerformanceMode) => void = () => {}
 let setRecordingWindPaused: (paused: boolean) => void = () => {}
+
+function applyRecordingOverlaysPaused(paused: boolean): void {
+  recordingOverlaysPaused = paused
+  setRecordingWindPaused(paused)
+  overlayLayer?.classList.toggle('overlays-paused', paused)
+}
 
 function OffscreenOverlays({ viewer: cesiumViewer }: { viewer: Cesium.Viewer }) {
   useThematicLayers(cesiumViewer, { autoFocus: false })
   const overlays = useClimateStore(state => state.overlays)
   const ensoPhase = useClimateStore(state => state.ensoPhase)
   const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(recordingPerformanceMode)
-  const [windPaused, setWindPaused] = useState(false)
+  const [windPaused, setWindPaused] = useState(recordingOverlaysPaused)
   useEffect(() => {
     setRecordingPerformanceMode = setPerformanceMode
     setRecordingWindPaused = setWindPaused
     setPerformanceMode(recordingPerformanceMode)
+    setWindPaused(recordingOverlaysPaused)
     return () => {
       setRecordingPerformanceMode = () => {}
       setRecordingWindPaused = () => {}
@@ -459,6 +467,15 @@ function reportProgress(
   window.guEarth?.recordings?.offscreenProgress?.({ phase, sceneIndex, totalScenes, timedOut })
 }
 
+function reportMotion(sceneIndex: number, totalScenes: number, moving: boolean): void {
+  window.guEarth?.recordings?.offscreenProgress?.({
+    phase: 'motion',
+    sceneIndex,
+    totalScenes,
+    moving
+  })
+}
+
 async function waitTilesLoaded(timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs
   let stableSince = 0
@@ -549,6 +566,7 @@ async function prepareSeaLevel(script: OffscreenRecordingScript): Promise<void> 
 async function prepare(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   viewer.resize()
+  applyRecordingOverlaysPaused(false)
   applyRecordingBudget(script)
   const views = recordingPrewarmViews(script.scenes)
   const originalScreenSpaceError = viewer.scene.globe.maximumScreenSpaceError
@@ -579,28 +597,37 @@ async function play(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   advancePending = false
   viewer.resize()
-  for (let index = 0; index < script.scenes.length; index += 1) {
-    const scene = script.scenes[index]
-    reportProgress('recording', index, script.scenes.length)
-    currentTitle = script.title
-    currentNarration = scene.narration
-    await applySnapshot(scene.snapshot)
-    applySceneState(scene.snapshot)
-    addAnnotations(script, scene.id)
-    drawOverlay()
-    viewer.scene.requestRender()
-    setRecordingWindPaused(false)
-    if (index === 0) {
-      setCamera(scene.snapshot.camera)
-    } else {
-      await flyCamera(scene.snapshot.camera, scene.flyDurationMs)
+  try {
+    for (let index = 0; index < script.scenes.length; index += 1) {
+      const scene = script.scenes[index]
+      reportProgress('recording', index, script.scenes.length)
+      currentTitle = script.title
+      currentNarration = scene.narration
+      applyRecordingOverlaysPaused(false)
+      await applySnapshot(scene.snapshot)
+      applySceneState(scene.snapshot)
+      addAnnotations(script, scene.id)
+      drawOverlay()
+      viewer.scene.requestRender()
+      if (index === 0) {
+        setCamera(scene.snapshot.camera)
+      } else {
+        reportMotion(index, script.scenes.length, true)
+        try {
+          await flyCamera(scene.snapshot.camera, scene.flyDurationMs)
+        } finally {
+          reportMotion(index, script.scenes.length, false)
+        }
+      }
+      applyRecordingOverlaysPaused(true)
+      drawOverlay()
+      await holdScene(Math.max(0, scene.dwellMs))
     }
-    setRecordingWindPaused(true)
+    currentNarration = ''
     drawOverlay()
-    await holdScene(Math.max(0, scene.dwellMs))
+  } finally {
+    applyRecordingOverlaysPaused(false)
   }
-  currentNarration = ''
-  drawOverlay()
 }
 
 viewer.scene.backgroundColor = Cesium.Color.BLACK
