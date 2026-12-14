@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { PerformanceMode } from '../common/performanceBudget'
 
 const OFFSCREEN_KEYFRAME_INTERVAL_SECONDS = 2
+const OFFSCREEN_FALLBACK_FPS = 30
 
 function offscreenVideoBitrate(mode: PerformanceMode): number {
   if (mode === 'fluent') {
@@ -17,7 +18,8 @@ function offscreenVideoBitrate(mode: PerformanceMode): number {
 
 export function offscreenVideoEncoderArgs(mode: PerformanceMode, fps: number): string[] {
   const bitrate = offscreenVideoBitrate(mode)
-  const keyframeInterval = Math.max(1, Math.round(OFFSCREEN_KEYFRAME_INTERVAL_SECONDS * fps))
+  const safeFps = Number.isFinite(fps) && fps > 0 ? fps : OFFSCREEN_FALLBACK_FPS
+  const keyframeInterval = Math.max(1, Math.round(OFFSCREEN_KEYFRAME_INTERVAL_SECONDS * safeFps))
   return [
     '-c:v',
     'libopenh264',

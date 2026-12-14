@@ -2753,6 +2753,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       let captureLogged = false
       let capturedWidth = 0
       let capturedHeight = 0
+      let captureSizeVaried = false
       let recordingStartedAt = 0
       let frameIndex = 0
       const frameNames: string[] = []
@@ -2781,6 +2782,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           if (Math.abs(size.width / size.height - script.width / script.height) > 0.02) {
             logger.warn('recording', '离屏采集比例与输出比例不一致，将以补边方式适配')
           }
+        } else if (size.width !== capturedWidth || size.height !== capturedHeight) {
+          captureSizeVaried = true
         }
         const frame = image.toJPEG(95)
         if (frame.length === 0) {
@@ -2878,7 +2881,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         return
       }
       const outputFps = Math.min(60, Math.max(1, Math.round(script.fps)))
-      const resamplesToOutput = capturedWidth !== script.width || capturedHeight !== script.height
+      const resamplesToOutput =
+        captureSizeVaried || capturedWidth !== script.width || capturedHeight !== script.height
       const videoFilters = [
         ...(resamplesToOutput
           ? [
