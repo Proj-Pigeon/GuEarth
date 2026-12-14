@@ -204,8 +204,27 @@ test('software renderers are recognized from the Basic Render Driver string', ()
 test('canvas backing stores are nudged only when Cesium would assign the same size', () => {
   assert.deepEqual(backingStoreSize(1440, 900, 1, 1), { width: 1440, height: 900 })
   assert.deepEqual(backingStoreSize(1440, 900, 1, 0.5), { width: 720, height: 450 })
+  assert.deepEqual(backingStoreSize(1234, 775, 1.75, 1), { width: 2159, height: 1356 })
   assert.deepEqual(nudgedCanvasSize(1440, 900, 1440, 900), { width: 1441, height: 900 })
   assert.deepEqual(nudgedCanvasSize(300, 150, 1440, 900), { width: 1440, height: 900 })
+})
+
+test('the main window renders at the device pixel ratio while the offscreen page keeps the browser ratio', async () => {
+  const viewerSource = await readFile(
+    new URL('../src/renderer/src/composables/useCesiumViewer.ts', import.meta.url),
+    'utf8'
+  )
+  const offscreenSource = await readFile(
+    new URL('../src/renderer/src/offscreen.tsx', import.meta.url),
+    'utf8'
+  )
+  assert.match(viewerSource, /useBrowserRecommendedResolution: false/)
+  assert.doesNotMatch(viewerSource, /useBrowserRecommendedResolution: true/)
+  assert.match(
+    viewerSource,
+    /widget\.useBrowserRecommendedResolution \? 1 : window\.devicePixelRatio/
+  )
+  assert.match(offscreenSource, /useBrowserRecommendedResolution: true/)
 })
 
 test('the owned loop renders every frame and lets requestRenderMode skip the draw', async () => {

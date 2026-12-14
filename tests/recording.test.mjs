@@ -384,15 +384,16 @@ test('offscreen capture renders without multisampling', () => {
   assert.match(offscreenSource, /viewer\.scene\.msaaSamples = 1/)
 })
 
-test('the visible mirror reduces its resolution during recording and restores it after', () => {
-  assert.match(scenePlayerSource, /const RECORDING_MIRROR_RESOLUTION_SCALE = 0\.6/)
+test('the visible mirror keeps the device pixel ratio during recording', () => {
+  assert.doesNotMatch(scenePlayerSource, /RECORDING_MIRROR_RESOLUTION_SCALE/)
+  assert.doesNotMatch(scenePlayerSource, /resolutionScale/)
   assert.match(
     scenePlayerSource,
-    /const previousMirrorResolutionScale = current\.resolutionScale\r?\n\s+const previousPerformanceMode = useGlobeStore\.getState\(\)\.performanceMode\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(true\)\r?\n\s+current\.resolutionScale = RECORDING_MIRROR_RESOLUTION_SCALE/
+    /useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(true\)\r?\n\s+failureStore\.registerRetry\('recording'/
   )
   assert.match(
     scenePlayerSource,
-    /saveOffscreenRecording\(script\)\.finally\(\(\) => \{\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(false\)\r?\n\s+if \(!current\.isDestroyed\(\)\) \{\r?\n\s+const mode = useGlobeStore\.getState\(\)\.performanceMode\r?\n\s+current\.resolutionScale =\r?\n\s+mode === previousPerformanceMode\r?\n\s+\? previousMirrorResolutionScale\r?\n\s+: performanceBudget\(mode\)\.resolutionScale/
+    /saveOffscreenRecording\(script\)\.finally\(\(\) => \{\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(false\)\r?\n\s+unsubscribeProgress\(\)/
   )
 })
 
