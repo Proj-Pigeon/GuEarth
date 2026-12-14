@@ -110,7 +110,9 @@ export function encodeMacOffscreenRecording(
     let pendingFrames = 0
     let frameDrainResolve: (() => void) | null = null
     const motionTracker = createOffscreenMotionTracker()
-    const onMotion = (moving: boolean): void => motionTracker.setMoving(moving)
+    const onMotion = (moving: boolean): void => {
+      motionTracker.setMoving(moving)
+    }
     const release = (): void => {
       host.clearCancelHook(cancel)
       host.clearTeardownHook(teardown)

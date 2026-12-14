@@ -2652,7 +2652,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
     let ffmpeg: ReturnType<typeof spawn> | null = null
     let recorderWindow: BrowserWindow | null = null
     const motionTracker = createOffscreenMotionTracker()
-    const onMotion = (moving: boolean): void => motionTracker.setMoving(moving)
+    const onMotion = (moving: boolean): void => {
+      motionTracker.setMoving(moving)
+    }
     const release = (): void => {
       if (cancelOffscreenRecording === cancel) {
         cancelOffscreenRecording = null
