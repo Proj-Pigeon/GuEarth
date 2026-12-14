@@ -132,17 +132,36 @@ export function tiandituSubdomain(x: number, y: number): string {
   const sum = Math.trunc(x) + Math.trunc(y)
   const index =
     ((sum % TIANDITU_SUBDOMAINS.length) + TIANDITU_SUBDOMAINS.length) % TIANDITU_SUBDOMAINS.length
-  return TIANDITU_SUBDOMAINS[index]
+  return TIANDITU_SUBDOMAINS.at(index) ?? '0'
+}
+
+export function tiandituProviderLayerConfig(
+  providerId: string
+): TiandituProviderLayerConfig | undefined {
+  switch (providerId) {
+    case 'tianditu-vec': {
+      return TIANDITU_PROVIDER_LAYERS['tianditu-vec']
+    }
+    case 'tianditu-img': {
+      return TIANDITU_PROVIDER_LAYERS['tianditu-img']
+    }
+    case 'tianditu-ter': {
+      return TIANDITU_PROVIDER_LAYERS['tianditu-ter']
+    }
+    default: {
+      return undefined
+    }
+  }
 }
 
 export function tiandituLayerSpec(
   providerId: string,
   styleId: string
 ): { code: TiandituLayerCode; minLevel: number; maxLevel: number } | undefined {
-  if (!isTiandituBasemapProviderId(providerId)) {
+  const config = tiandituProviderLayerConfig(providerId)
+  if (!config) {
     return undefined
   }
-  const config = TIANDITU_PROVIDER_LAYERS[providerId]
   if (styleId === 'base' || styleId === 'standard' || styleId === 'default') {
     return { code: config.base, minLevel: config.minLevel, maxLevel: config.maxLevel }
   }

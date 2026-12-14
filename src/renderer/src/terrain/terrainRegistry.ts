@@ -1,4 +1,4 @@
-import { useGlobeStore } from '@renderer/stores/globe'
+import { isCredentialConfigured, useGlobeStore } from '@renderer/stores/globe'
 import * as Cesium from 'cesium'
 
 import { logger } from '../../../common/logger'
@@ -54,7 +54,7 @@ async function hasTiandituCredential(): Promise<boolean> {
   try {
     const store = useGlobeStore.getState()
     if (store.settingsHydrated) {
-      return Boolean(store.providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured)
+      return isCredentialConfigured(store.providerCredentials, TIANDITU_CREDENTIAL_ID)
     }
   } catch {
     void 0

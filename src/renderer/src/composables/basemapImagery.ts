@@ -1,9 +1,9 @@
 import { UrlTemplateImageryProvider, WebMercatorTilingScheme } from 'cesium'
 
 import {
-  isTiandituBasemapProviderId,
   TIANDITU_BOUNDARY_LAYER,
-  TIANDITU_PROVIDER_LAYERS
+  TIANDITU_PROVIDER_LAYERS,
+  tiandituProviderLayerConfig
 } from '../../../common/tianditu.ts'
 
 interface BasemapOption {
@@ -66,10 +66,10 @@ export function createBasemapImageryProvider(
 }
 
 export function createBasemapCompanionProviders(id: string): BasemapCompanionProvider[] {
-  if (!isTiandituBasemapProviderId(id)) {
+  const config = tiandituProviderLayerConfig(id)
+  if (!config) {
     return []
   }
-  const config = TIANDITU_PROVIDER_LAYERS[id]
   return [
     {
       kind: 'boundary',

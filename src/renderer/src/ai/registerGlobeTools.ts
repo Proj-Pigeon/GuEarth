@@ -18,6 +18,7 @@ import { useEnvironmentStore } from '@renderer/stores/environment'
 import { useFlightStopsStore } from '@renderer/stores/flightStops'
 import {
   basemapCategories,
+  isCredentialConfigured,
   providerCatalog,
   terrainCatalog,
   useGlobeStore
@@ -1110,7 +1111,7 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
       const credentialId = basemap.credentialId ?? basemap.id
       if (
         basemap.requiresKey &&
-        !useGlobeStore.getState().providerCredentials[credentialId]?.configured
+        !isCredentialConfigured(useGlobeStore.getState().providerCredentials, credentialId)
       ) {
         return {
           error: `${basemap.name}需先配置密钥，请在“设置 → 地图”中配置后重试`
@@ -1167,7 +1168,10 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         }
         if (
           terrain.id === TIANDITU_TERRAIN_PROVIDER_ID &&
-          !useGlobeStore.getState().providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured
+          !isCredentialConfigured(
+            useGlobeStore.getState().providerCredentials,
+            TIANDITU_CREDENTIAL_ID
+          )
         ) {
           return {
             error: '天地图 3D 地形需先配置密钥，请在“设置 → 地图”中配置后重试'

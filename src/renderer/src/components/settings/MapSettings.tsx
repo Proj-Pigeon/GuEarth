@@ -12,6 +12,7 @@ import {
 import {
   credentialOnlyProviders,
   detectBasemapSourcePreset,
+  isCredentialConfigured,
   useGlobeStore
 } from '@renderer/stores/globe'
 import type { BasemapSourcePreset } from '@renderer/stores/globe'
@@ -221,7 +222,7 @@ export function MapSettings(_props: MapSettingsProps) {
   const selectedCredentialStatus = providerCredentials[credentialProviderId]
   const selectedSecurityCredentialStatus = providerCredentials[`${credentialProviderId}-sk`]
   const selectedProvider = searchKeyProviders.find(provider => provider.id === credentialProviderId)
-  const tiandituConfigured = Boolean(providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured)
+  const tiandituConfigured = isCredentialConfigured(providerCredentials, TIANDITU_CREDENTIAL_ID)
   const basemapSourcePreset = useMemo(
     () => detectBasemapSourcePreset(categoryProviders),
     [categoryProviders]
@@ -348,16 +349,18 @@ export function MapSettings(_props: MapSettingsProps) {
     }
   }
 
-  async function clearTiandituKey(): Promise<void> {
-    try {
-      const status = await window.guEarth.settings.clearProviderApiKey(TIANDITU_CREDENTIAL_ID)
-      setCredentialStatus(TIANDITU_CREDENTIAL_ID, status)
-      setTiandituKeyDraft('')
-      setTiandituTestResult(null)
-      toast.success('天地图密钥已清除')
-    } catch {
-      toast.error('清除失败，请重试')
-    }
+  function clearTiandituKey(): void {
+    void window.guEarth.settings
+      .clearProviderApiKey(TIANDITU_CREDENTIAL_ID)
+      .then(status => {
+        setCredentialStatus(TIANDITU_CREDENTIAL_ID, status)
+        setTiandituKeyDraft('')
+        setTiandituTestResult(null)
+        toast.success('天地图密钥已清除')
+      })
+      .catch(() => {
+        toast.error('清除失败，请重试')
+      })
   }
 
   async function testTiandituKey(): Promise<void> {
@@ -594,7 +597,7 @@ export function MapSettings(_props: MapSettingsProps) {
           <Button
             disabled={!tiandituConfigured}
             icon={<Trash2Icon className='size-3.5' />}
-            onClick={() => void clearTiandituKey()}
+            onClick={clearTiandituKey}
           >
             清除
           </Button>

@@ -16,6 +16,8 @@ import {
 import {
   basemapCategories,
   detectBasemapSourcePreset,
+  isCredentialConfigured,
+  preferredCategoryProvider,
   providerCatalog,
   terrainCatalog,
   useGlobeStore
@@ -106,7 +108,7 @@ export function LayerPanel({
   const setTiandituBoundaries = useGlobeStore(state => state.setTiandituBoundaries)
   const openSettings = useSettingsWindowStore(state => state.open)
 
-  const tiandituConfigured = Boolean(providerCredentials[TIANDITU_CREDENTIAL_ID]?.configured)
+  const tiandituConfigured = isCredentialConfigured(providerCredentials, TIANDITU_CREDENTIAL_ID)
   const sourcePreset = useMemo(
     () => detectBasemapSourcePreset(categoryProviders),
     [categoryProviders]
@@ -124,7 +126,7 @@ export function LayerPanel({
         return true
       }
       const credentialId = provider.credentialId ?? provider.id
-      return Boolean(providerCredentials[credentialId]?.configured)
+      return isCredentialConfigured(providerCredentials, credentialId)
     },
     [providerCredentials]
   )
@@ -135,7 +137,7 @@ export function LayerPanel({
         const providers = category.providerIds
           .map(id => providerCatalog.find(provider => provider.id === id))
           .filter((provider): provider is ProviderMeta => Boolean(provider))
-        const preferredId = categoryProviders[category.id]
+        const preferredId = preferredCategoryProvider(categoryProviders, category.id)
         const preferredProvider = providers.find(provider => provider.id === preferredId)
         const activeProviderId = providers.some(provider => provider.id === selectedLayerId)
           ? selectedLayerId
@@ -302,7 +304,9 @@ export function LayerPanel({
                     className={styles.moreButton}
                     aria-label={`${option.name}设置`}
                     icon={<MoreHorizontalIcon className='size-4' />}
-                    onClick={event => openCategorySettings(option.id, event)}
+                    onClick={event => {
+                      openCategorySettings(option.id, event)
+                    }}
                   />
                 </Tooltip>
               </div>

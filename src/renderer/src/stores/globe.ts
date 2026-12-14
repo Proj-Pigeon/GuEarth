@@ -211,14 +211,45 @@ export function normalizeCategoryProviders(
 export function detectBasemapSourcePreset(
   categoryProviders: Record<string, string>
 ): BasemapSourcePreset | 'custom' {
-  const keys = ['road', 'satellite', 'topo'] as const
-  if (keys.every(key => categoryProviders[key] === TIANDITU_CATEGORY_PROVIDERS[key])) {
+  if (
+    categoryProviders.road === TIANDITU_CATEGORY_PROVIDERS.road &&
+    categoryProviders.satellite === TIANDITU_CATEGORY_PROVIDERS.satellite &&
+    categoryProviders.topo === TIANDITU_CATEGORY_PROVIDERS.topo
+  ) {
     return 'tianditu'
   }
-  if (keys.every(key => categoryProviders[key] === DEFAULT_CATEGORY_PROVIDERS[key])) {
+  if (
+    categoryProviders.road === DEFAULT_CATEGORY_PROVIDERS.road &&
+    categoryProviders.satellite === DEFAULT_CATEGORY_PROVIDERS.satellite &&
+    categoryProviders.topo === DEFAULT_CATEGORY_PROVIDERS.topo
+  ) {
     return 'default'
   }
   return 'custom'
+}
+
+export function isCredentialConfigured(
+  credentials: Record<string, { configured: boolean; updatedAt: number | null }>,
+  id: string
+): boolean {
+  for (const [key, value] of Object.entries(credentials)) {
+    if (key === id) {
+      return value.configured
+    }
+  }
+  return false
+}
+
+export function preferredCategoryProvider(
+  categoryProviders: Record<string, string>,
+  categoryId: string
+): string | undefined {
+  for (const [key, value] of Object.entries(categoryProviders)) {
+    if (key === categoryId) {
+      return value
+    }
+  }
+  return undefined
 }
 
 export const credentialOnlyProviders: ProviderMeta[] = [
