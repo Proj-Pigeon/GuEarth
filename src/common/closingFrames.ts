@@ -7,7 +7,8 @@ export function closingFrameTimings(
   lastTimestampUs: number,
   recordingElapsedMs: number | undefined,
   framerate: number,
-  minFrameGapUs: number
+  minFrameGapUs: number,
+  firstTimestampUs = 0
 ): ClosingFrameTiming[] {
   if (
     typeof recordingElapsedMs !== 'number' ||
@@ -17,12 +18,12 @@ export function closingFrameTimings(
     return []
   }
   const durationUs = Math.max(minFrameGapUs, Math.round(1_000_000 / Math.max(1, framerate)))
-  const targetEndUs = Math.round(recordingElapsedMs * 1000)
-  if (targetEndUs <= lastTimestampUs + 2 * durationUs) {
-    return []
+  const targetEndUs = firstTimestampUs + Math.round(recordingElapsedMs * 1000)
+  if (targetEndUs - lastTimestampUs > 2 * durationUs) {
+    return [targetEndUs - 2 * durationUs, targetEndUs - durationUs].map(timestampUs => ({
+      timestampUs,
+      durationUs
+    }))
   }
-  return [targetEndUs - 2 * durationUs, targetEndUs - durationUs].map(timestampUs => ({
-    timestampUs,
-    durationUs
-  }))
+  return [{ timestampUs: lastTimestampUs + durationUs, durationUs }]
 }

@@ -32,6 +32,7 @@ interface OffscreenMacEncoderSession {
   received: number
   encoded: number
   lastTimestampUs: number
+  firstTimestampUs: number | null
   failure: string
   finished: boolean
 }
@@ -115,6 +116,7 @@ async function begin(config: OffscreenMacEncoderConfig): Promise<void> {
     received: 0,
     encoded: 0,
     lastTimestampUs: -OFFSCREEN_MAC_MIN_FRAME_GAP_US,
+    firstTimestampUs: null,
     failure: '',
     finished: false
   }
@@ -209,6 +211,9 @@ async function encodeFrame(
     capturedUs > active.lastTimestampUs + OFFSCREEN_MAC_MIN_FRAME_GAP_US
       ? capturedUs
       : active.lastTimestampUs + OFFSCREEN_MAC_MIN_FRAME_GAP_US
+  if (active.firstTimestampUs === null) {
+    active.firstTimestampUs = timestampUs
+  }
   active.lastTimestampUs = timestampUs
   const frame = new VideoFrame(canvas, { timestamp: timestampUs })
   encoder.encode(frame, { keyFrame: active.encoded % OFFSCREEN_MAC_KEYFRAME_INTERVAL === 0 })
@@ -243,7 +248,8 @@ async function finish(totalDurationMs?: number): Promise<{ frames: number }> {
       active.lastTimestampUs,
       totalDurationMs,
       active.config.framerate,
-      OFFSCREEN_MAC_MIN_FRAME_GAP_US
+      OFFSCREEN_MAC_MIN_FRAME_GAP_US,
+      active.firstTimestampUs ?? 0
     )
     for (const closing of closingFrames) {
       const closingFrame = new VideoFrame(active.canvas, {
