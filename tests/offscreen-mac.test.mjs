@@ -181,7 +181,8 @@ test('the macOS encoder streams frames through a serial queue and acks after enc
   )
   assert.match(finishBody, /await whenDrained\(active\)/)
   assert.match(finishBody, /closingFrame/)
-  assert.match(finishBody, /duration: frameDurationUs/)
+  assert.match(finishBody, /closingFrameTimings\(/)
+  assert.match(finishBody, /duration: closing\.durationUs/)
   assert.doesNotMatch(encoderSource, /frames: Map/)
 })
 

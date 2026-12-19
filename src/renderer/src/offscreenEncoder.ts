@@ -1,5 +1,7 @@
 import type { Muxer, StreamTarget } from 'mp4-muxer'
 
+import { closingFrameTimings } from '../../common/closingFrames'
+
 export interface OffscreenMacEncoderConfig {
   width: number
   height: number
@@ -236,29 +238,21 @@ async function finish(totalDurationMs?: number): Promise<{ frames: number }> {
   if (active.failure) {
     throw new Error(active.failure)
   }
-  if (
-    active.encoded > 0 &&
-    typeof totalDurationMs === 'number' &&
-    Number.isFinite(totalDurationMs) &&
-    totalDurationMs > 0
-  ) {
-    const frameDurationUs = Math.max(
-      OFFSCREEN_MAC_MIN_FRAME_GAP_US,
-      Math.round(1_000_000 / Math.max(1, active.config.framerate))
+  if (active.encoded > 0) {
+    const closingFrames = closingFrameTimings(
+      active.lastTimestampUs,
+      totalDurationMs,
+      active.config.framerate,
+      OFFSCREEN_MAC_MIN_FRAME_GAP_US
     )
-    const targetEndUs = Math.round(totalDurationMs * 1000)
-    if (targetEndUs > active.lastTimestampUs + frameDurationUs) {
-      const closingTimestampUs = Math.max(
-        active.lastTimestampUs + OFFSCREEN_MAC_MIN_FRAME_GAP_US,
-        targetEndUs - frameDurationUs
-      )
+    for (const closing of closingFrames) {
       const closingFrame = new VideoFrame(active.canvas, {
-        timestamp: closingTimestampUs,
-        duration: frameDurationUs
+        timestamp: closing.timestampUs,
+        duration: closing.durationUs
       })
       active.encoder.encode(closingFrame, { keyFrame: false })
       closingFrame.close()
-      active.lastTimestampUs = closingTimestampUs
+      active.lastTimestampUs = closing.timestampUs
       active.encoded += 1
     }
   }
