@@ -468,7 +468,7 @@ function reportProgress(
 }
 
 function reportMotion(sceneIndex: number, totalScenes: number, moving: boolean): void {
-  window.guEarth?.recordings?.offscreenProgress?.({
+  window.guEarth.recordings.offscreenProgress({
     phase: 'motion',
     sceneIndex,
     totalScenes,
@@ -598,8 +598,7 @@ async function play(script: OffscreenRecordingScript): Promise<void> {
   advancePending = false
   viewer.resize()
   try {
-    for (let index = 0; index < script.scenes.length; index += 1) {
-      const scene = script.scenes[index]
+    for (const [index, scene] of script.scenes.entries()) {
       reportProgress('recording', index, script.scenes.length)
       currentTitle = script.title
       currentNarration = scene.narration

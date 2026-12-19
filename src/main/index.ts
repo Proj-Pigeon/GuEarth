@@ -13,7 +13,7 @@ import {
   rm,
   writeFile
 } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, format, join } from 'node:path'
 
 import * as Sentry from '@sentry/electron/main'
 import {
@@ -2646,6 +2646,10 @@ async function removeStaleOffscreenDirectories(directory: string): Promise<void>
   }
 }
 
+function offscreenFramePath(frameDirectory: string, name: string): string {
+  return format({ dir: frameDirectory, base: name })
+}
+
 function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<RecordingSaveResult> {
   return new Promise((resolve, reject) => {
     let settled = false
@@ -2791,16 +2795,17 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       const frameTimes: number[] = []
       let frameWrite: Promise<void> = Promise.resolve()
       let pendingFrames = 0
-      let deferredFrame: { frame: Buffer; captureTimeMs: number } | null = null
+      let deferredFrame: { frame: Buffer; captureTimeMs: number; moving: boolean } | null = null
       let droppedFrames = 0
-      const queueFrame = (frame: Buffer, captureTimeMs: number): void => {
+      const queueFrame = (frame: Buffer, captureTimeMs: number, movingAtCapture: boolean): void => {
         const name = `frame-${String(frameIndex).padStart(8, '0')}.jpg`
         frameNames.push(name)
         frameTimes.push(captureTimeMs)
         frameIndex += 1
         pendingFrames += 1
+        motionTracker.recordFrame(movingAtCapture)
         frameWrite = frameWrite
-          .then(() => writeFile(join(frameDirectory, name), frame))
+          .then(() => writeFile(offscreenFramePath(frameDirectory, name), frame))
           .catch(error => {
             fail(error)
           })
@@ -2809,7 +2814,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
             if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
               const waiting = deferredFrame
               deferredFrame = null
-              queueFrame(waiting.frame, waiting.captureTimeMs)
+              queueFrame(waiting.frame, waiting.captureTimeMs, waiting.moving)
             }
           })
       }
@@ -2822,7 +2827,11 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           droppedFrames += 1
           const frame = image.toJPEG(95)
           if (frame.length > 0) {
-            deferredFrame = { frame, captureTimeMs: Date.now() - recordingStartedAt }
+            deferredFrame = {
+              frame,
+              captureTimeMs: Date.now() - recordingStartedAt,
+              moving: motionTracker.isMoving()
+            }
           }
           return
         }
@@ -2842,8 +2851,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         if (frame.length === 0) {
           return
         }
-        motionTracker.recordFrame()
-        queueFrame(frame, Date.now() - recordingStartedAt)
+        queueFrame(frame, Date.now() - recordingStartedAt, motionTracker.isMoving())
       })
       const ready = new Promise<void>((resolveReady, rejectReady) => {
         window.webContents.once('did-finish-load', () => resolveReady())

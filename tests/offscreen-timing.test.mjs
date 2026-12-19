@@ -43,6 +43,19 @@ test('motion tracker counts only frames and elapsed time inside flight windows',
   assert.deepEqual(idleTracker.finish(3000), { frames: 0, elapsedMs: 0 })
 })
 
+test('motion tracker attributes a deferred frame to the state at capture time', () => {
+  const tracker = createOffscreenMotionTracker()
+  assert.equal(tracker.isMoving(), false)
+  tracker.setMoving(true, 1000)
+  assert.equal(tracker.isMoving(), true)
+  tracker.recordFrame(false)
+  tracker.setMoving(false, 2000)
+  tracker.recordFrame(true)
+  tracker.recordFrame()
+  assert.equal(tracker.isMoving(), false)
+  assert.deepEqual(tracker.finish(3000), { frames: 1, elapsedMs: 1000 })
+})
+
 test('a flight window that captured no frames still reports a low frame rate', () => {
   assert.equal(offscreenMotionFrameRate({ frames: 0, elapsedMs: 1500 }), 1)
   assert.equal(offscreenMotionFrameRate({ frames: 0, elapsedMs: 0 }), null)

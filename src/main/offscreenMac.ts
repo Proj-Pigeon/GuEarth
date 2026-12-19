@@ -110,9 +110,13 @@ export function encodeMacOffscreenRecording(
     let videoCompleteReject: ((error: unknown) => void) | null = null
     let pendingFrames = 0
     let frameDrainResolve: (() => void) | null = null
-    let deferredFrame: { jpeg: Uint8Array; captureTimeMs: number } | null = null
+    let deferredFrame: { jpeg: Uint8Array; captureTimeMs: number; moving: boolean } | null = null
     let droppedFrames = 0
-    let queueMacFrame: (jpeg: Uint8Array, captureTimeMs: number) => void = () => {}
+    let queueMacFrame: (
+      jpeg: Uint8Array,
+      captureTimeMs: number,
+      movingAtCapture: boolean
+    ) => void = () => {}
     const motionTracker = createOffscreenMotionTracker()
     const onMotion = (moving: boolean): void => {
       motionTracker.setMoving(moving)
@@ -181,7 +185,7 @@ export function encodeMacOffscreenRecording(
         if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
           const waiting = deferredFrame
           deferredFrame = null
-          queueMacFrame(waiting.jpeg, waiting.captureTimeMs)
+          queueMacFrame(waiting.jpeg, waiting.captureTimeMs, waiting.moving)
         }
         if (pendingFrames === 0) {
           frameDrainResolve?.()
@@ -261,10 +265,11 @@ export function encodeMacOffscreenRecording(
       let captureLogged = false
       let recordingStartedAt = 0
       let frameIndex = 0
-      queueMacFrame = (jpeg: Uint8Array, captureTimeMs: number): void => {
+      queueMacFrame = (jpeg: Uint8Array, captureTimeMs: number, movingAtCapture: boolean): void => {
         pendingFrames += 1
         window.webContents.send('recordings:offscreen-frame', frameIndex, captureTimeMs, jpeg)
         frameIndex += 1
+        motionTracker.recordFrame(movingAtCapture)
       }
       window.webContents.on('paint', (_event, _dirty, image) => {
         host.notePaintFrame()
@@ -275,7 +280,11 @@ export function encodeMacOffscreenRecording(
           droppedFrames += 1
           const frame = image.toJPEG(95)
           if (frame.length > 0) {
-            deferredFrame = { jpeg: frame, captureTimeMs: Date.now() - recordingStartedAt }
+            deferredFrame = {
+              jpeg: frame,
+              captureTimeMs: Date.now() - recordingStartedAt,
+              moving: motionTracker.isMoving()
+            }
           }
           return
         }
@@ -295,8 +304,7 @@ export function encodeMacOffscreenRecording(
         if (frame.length === 0) {
           return
         }
-        queueMacFrame(frame, Date.now() - recordingStartedAt)
-        motionTracker.recordFrame()
+        queueMacFrame(frame, Date.now() - recordingStartedAt, motionTracker.isMoving())
       })
       const ready = new Promise<void>((resolveReady, rejectReady) => {
         window.webContents.once('did-finish-load', () => resolveReady())
@@ -363,23 +371,40 @@ export function encodeMacOffscreenRecording(
       }
       window.webContents.stopPainting()
       await new Promise<void>(resolveDrain => {
-        if (pendingFrames === 0) {
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const finishDrain = (): void => {
+          if (timer !== undefined) {
+            clearTimeout(timer)
+            timer = undefined
+          }
+          frameDrainResolve = null
           resolveDrain()
+        }
+        const armDrainTimeout = (): void => {
+          timer = setTimeout(() => {
+            timer = undefined
+            if (settled) {
+              finishDrain()
+              return
+            }
+            if (deferredFrame) {
+              const waiting = deferredFrame
+              deferredFrame = null
+              queueMacFrame(waiting.jpeg, waiting.captureTimeMs, waiting.moving)
+              armDrainTimeout()
+              return
+            }
+            logger.warn('recording', '部分离屏帧尚未送达编码页，已按已到达帧继续编码')
+            finishDrain()
+          }, OFFSCREEN_ACK_DRAIN_TIMEOUT_MS)
+          timer.unref?.()
+        }
+        frameDrainResolve = finishDrain
+        if (pendingFrames === 0) {
+          finishDrain()
           return
         }
-        const timer = setTimeout(() => {
-          frameDrainResolve = null
-          if (!settled) {
-            logger.warn('recording', '部分离屏帧尚未送达编码页，已按已到达帧继续编码')
-          }
-          resolveDrain()
-        }, OFFSCREEN_ACK_DRAIN_TIMEOUT_MS)
-        timer.unref?.()
-        frameDrainResolve = (): void => {
-          clearTimeout(timer)
-          frameDrainResolve = null
-          resolveDrain()
-        }
+        armDrainTimeout()
       })
       if (settled) {
         return
@@ -402,7 +427,12 @@ export function encodeMacOffscreenRecording(
         )
       }
       if (droppedFrames > 0) {
-        logger.warn('recording', `离屏采集因写入背压丢弃 ${droppedFrames} 帧，已用最后一帧原样补入`)
+        logger.warn(
+          'recording',
+          pendingFrames === 0
+            ? `离屏采集因写入背压丢弃 ${droppedFrames} 帧，最后一帧已回填并确认送达`
+            : `离屏采集因写入背压丢弃 ${droppedFrames} 帧，最后一帧回填尚未确认送达`
+        )
       }
       const videoReady = new Promise<void>((resolveVideo, rejectVideo) => {
         videoCompleteResolve = resolveVideo

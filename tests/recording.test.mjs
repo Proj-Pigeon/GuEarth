@@ -121,20 +121,25 @@ test('offscreen recording gates capture without stalling the paint stream and re
   assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_FRAMES = 24/)
   assert.match(
     mainSource,
-    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+deferredFrame = \{ frame, captureTimeMs: Date\.now\(\) - recordingStartedAt \}/
+    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+deferredFrame = \{\r?\n\s+frame,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
   )
   assert.match(
     mainSource,
-    /let deferredFrame: \{ frame: Buffer; captureTimeMs: number \} \| null = null/
+    /let deferredFrame: \{ frame: Buffer; captureTimeMs: number; moving: boolean \} \| null = null/
   )
   assert.match(
     mainSource,
-    /const queueFrame = \(frame: Buffer, captureTimeMs: number\): void => \{/
+    /const queueFrame = \(frame: Buffer, captureTimeMs: number, movingAtCapture: boolean\): void => \{/
+  )
+  assert.match(mainSource, /motionTracker\.recordFrame\(movingAtCapture\)/)
+  assert.match(
+    mainSource,
+    /queueFrame\(frame, Date\.now\(\) - recordingStartedAt, motionTracker\.isMoving\(\)\)/
   )
   assert.match(mainSource, /pendingFrames \+= 1/)
   assert.match(
     mainSource,
-    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueFrame\(waiting\.frame, waiting\.captureTimeMs\)\r?\n\s+\}\r?\n\s+\}\)/
+    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueFrame\(waiting\.frame, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\)/
   )
   assert.match(
     mainSource,

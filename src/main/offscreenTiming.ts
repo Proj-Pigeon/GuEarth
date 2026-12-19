@@ -21,7 +21,8 @@ export interface OffscreenMotionWindowStats {
 
 export interface OffscreenMotionTracker {
   setMoving(moving: boolean, nowMs?: number): void
-  recordFrame(): void
+  recordFrame(movingAtCapture?: boolean): void
+  isMoving(): boolean
   finish(nowMs?: number): OffscreenMotionWindowStats
 }
 
@@ -43,10 +44,13 @@ export function createOffscreenMotionTracker(): OffscreenMotionTracker {
       moving = false
       elapsedMs += Math.max(0, nowMs - segmentStartedAt)
     },
-    recordFrame(): void {
-      if (moving) {
+    recordFrame(movingAtCapture = moving): void {
+      if (movingAtCapture) {
         frames += 1
       }
+    },
+    isMoving(): boolean {
+      return moving
     },
     finish(nowMs = Date.now()): OffscreenMotionWindowStats {
       if (moving) {

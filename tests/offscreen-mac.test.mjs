@@ -145,20 +145,25 @@ test('a dropped macOS frame is sent from the deferred slot once acks free capaci
   const ackBody = macSource.slice(ackStart, macSource.indexOf('appendVideoChunk:', ackStart))
   assert.match(
     ackBody,
-    /if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueMacFrame\(waiting\.jpeg, waiting\.captureTimeMs\)\r?\n\s+\}\r?\n\s+if \(pendingFrames === 0\) \{/
+    /if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueMacFrame\(waiting\.jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+if \(pendingFrames === 0\) \{/
   )
   assert.match(
     macSource,
-    /let deferredFrame: \{ jpeg: Uint8Array; captureTimeMs: number \} \| null = null/
+    /let deferredFrame: \{ jpeg: Uint8Array; captureTimeMs: number; moving: boolean \} \| null = null/
   )
   assert.match(
     macSource,
-    /queueMacFrame = \(jpeg: Uint8Array, captureTimeMs: number\): void => \{\r?\n\s+pendingFrames \+= 1\r?\n\s+window\.webContents\.send\(/
+    /queueMacFrame = \(jpeg: Uint8Array, captureTimeMs: number, movingAtCapture: boolean\): void => \{\r?\n\s+pendingFrames \+= 1\r?\n\s+window\.webContents\.send\('recordings:offscreen-frame', frameIndex, captureTimeMs, jpeg\)\r?\n\s+frameIndex \+= 1\r?\n\s+motionTracker\.recordFrame\(movingAtCapture\)\r?\n\s+\}/
   )
   assert.match(
     macSource,
-    /deferredFrame = \{ jpeg: frame, captureTimeMs: Date\.now\(\) - recordingStartedAt \}/
+    /deferredFrame = \{\r?\n\s+jpeg: frame,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
   )
+  assert.match(
+    macSource,
+    /queueMacFrame\(frame, Date\.now\(\) - recordingStartedAt, motionTracker\.isMoving\(\)\)/
+  )
+  assert.doesNotMatch(macSource, /motionTracker\.recordFrame\(\)/)
 })
 
 test('the macOS encode deadline scales with the captured frame count', () => {
@@ -169,13 +174,17 @@ test('the macOS encode deadline scales with the captured frame count', () => {
   )
 })
 
-test('the macOS frame-drain wait clears its timer once acks settle the queue', () => {
+test('the macOS drain timeout flushes the deferred frame before it gives up', () => {
   assert.match(macSource, /clearTimeout\(timer\)/)
   assert.match(
     macSource,
-    /if \(!settled\) \{\r?\n\s+logger\.warn\('recording', '部分离屏帧尚未送达编码页，已按已到达帧继续编码'\)\r?\n\s+\}/
+    /if \(deferredFrame\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueMacFrame\(waiting\.jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+armDrainTimeout\(\)\r?\n\s+return\r?\n\s+\}/
   )
-  assert.match(macSource, /frameDrainResolve = \(\): void => \{/)
+  assert.match(
+    macSource,
+    /logger\.warn\('recording', '部分离屏帧尚未送达编码页，已按已到达帧继续编码'\)\r?\n\s+finishDrain\(\)\r?\n\s+\}, OFFSCREEN_ACK_DRAIN_TIMEOUT_MS\)/
+  )
+  assert.match(macSource, /frameDrainResolve = finishDrain/)
   assert.match(macSource, /frameDrainResolve = null/)
 })
 
