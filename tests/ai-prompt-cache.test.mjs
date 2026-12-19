@@ -25,7 +25,7 @@ const {
   parseOpenAiUsage,
   streamOptionsRejected
 } = await import('../src/main/ai/promptCache.ts')
-const { MEMORY_GUIDANCE, buildMemoryContextContent } =
+const { MEMORY_GUIDANCE, buildMemorySystemSection, selectMemoriesForPrompt } =
   await import('../src/main/ai/memoryContext.ts')
 const { historyTrimStart, messagesFromTrimStart, trimHistory } =
   await import('../src/main/ai/contextWindow.ts')
@@ -75,6 +75,15 @@ test('parseOpenAiUsage normalizes OpenAI and DeepSeek cached token fields', () =
     }),
     { inputTokens: 2000, outputTokens: 30, cachedTokens: 1500, cacheWriteTokens: 200 }
   )
+  assert.deepEqual(
+    parseOpenAiUsage({
+      prompt_tokens: 900,
+      completion_tokens: 5,
+      prompt_cache_hit_tokens: 400,
+      prompt_tokens_details: { cached_tokens: 0 }
+    }),
+    { inputTokens: 900, outputTokens: 5, cachedTokens: 400, cacheWriteTokens: 0 }
+  )
   assert.equal(parseOpenAiUsage(undefined), undefined)
   assert.equal(parseOpenAiUsage({}), undefined)
   assert.equal(parseOpenAiUsage({ prompt_tokens: '100' }), undefined)
@@ -101,10 +110,10 @@ test('Anthropic usage merges streamed chunks and reports total input tokens', ()
 })
 
 test('Anthropic system blocks carry an ephemeral cache breakpoint when caching is enabled', () => {
-  assert.equal(anthropicSystemContent('你是助手', false), '你是助手')
-  assert.deepEqual(anthropicSystemContent('你是助手', true), [
-    { type: 'text', text: '你是助手', cache_control: { type: 'ephemeral' } }
-  ])
+  assert.equal(anthropicSystemContent('你是助手', 'none'), '你是助手')
+  const blocks = [{ type: 'text', text: '你是助手', cache_control: { type: 'ephemeral' } }]
+  assert.deepEqual(anthropicSystemContent('你是助手', 'auto'), blocks)
+  assert.deepEqual(anthropicSystemContent('你是助手', 'explicit'), blocks)
 })
 
 test('prompt cache key is only sent to OpenAI official hosts', () => {
@@ -137,79 +146,39 @@ test('compatibility fallbacks only trigger for rejected cache fields or stream o
   assert.equal(streamOptionsRejected(new Error('HTTP 429 rate limited')), false)
 })
 
-test('memory context stays deterministic and keeps guidance static', async () => {
+test('memory system section stays deterministic and keeps guidance static', () => {
   assert.match(MEMORY_GUIDANCE, /^长期记忆：\n/)
 
-  const empty = await buildMemoryContextContent({ list: () => [], recall: async () => [] }, '你好')
-  assert.match(empty, /^【用户长期记忆/)
+  const empty = buildMemorySystemSection([])
+  assert.match(empty, /^长期记忆：\n/)
   assert.match(empty, /当前暂无已保存的用户记忆。/)
 
   const unsorted = [memory(3), memory(1), memory(2)]
-  const source = { list: () => unsorted, recall: async () => [] }
-  const first = await buildMemoryContextContent(source, '问题')
-  const reversed = await buildMemoryContextContent(
-    { list: () => [...unsorted].reverse(), recall: async () => [] },
-    '问题'
-  )
+  const first = buildMemorySystemSection(unsorted)
+  const reversed = buildMemorySystemSection([...unsorted].reverse())
   assert.equal(first, reversed)
   assert.match(first, /已保存的用户记忆（id：内容）：/)
   assert.match(first, /- m001：记忆 1\n- m002：记忆 2\n- m003：记忆 3/)
 })
 
-test('memory context recalls by query only above the full-inject limit', async () => {
+test('memory system section keeps the newest 20 memories when above the inject limit', () => {
   const all = Array.from({ length: 25 }, (_, index) => memory(index + 1))
-  let recallCalls = 0
-  const recalled = all.slice(0, 12)
-  const content = await buildMemoryContextContent(
-    {
-      list: () => all,
-      recall: async (query, limit) => {
-        recallCalls += 1
-        assert.equal(query, '长三角')
-        assert.equal(limit, 12)
-        return recalled
-      }
-    },
-    '长三角'
-  )
-  assert.equal(recallCalls, 1)
-  assert.match(content, /共 25 条，展示 20 条/)
+  const content = buildMemorySystemSection(all)
+  const reversed = buildMemorySystemSection([...all].reverse())
+  assert.equal(content, reversed)
+  assert.match(content, /最近保存的用户记忆（共 25 条，展示 20 条，id：内容）：/)
   const ids = content
     .split('\n')
-    .filter(line => line.startsWith('- '))
-    .map(line => line.slice(2, line.indexOf('：')))
-  assert.deepEqual(ids, [
-    ...all.slice(0, 12).map(item => item.id),
-    ...all.slice(17).map(item => item.id)
-  ])
-
-  let fallbackCalls = 0
-  const fallback = await buildMemoryContextContent(
-    {
-      list: () => all,
-      recall: async () => {
-        fallbackCalls += 1
-        throw new Error('recall failed')
-      }
-    },
-    '问题'
+    .map(line => /^- (m\d+)：/.exec(line)?.[1])
+    .filter(Boolean)
+  assert.deepEqual(
+    ids,
+    all.slice(5).map(item => item.id)
   )
-  assert.equal(fallbackCalls, 1)
-  assert.match(fallback, /共 25 条，展示 8 条/)
-
-  let unusedRecall = 0
-  const withoutQuestion = await buildMemoryContextContent(
-    {
-      list: () => all,
-      recall: async () => {
-        unusedRecall += 1
-        return []
-      }
-    },
-    ''
+  assert.deepEqual(
+    selectMemoriesForPrompt(all).map(item => item.id),
+    ids
   )
-  assert.equal(unusedRecall, 0)
-  assert.match(withoutQuestion, /共 25 条，展示 8 条/)
 })
 
 test('history trim boundary computed once stays stable while new tool messages are appended', () => {
@@ -237,11 +206,10 @@ test('history trim boundary computed once stays stable while new tool messages a
   assert.deepEqual(trimHistory(messages, 100_000), trimmed)
 })
 
-test('telemetry sanitizer drops injected memory context messages', () => {
+test('telemetry sanitizer strips the memory system section', () => {
   const sanitized = sanitizeTelemetryMessages([
-    { role: 'system', content: '你是助手。\n长期记忆：\n- 规则' },
-    { role: 'user', content: '问题' },
-    { role: 'user', content: '【用户长期记忆】mem_1：secret', memoryContext: true }
+    { role: 'system', content: '你是助手。\n长期记忆：\n- 规则\n- m001：secret' },
+    { role: 'user', content: '问题' }
   ])
   assert.deepEqual(sanitized, [
     { role: 'system', content: '你是助手。' },

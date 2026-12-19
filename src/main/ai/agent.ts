@@ -31,7 +31,7 @@ import { historyTrimStart, messageTokenCost, messagesFromTrimStart } from './con
 import type { EoqHawdbClient } from './hawdb/client'
 import { retrieveKnowledge } from './knowledge'
 import { analyzeLocation } from './locationAnalysis'
-import { MEMORY_GUIDANCE, buildMemoryContextContent } from './memoryContext'
+import { buildMemorySystemSection } from './memoryContext'
 import type { AiMemoryStore } from './memoryStore'
 import { importModels } from './modelImporter'
 import { testModel } from './modelTest'
@@ -45,7 +45,7 @@ import {
   parseOpenAiUsage,
   streamOptionsRejected
 } from './promptCache'
-import type { AnthropicUsageParts } from './promptCache'
+import type { AnthropicPromptCaching, AnthropicUsageParts } from './promptCache'
 import { searchWeb } from './search'
 import type { AiSettingsStore } from './settingsStore'
 
@@ -220,7 +220,7 @@ const MEMORY_SAVE_TOOL: AiToolDefinition = {
 
 const MEMORY_DELETE_TOOL: AiToolDefinition = {
   name: 'delete_memory',
-  description: '按 id 删除一条已过时或错误的用户长期记忆，id 见请求末尾提供的用户记忆列表。',
+  description: '按 id 删除一条已过时或错误的用户长期记忆，id 见系统提示中的用户记忆列表。',
   parameters: {
     type: 'object',
     properties: { id: { type: 'string', description: '要删除的记忆 id' } },
@@ -262,7 +262,7 @@ function buildSystemPrompt(memory: MemoryRuntime, socratic = false): string {
     blocks.push(SOCRATIC_PROMPT_LINES)
   }
   if (memory.enabled) {
-    blocks.push(MEMORY_GUIDANCE)
+    blocks.push(buildMemorySystemSection(memory.store.list()))
   }
   return blocks.join('\n')
 }
@@ -287,7 +287,6 @@ interface WireMessage {
   name?: string
   isError?: boolean
   image?: ToolImage
-  memoryContext?: boolean
 }
 
 interface ToolImage {
@@ -447,7 +446,7 @@ function contextStatsForMessages(messages: WireMessage[], contextWindow: number)
   for (const message of messages) {
     const cost = messageTokenCost(message)
     usedTokens += cost
-    const category = categoryByKey.get(message.memoryContext ? 'system' : message.role)
+    const category = categoryByKey.get(message.role)
     if (category) {
       category.tokens += cost
     }
@@ -465,8 +464,7 @@ function contextStatsForMessages(messages: WireMessage[], contextWindow: number)
 
 function contextMessagesForEntries(
   entries: AiContextEntry[],
-  systemContent: string,
-  memoryContext?: string
+  systemContent: string
 ): WireMessage[] {
   return [
     { role: 'system', content: systemContent },
@@ -476,10 +474,7 @@ function contextMessagesForEntries(
       callId: entry.callId,
       name: entry.name,
       isError: entry.isError
-    })),
-    ...(memoryContext
-      ? [{ role: 'user' as const, content: memoryContext, memoryContext: true }]
-      : [])
+    }))
   ]
 }
 
@@ -906,7 +901,7 @@ interface ModelTurnRequestOptions {
   tools: AiToolDefinition[]
   toolChoice?: 'auto' | 'none'
   promptCacheKey?: string
-  promptCaching?: boolean
+  promptCaching?: AnthropicPromptCaching
   signal: AbortSignal
   onTextDelta: (text: string) => void
   onReasoningDelta: (text: string) => void
@@ -1086,7 +1081,7 @@ async function runAnthropicTurn(options: ModelTurnRequestOptions): Promise<Reque
     messages,
     tools,
     toolChoice,
-    promptCaching = true,
+    promptCaching = 'auto',
     signal,
     onTextDelta,
     onReasoningDelta,
@@ -1102,7 +1097,7 @@ async function runAnthropicTurn(options: ModelTurnRequestOptions): Promise<Reque
     max_tokens: maxTokens,
     system: anthropicSystemContent(systemContent, promptCaching),
     messages: toAnthropicMessages(messages),
-    ...(promptCaching ? { cache_control: { type: 'ephemeral' } } : {})
+    ...(promptCaching === 'auto' ? { cache_control: { type: 'ephemeral' } } : {})
   }
   if (model.thinking) {
     body.thinking = { type: 'enabled', budget_tokens: budgetTokens }
@@ -1307,7 +1302,7 @@ async function runModelTurn(options: {
   const runTurn = provider.protocol === 'anthropic' ? runAnthropicTurn : runOpenAiTurn
   const invoke = async (
     requestMessages: WireMessage[],
-    promptCaching: boolean
+    promptCaching: AnthropicPromptCaching
   ): Promise<RequestResult> => {
     const startedAt = Date.now()
     try {
@@ -1352,16 +1347,16 @@ async function runModelTurn(options: {
     }
   }
   let activeMessages = messages
-  let promptCaching = provider.protocol === 'anthropic'
+  let promptCaching: AnthropicPromptCaching = provider.protocol === 'anthropic' ? 'auto' : 'none'
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await invoke(activeMessages, promptCaching)
     } catch (error) {
-      if (signal.aborted || attempt >= 2) {
+      if (signal.aborted || attempt >= 4) {
         throw error
       }
-      if (promptCaching && cacheControlRejected(error)) {
-        promptCaching = false
+      if (promptCaching !== 'none' && cacheControlRejected(error)) {
+        promptCaching = promptCaching === 'auto' ? 'explicit' : 'none'
         continue
       }
       if (activeMessages.some(message => message.image) && imageUnsupported(error)) {
@@ -1639,8 +1634,7 @@ async function compressMessages(options: {
   const { provider, model, apiKey, messages, signal, observability, onRetry } = options
   const beforeStats = contextStatsForMessages(messages, model.contextWindow)
   const system = messages.find(message => message.role === 'system')
-  const memoryMessages = messages.filter(message => message.memoryContext)
-  const rest = messages.filter(message => message.role !== 'system' && !message.memoryContext)
+  const rest = messages.filter(message => message.role !== 'system')
   const keepCount = Math.min(4, rest.length)
   const hasOlderMessages = rest.length > keepCount
   const older = hasOlderMessages ? rest.slice(0, rest.length - keepCount) : rest
@@ -1673,7 +1667,7 @@ async function compressMessages(options: {
       apiKey,
       messages: compressionMessages,
       tools: [],
-      promptCaching: false,
+      promptCaching: 'none',
       signal,
       onTextDelta: () => void 0,
       onReasoningDelta: () => void 0,
@@ -1709,12 +1703,7 @@ async function compressMessages(options: {
   }
   const summaryMessage: WireMessage = { role: 'assistant', content: `[上下文摘要]\n${summary}` }
   const kept = hasOlderMessages ? rest.slice(-keepCount) : []
-  const compressedMessages = [
-    ...(system ? [system] : []),
-    summaryMessage,
-    ...kept,
-    ...memoryMessages
-  ]
+  const compressedMessages = [...(system ? [system] : []), summaryMessage, ...kept]
   const afterStats = contextStatsForMessages(compressedMessages, model.contextWindow)
   return {
     messages: compressedMessages,
@@ -1780,15 +1769,9 @@ async function runAgent(options: {
       }
     }
   }
-  const memoryContextContent = memory.enabled
-    ? await buildMemoryContextContent(memory.store, lastUserMessage)
-    : undefined
   const messages: WireMessage[] = [
     { role: 'system', content: buildSystemPrompt(memory, socratic) },
-    ...conversationMessages,
-    ...(memoryContextContent
-      ? [{ role: 'user' as const, content: memoryContextContent, memoryContext: true }]
-      : [])
+    ...conversationMessages
   ]
   const flightGuard = createTurnFlightGuard(`${sessionId}:${Date.now()}`, lastUserMessage)
   const toolset: AiToolDefinition[] = [
@@ -2250,21 +2233,14 @@ export function registerAiIpcHandlers(
     store: memoryStore
   })
   const socraticRuntime = (): boolean => settingsStore.snapshot().socraticEnabled === true
-  ipcMain.handle('ai:context-stats', async (_event, turns: unknown) => {
+  ipcMain.handle('ai:context-stats', (_event, turns: unknown) => {
     const settings = settingsStore.snapshot()
     const provider = settings.providers.find(item => item.id === settings.activeProviderId)
     const model = provider?.models.find(item => item.id === settings.activeModelId)
-    const entries = validateContextEntries(turns)
-    const memory = memoryRuntime()
-    const lastUser = [...entries].reverse().find(entry => entry.role === 'user')?.content ?? ''
-    const memoryContext = memory.enabled
-      ? await buildMemoryContextContent(memory.store, lastUser)
-      : undefined
     return contextStatsForMessages(
       contextMessagesForEntries(
-        entries,
-        buildSystemPrompt(memory, socraticRuntime()),
-        memoryContext
+        validateContextEntries(turns),
+        buildSystemPrompt(memoryRuntime(), socraticRuntime())
       ),
       model?.contextWindow ?? 128_000
     )

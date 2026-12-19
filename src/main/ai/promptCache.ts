@@ -23,7 +23,7 @@ export function parseOpenAiUsage(value: unknown): AiTokenUsage | undefined {
   const completionTokens = tokenCount(value.completion_tokens) ?? tokenCount(value.output_tokens)
   const cacheHit = tokenCount(value.prompt_cache_hit_tokens)
   const cacheMiss = tokenCount(value.prompt_cache_miss_tokens)
-  const cachedTokens = tokenCount(details?.cached_tokens) ?? cacheHit ?? 0
+  const cachedTokens = Math.max(tokenCount(details?.cached_tokens) ?? 0, cacheHit ?? 0)
   const cacheWriteTokens =
     tokenCount(details?.cache_write_tokens) ?? tokenCount(value.cache_write_tokens) ?? 0
   const inputTokens =
@@ -93,8 +93,13 @@ export function anthropicUsageResult(parts: AnthropicUsageParts): AiTokenUsage |
   }
 }
 
-export function anthropicSystemContent(systemContent: string, promptCaching: boolean): unknown {
-  if (!promptCaching) {
+export type AnthropicPromptCaching = 'auto' | 'explicit' | 'none'
+
+export function anthropicSystemContent(
+  systemContent: string,
+  promptCaching: AnthropicPromptCaching
+): unknown {
+  if (promptCaching === 'none') {
     return systemContent
   }
   return [
