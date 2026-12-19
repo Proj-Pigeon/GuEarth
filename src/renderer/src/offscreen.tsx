@@ -85,28 +85,28 @@ viewer.scene.msaaSamples = 1
 let recordingPerformanceMode: PerformanceMode = 'balanced'
 let recordingOverlaysPaused = false
 let setRecordingPerformanceMode: (mode: PerformanceMode) => void = () => {}
-let setRecordingWindPaused: (paused: boolean) => void = () => {}
+let setRecordingOverlaysPaused: (paused: boolean) => void = () => {}
 
 function applyRecordingOverlaysPaused(paused: boolean): void {
   recordingOverlaysPaused = paused
-  setRecordingWindPaused(paused)
+  setRecordingOverlaysPaused(paused)
   overlayLayer?.classList.toggle('overlays-paused', paused)
 }
 
 function OffscreenOverlays({ viewer: cesiumViewer }: { viewer: Cesium.Viewer }) {
-  useThematicLayers(cesiumViewer, { autoFocus: false })
   const overlays = useClimateStore(state => state.overlays)
   const ensoPhase = useClimateStore(state => state.ensoPhase)
   const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(recordingPerformanceMode)
-  const [windPaused, setWindPaused] = useState(recordingOverlaysPaused)
+  const [overlaysPaused, setOverlaysPaused] = useState(recordingOverlaysPaused)
+  useThematicLayers(cesiumViewer, { autoFocus: false, animationPaused: overlaysPaused })
   useEffect(() => {
     setRecordingPerformanceMode = setPerformanceMode
-    setRecordingWindPaused = setWindPaused
+    setRecordingOverlaysPaused = setOverlaysPaused
     setPerformanceMode(recordingPerformanceMode)
-    setWindPaused(recordingOverlaysPaused)
+    setOverlaysPaused(recordingOverlaysPaused)
     return () => {
       setRecordingPerformanceMode = () => {}
-      setRecordingWindPaused = () => {}
+      setRecordingOverlaysPaused = () => {}
     }
   }, [])
 
@@ -116,7 +116,7 @@ function OffscreenOverlays({ viewer: cesiumViewer }: { viewer: Cesium.Viewer }) 
         <WindParticles
           viewer={cesiumViewer}
           performanceMode={performanceMode}
-          paused={windPaused}
+          paused={overlaysPaused}
         />
       )}
       {overlays['frontal-cyclone'] && <FrontalCyclone viewer={cesiumViewer} />}
@@ -476,6 +476,10 @@ function reportMotion(sceneIndex: number, totalScenes: number, moving: boolean):
   })
 }
 
+function requestRender(): void {
+  viewer.scene.requestRender()
+}
+
 async function waitTilesLoaded(timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs
   let stableSince = 0
@@ -643,6 +647,7 @@ Object.assign(window, {
     prepare,
     next,
     skipPrewarm: requestSkipPrewarm,
-    setPrewarmQuality
+    setPrewarmQuality,
+    requestRender
   }
 })

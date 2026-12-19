@@ -11,6 +11,7 @@ import type { OffscreenRecordingScript, RecordingSaveResult } from '../preload'
 import {
   createOffscreenMotionTracker,
   offscreenFrameRate,
+  offscreenMotionFrameRate,
   offscreenScriptDurationMs
 } from './offscreenTiming'
 
@@ -109,6 +110,8 @@ export function encodeMacOffscreenRecording(
     let videoCompleteReject: ((error: unknown) => void) | null = null
     let pendingFrames = 0
     let frameDrainResolve: (() => void) | null = null
+    let recapturePending = false
+    let droppedFrames = 0
     const motionTracker = createOffscreenMotionTracker()
     const onMotion = (moving: boolean): void => {
       motionTracker.setMoving(moving)
@@ -176,6 +179,15 @@ export function encodeMacOffscreenRecording(
         pendingFrames = Math.max(0, pendingFrames - count)
         if (pendingFrames === 0) {
           frameDrainResolve?.()
+        }
+        if (recapturePending && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
+          recapturePending = false
+          const target = recorderWindow
+          if (target && !target.isDestroyed()) {
+            void target.webContents
+              .executeJavaScript('window.guEarthOffscreenRecorder.requestRender()')
+              .catch(() => {})
+          }
         }
       },
       appendVideoChunk: (bytes, position) => {
@@ -254,12 +266,12 @@ export function encodeMacOffscreenRecording(
       let frameIndex = 0
       window.webContents.on('paint', (_event, _dirty, image) => {
         host.notePaintFrame()
-        if (
-          settled ||
-          !capturing ||
-          image.isEmpty() ||
-          pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES
-        ) {
+        if (settled || !capturing || image.isEmpty()) {
+          return
+        }
+        if (pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES) {
+          recapturePending = true
+          droppedFrames += 1
           return
         }
         const size = image.getSize()
@@ -380,15 +392,15 @@ export function encodeMacOffscreenRecording(
         `离屏录制 ${frameIndex} 帧 / ${(recordingElapsedMs / 1000).toFixed(1)} 秒，实测约 ${measuredFps.toFixed(1)} FPS`
       )
       const motionStats = motionTracker.finish()
-      const motionFps =
-        motionStats.elapsedMs > 0
-          ? offscreenFrameRate(motionStats.frames, motionStats.elapsedMs)
-          : null
+      const motionFps = offscreenMotionFrameRate(motionStats)
       if (motionFps !== null && motionFps < OFFSCREEN_MIN_FLUENT_FPS) {
         logger.warn(
           'recording',
           `离屏运动段帧率偏低（${motionFps.toFixed(1)} FPS），画面可能不够流畅`
         )
+      }
+      if (droppedFrames > 0) {
+        logger.warn('recording', `离屏采集因写入背压丢弃 ${droppedFrames} 帧，已请求补采当前画面`)
       }
       const videoReady = new Promise<void>((resolveVideo, rejectVideo) => {
         videoCompleteResolve = resolveVideo

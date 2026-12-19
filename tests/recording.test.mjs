@@ -24,6 +24,10 @@ const windSource = await readFile(
   new URL('../src/renderer/src/components/WindParticles.tsx', import.meta.url),
   'utf8'
 )
+const thematicLayersSource = await readFile(
+  new URL('../src/renderer/src/composables/useThematicLayers.ts', import.meta.url),
+  'utf8'
+)
 const ffmpegSource = await readFile(new URL('../src/main/ffmpeg.ts', import.meta.url), 'utf8')
 
 test('offscreen recording has an isolated Cesium entry', () => {
@@ -34,7 +38,7 @@ test('offscreen recording has an isolated Cesium entry', () => {
   assert.match(offscreenSource, /viewer\.camera\.flyTo/)
   assert.match(
     offscreenSource,
-    /guEarthOffscreenRecorder: \{\r?\n\s+play,\r?\n\s+prepare,\r?\n\s+next,\r?\n\s+skipPrewarm: requestSkipPrewarm,\r?\n\s+setPrewarmQuality\r?\n\s+\}/
+    /guEarthOffscreenRecorder: \{\r?\n\s+play,\r?\n\s+prepare,\r?\n\s+next,\r?\n\s+skipPrewarm: requestSkipPrewarm,\r?\n\s+setPrewarmQuality,\r?\n\s+requestRender\r?\n\s+\}/
   )
   assert.match(offscreenSource, /createRoot\(overlayLayer\)/)
 })
@@ -117,10 +121,18 @@ test('offscreen recording gates capture without stalling the paint stream and re
   assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_FRAMES = 24/)
   assert.match(
     mainSource,
-    /if \(\r?\n\s+settled \|\|\r?\n\s+!capturing \|\|\r?\n\s+image\.isEmpty\(\) \|\|\r?\n\s+pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\r?\n\s+\) \{\r?\n\s+return\r?\n\s+\}/
+    /if \(settled \|\| !capturing \|\| image\.isEmpty\(\)\) \{\r?\n\s+return\r?\n\s+\}\r?\n\s+if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+recapturePending = true/
   )
   assert.match(mainSource, /pendingFrames \+= 1/)
-  assert.match(mainSource, /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+\}\)/)
+  assert.match(
+    mainSource,
+    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+requestRecapture\(\)\r?\n\s+\}\r?\n\s+\}\)/
+  )
+  assert.match(mainSource, /window\.guEarthOffscreenRecorder\.requestRender\(\)/)
+  assert.match(
+    offscreenSource,
+    /function requestRender\(\): void \{\r?\n\s+viewer\.scene\.requestRender\(\)/
+  )
   assert.doesNotMatch(mainSource, /frameWriting/)
   assert.match(mainSource, /frameTimes\.push\(Date\.now\(\) - recordingStartedAt\)/)
   assert.match(
@@ -391,10 +403,19 @@ test('offscreen capture renders without multisampling', () => {
 test('the offscreen recorder renders on demand and freezes overlays while static', () => {
   assert.match(offscreenSource, /requestRenderMode: true/)
   assert.match(offscreenSource, /maximumRenderTimeChange: Number\.POSITIVE_INFINITY/)
-  assert.match(offscreenSource, /paused=\{windPaused\}/)
+  assert.match(offscreenSource, /paused=\{overlaysPaused\}/)
   assert.match(
     offscreenSource,
-    /const \[windPaused, setWindPaused\] = useState\(recordingOverlaysPaused\)/
+    /const \[overlaysPaused, setOverlaysPaused\] = useState\(recordingOverlaysPaused\)/
+  )
+  assert.match(
+    offscreenSource,
+    /useThematicLayers\(cesiumViewer, \{ autoFocus: false, animationPaused: overlaysPaused \}\)/
+  )
+  assert.match(thematicLayersSource, /animationPaused\?: boolean/)
+  assert.match(
+    thematicLayersSource,
+    /useVisibleAnimation\(coriolisEnabled && Boolean\(viewer\) && !animationPaused/
   )
   assert.match(offscreenSource, /applyRecordingOverlaysPaused\(true\)/)
   assert.match(offscreenSource, /applyRecordingOverlaysPaused\(false\)/)

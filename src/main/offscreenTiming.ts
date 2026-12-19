@@ -68,6 +68,16 @@ export function offscreenFrameRate(frameCount: number, elapsedMs: number): numbe
   return Math.max(1, (frameCount * 1000) / elapsedMs)
 }
 
+export function offscreenMotionFrameRate(stats: OffscreenMotionWindowStats): number | null {
+  if (!Number.isFinite(stats.frames) || stats.frames <= 0) {
+    return null
+  }
+  if (!Number.isFinite(stats.elapsedMs) || stats.elapsedMs <= 0) {
+    return null
+  }
+  return offscreenFrameRate(stats.frames, stats.elapsedMs)
+}
+
 export interface OffscreenCaptureSize {
   width: number
   height: number
