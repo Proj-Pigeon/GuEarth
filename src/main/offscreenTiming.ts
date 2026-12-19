@@ -69,9 +69,6 @@ export function offscreenFrameRate(frameCount: number, elapsedMs: number): numbe
 }
 
 export function offscreenMotionFrameRate(stats: OffscreenMotionWindowStats): number | null {
-  if (!Number.isFinite(stats.frames) || stats.frames <= 0) {
-    return null
-  }
   if (!Number.isFinite(stats.elapsedMs) || stats.elapsedMs <= 0) {
     return null
   }

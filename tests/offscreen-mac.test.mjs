@@ -136,7 +136,28 @@ test('the macOS capture window skips the work-area clamp and waits for the page-
   )
   assert.match(
     macSource,
-    /webContents\.send\('recordings:offscreen-frame', frameIndex, captureTimeMs, frame\)/
+    /window\.webContents\.send\('recordings:offscreen-frame', frameIndex, captureTimeMs, jpeg\)/
+  )
+})
+
+test('a dropped macOS frame is sent from the deferred slot once acks free capacity', () => {
+  const ackStart = macSource.indexOf('noteFrameAck: count =>')
+  const ackBody = macSource.slice(ackStart, macSource.indexOf('appendVideoChunk:', ackStart))
+  assert.match(
+    ackBody,
+    /if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueMacFrame\(waiting\.jpeg, waiting\.captureTimeMs\)\r?\n\s+\}\r?\n\s+if \(pendingFrames === 0\) \{/
+  )
+  assert.match(
+    macSource,
+    /let deferredFrame: \{ jpeg: Uint8Array; captureTimeMs: number \} \| null = null/
+  )
+  assert.match(
+    macSource,
+    /queueMacFrame = \(jpeg: Uint8Array, captureTimeMs: number\): void => \{\r?\n\s+pendingFrames \+= 1\r?\n\s+window\.webContents\.send\(/
+  )
+  assert.match(
+    macSource,
+    /deferredFrame = \{ jpeg: frame, captureTimeMs: Date\.now\(\) - recordingStartedAt \}/
   )
 })
 

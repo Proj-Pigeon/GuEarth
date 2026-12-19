@@ -110,8 +110,9 @@ export function encodeMacOffscreenRecording(
     let videoCompleteReject: ((error: unknown) => void) | null = null
     let pendingFrames = 0
     let frameDrainResolve: (() => void) | null = null
-    let recapturePending = false
+    let deferredFrame: { jpeg: Uint8Array; captureTimeMs: number } | null = null
     let droppedFrames = 0
+    let queueMacFrame: (jpeg: Uint8Array, captureTimeMs: number) => void = () => {}
     const motionTracker = createOffscreenMotionTracker()
     const onMotion = (moving: boolean): void => {
       motionTracker.setMoving(moving)
@@ -177,17 +178,13 @@ export function encodeMacOffscreenRecording(
     activeMacSession = {
       noteFrameAck: count => {
         pendingFrames = Math.max(0, pendingFrames - count)
+        if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
+          const waiting = deferredFrame
+          deferredFrame = null
+          queueMacFrame(waiting.jpeg, waiting.captureTimeMs)
+        }
         if (pendingFrames === 0) {
           frameDrainResolve?.()
-        }
-        if (recapturePending && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
-          recapturePending = false
-          const target = recorderWindow
-          if (target && !target.isDestroyed()) {
-            void target.webContents
-              .executeJavaScript('window.guEarthOffscreenRecorder.requestRender()')
-              .catch(() => {})
-          }
         }
       },
       appendVideoChunk: (bytes, position) => {
@@ -264,14 +261,22 @@ export function encodeMacOffscreenRecording(
       let captureLogged = false
       let recordingStartedAt = 0
       let frameIndex = 0
+      queueMacFrame = (jpeg: Uint8Array, captureTimeMs: number): void => {
+        pendingFrames += 1
+        window.webContents.send('recordings:offscreen-frame', frameIndex, captureTimeMs, jpeg)
+        frameIndex += 1
+      }
       window.webContents.on('paint', (_event, _dirty, image) => {
         host.notePaintFrame()
         if (settled || !capturing || image.isEmpty()) {
           return
         }
         if (pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES) {
-          recapturePending = true
           droppedFrames += 1
+          const frame = image.toJPEG(95)
+          if (frame.length > 0) {
+            deferredFrame = { jpeg: frame, captureTimeMs: Date.now() - recordingStartedAt }
+          }
           return
         }
         const size = image.getSize()
@@ -290,10 +295,7 @@ export function encodeMacOffscreenRecording(
         if (frame.length === 0) {
           return
         }
-        const captureTimeMs = Date.now() - recordingStartedAt
-        pendingFrames += 1
-        window.webContents.send('recordings:offscreen-frame', frameIndex, captureTimeMs, frame)
-        frameIndex += 1
+        queueMacFrame(frame, Date.now() - recordingStartedAt)
         motionTracker.recordFrame()
       })
       const ready = new Promise<void>((resolveReady, rejectReady) => {
@@ -400,7 +402,7 @@ export function encodeMacOffscreenRecording(
         )
       }
       if (droppedFrames > 0) {
-        logger.warn('recording', `离屏采集因写入背压丢弃 ${droppedFrames} 帧，已请求补采当前画面`)
+        logger.warn('recording', `离屏采集因写入背压丢弃 ${droppedFrames} 帧，已用最后一帧原样补入`)
       }
       const videoReady = new Promise<void>((resolveVideo, rejectVideo) => {
         videoCompleteResolve = resolveVideo

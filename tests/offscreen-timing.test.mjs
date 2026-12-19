@@ -43,8 +43,8 @@ test('motion tracker counts only frames and elapsed time inside flight windows',
   assert.deepEqual(idleTracker.finish(3000), { frames: 0, elapsedMs: 0 })
 })
 
-test('motion frame rate stays unavailable when a flight window captured no frames', () => {
-  assert.equal(offscreenMotionFrameRate({ frames: 0, elapsedMs: 1500 }), null)
+test('a flight window that captured no frames still reports a low frame rate', () => {
+  assert.equal(offscreenMotionFrameRate({ frames: 0, elapsedMs: 1500 }), 1)
   assert.equal(offscreenMotionFrameRate({ frames: 0, elapsedMs: 0 }), null)
   assert.equal(offscreenMotionFrameRate({ frames: 45, elapsedMs: 0 }), null)
   assert.equal(Math.round(offscreenMotionFrameRate({ frames: 90, elapsedMs: 3000 })), 30)

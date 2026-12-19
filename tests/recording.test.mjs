@@ -38,7 +38,7 @@ test('offscreen recording has an isolated Cesium entry', () => {
   assert.match(offscreenSource, /viewer\.camera\.flyTo/)
   assert.match(
     offscreenSource,
-    /guEarthOffscreenRecorder: \{\r?\n\s+play,\r?\n\s+prepare,\r?\n\s+next,\r?\n\s+skipPrewarm: requestSkipPrewarm,\r?\n\s+setPrewarmQuality,\r?\n\s+requestRender\r?\n\s+\}/
+    /guEarthOffscreenRecorder: \{\r?\n\s+play,\r?\n\s+prepare,\r?\n\s+next,\r?\n\s+skipPrewarm: requestSkipPrewarm,\r?\n\s+setPrewarmQuality\r?\n\s+\}/
   )
   assert.match(offscreenSource, /createRoot\(overlayLayer\)/)
 })
@@ -121,20 +121,28 @@ test('offscreen recording gates capture without stalling the paint stream and re
   assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_FRAMES = 24/)
   assert.match(
     mainSource,
-    /if \(settled \|\| !capturing \|\| image\.isEmpty\(\)\) \{\r?\n\s+return\r?\n\s+\}\r?\n\s+if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+recapturePending = true/
+    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+deferredFrame = \{ frame, captureTimeMs: Date\.now\(\) - recordingStartedAt \}/
+  )
+  assert.match(
+    mainSource,
+    /let deferredFrame: \{ frame: Buffer; captureTimeMs: number \} \| null = null/
+  )
+  assert.match(
+    mainSource,
+    /const queueFrame = \(frame: Buffer, captureTimeMs: number\): void => \{/
   )
   assert.match(mainSource, /pendingFrames \+= 1/)
   assert.match(
     mainSource,
-    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+requestRecapture\(\)\r?\n\s+\}\r?\n\s+\}\)/
+    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueFrame\(waiting\.frame, waiting\.captureTimeMs\)\r?\n\s+\}\r?\n\s+\}\)/
   )
-  assert.match(mainSource, /window\.guEarthOffscreenRecorder\.requestRender\(\)/)
   assert.match(
-    offscreenSource,
-    /function requestRender\(\): void \{\r?\n\s+viewer\.scene\.requestRender\(\)/
+    mainSource,
+    /window\.webContents\.stopPainting\(\)\r?\n\s+await frameWrite\r?\n(?:\s*\/\/[^\n]*\r?\n)?\s+while \(pendingFrames > 0\) \{\r?\n\s+await frameWrite\r?\n\s+\}/
   )
+  assert.doesNotMatch(offscreenSource, /function requestRender\(\): void/)
   assert.doesNotMatch(mainSource, /frameWriting/)
-  assert.match(mainSource, /frameTimes\.push\(Date\.now\(\) - recordingStartedAt\)/)
+  assert.match(mainSource, /frameTimes\.push\(captureTimeMs\)/)
   assert.match(
     mainSource,
     /const durations = offscreenFrameDurations\(frameTimes, recordingElapsedMs\)/

@@ -476,10 +476,6 @@ function reportMotion(sceneIndex: number, totalScenes: number, moving: boolean):
   })
 }
 
-function requestRender(): void {
-  viewer.scene.requestRender()
-}
-
 async function waitTilesLoaded(timeoutMs: number): Promise<boolean> {
   const deadline = Date.now() + timeoutMs
   let stableSince = 0
@@ -647,7 +643,6 @@ Object.assign(window, {
     prepare,
     next,
     skipPrewarm: requestSkipPrewarm,
-    setPrewarmQuality,
-    requestRender
+    setPrewarmQuality
   }
 })

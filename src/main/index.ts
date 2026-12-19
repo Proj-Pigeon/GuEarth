@@ -2791,16 +2791,27 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       const frameTimes: number[] = []
       let frameWrite: Promise<void> = Promise.resolve()
       let pendingFrames = 0
-      let recapturePending = false
+      let deferredFrame: { frame: Buffer; captureTimeMs: number } | null = null
       let droppedFrames = 0
-      const requestRecapture = (): void => {
-        if (settled || !capturing || !recapturePending) {
-          return
-        }
-        recapturePending = false
-        void window.webContents
-          .executeJavaScript('window.guEarthOffscreenRecorder.requestRender()')
-          .catch(() => {})
+      const queueFrame = (frame: Buffer, captureTimeMs: number): void => {
+        const name = `frame-${String(frameIndex).padStart(8, '0')}.jpg`
+        frameNames.push(name)
+        frameTimes.push(captureTimeMs)
+        frameIndex += 1
+        pendingFrames += 1
+        frameWrite = frameWrite
+          .then(() => writeFile(join(frameDirectory, name), frame))
+          .catch(error => {
+            fail(error)
+          })
+          .finally(() => {
+            pendingFrames -= 1
+            if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
+              const waiting = deferredFrame
+              deferredFrame = null
+              queueFrame(waiting.frame, waiting.captureTimeMs)
+            }
+          })
       }
       window.webContents.on('paint', (_event, _dirty, image) => {
         offscreenPaintFrames += 1
@@ -2808,8 +2819,11 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           return
         }
         if (pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES) {
-          recapturePending = true
           droppedFrames += 1
+          const frame = image.toJPEG(95)
+          if (frame.length > 0) {
+            deferredFrame = { frame, captureTimeMs: Date.now() - recordingStartedAt }
+          }
           return
         }
         const size = image.getSize()
@@ -2828,23 +2842,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         if (frame.length === 0) {
           return
         }
-        const name = `frame-${String(frameIndex).padStart(8, '0')}.jpg`
-        frameNames.push(name)
-        frameTimes.push(Date.now() - recordingStartedAt)
-        frameIndex += 1
         motionTracker.recordFrame()
-        pendingFrames += 1
-        frameWrite = frameWrite
-          .then(() => writeFile(join(frameDirectory, name), frame))
-          .catch(error => {
-            fail(error)
-          })
-          .finally(() => {
-            pendingFrames -= 1
-            if (pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
-              requestRecapture()
-            }
-          })
+        queueFrame(frame, Date.now() - recordingStartedAt)
       })
       const ready = new Promise<void>((resolveReady, rejectReady) => {
         window.webContents.once('did-finish-load', () => resolveReady())
@@ -2895,6 +2894,10 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       }
       window.webContents.stopPainting()
       await frameWrite
+      // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- the write chain changes pendingFrames while the loop awaits it
+      while (pendingFrames > 0) {
+        await frameWrite
+      }
       if (settled) {
         return
       }
@@ -2916,7 +2919,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         )
       }
       if (droppedFrames > 0) {
-        logger.warn('recording', `离屏采集因写入背压丢弃 ${droppedFrames} 帧，已请求补采当前画面`)
+        logger.warn('recording', `离屏采集因写入背压丢弃 ${droppedFrames} 帧，已用最后一帧原样补入`)
       }
       const durations = offscreenFrameDurations(frameTimes, recordingElapsedMs)
       const recordingSeconds = durations.reduce((total, seconds) => total + seconds, 0)
