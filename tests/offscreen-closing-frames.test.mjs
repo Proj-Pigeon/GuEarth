@@ -65,6 +65,10 @@ function readTimingTables(buffer) {
   return tables
 }
 
+function sttsTotal(tables) {
+  return tables.stts.reduce((total, entry) => total + entry.count * entry.delta, 0)
+}
+
 function mux(timestampsUs, durationsUs, framerate = 30) {
   const target = new ArrayBufferTarget()
   const muxer = new Muxer({
@@ -86,106 +90,119 @@ function mux(timestampsUs, durationsUs, framerate = 30) {
   return readTimingTables(target.buffer)
 }
 
+function assertAligned(tables, framerate, totalDurationMs) {
+  assert.equal(tables.mdhd.timescale, framerate)
+  assert.equal(sttsTotal(tables), tables.mdhd.duration)
+  const deviationTicks =
+    Math.abs(tables.mdhd.duration / framerate - totalDurationMs / 1000) * framerate
+  assert.ok(
+    deviationTicks <= 1.000001,
+    `duration ${tables.mdhd.duration / framerate}s deviates ${deviationTicks} ticks from ${totalDurationMs}ms`
+  )
+}
+
+function runCase(framerate, baseTimes, totalDurationMs, firstTimestampUs = 0) {
+  const lastTimestampUs = baseTimes[baseTimes.length - 1]
+  const closing = closingFrameTimings(
+    lastTimestampUs,
+    totalDurationMs,
+    framerate,
+    MIN_FRAME_GAP_US,
+    firstTimestampUs
+  )
+  assert.ok(closing.length > 0)
+  assert.ok(closing.every(entry => entry.timestampUs > lastTimestampUs))
+  assert.ok(
+    closing.every(
+      (entry, index) => index === 0 || entry.timestampUs > closing[index - 1].timestampUs
+    )
+  )
+  assert.ok(
+    closing.every(
+      entry => entry.timestampUs <= firstTimestampUs + Math.round(totalDurationMs * 1000)
+    )
+  )
+  const timestamps = [...baseTimes, ...closing.map(entry => entry.timestampUs)]
+  const durations = [
+    ...baseTimes.map(() => Math.round(1_000_000 / framerate)),
+    ...closing.map(entry => entry.durationUs)
+  ]
+  const tables = mux(timestamps, durations, framerate)
+  assertAligned(tables, framerate, totalDurationMs)
+  return { closing, tables }
+}
+
 test('closing frames ignore missing recording durations', () => {
   assert.deepEqual(closingFrameTimings(1_000_000, undefined, 30, MIN_FRAME_GAP_US), [])
   assert.deepEqual(closingFrameTimings(1_000_000, 0, 30, MIN_FRAME_GAP_US), [])
 })
 
-test('short tails receive one closing frame one frame duration after the last sample', () => {
+test('closing frames stop when the recording target leaves no room', () => {
+  assert.deepEqual(closingFrameTimings(1_000_000, 1000, 30, MIN_FRAME_GAP_US), [])
+  assert.deepEqual(closingFrameTimings(1_000_000, 900, 30, MIN_FRAME_GAP_US), [])
+})
+
+test('short tails close at the target end instead of overshooting it', () => {
+  assert.deepEqual(closingFrameTimings(1_000_000, 1001, 30, MIN_FRAME_GAP_US), [
+    { timestampUs: 1_001_000, durationUs: 0 }
+  ])
   assert.deepEqual(closingFrameTimings(1_000_000, 1060, 30, MIN_FRAME_GAP_US), [
-    { timestampUs: 1_033_333, durationUs: FRAME_DURATION_US }
+    { timestampUs: 1_055_833, durationUs: 0 },
+    { timestampUs: 1_060_000, durationUs: 0 }
   ])
   assert.deepEqual(closingFrameTimings(1_000_000, 1066, 30, MIN_FRAME_GAP_US), [
-    { timestampUs: 1_033_333, durationUs: FRAME_DURATION_US }
+    { timestampUs: 1_061_833, durationUs: 0 },
+    { timestampUs: 1_066_000, durationUs: 0 }
   ])
   assert.deepEqual(closingFrameTimings(1_000_000, 1067, 30, MIN_FRAME_GAP_US), [
-    { timestampUs: 1_000_334, durationUs: FRAME_DURATION_US },
-    { timestampUs: 1_033_667, durationUs: FRAME_DURATION_US }
+    { timestampUs: 1_062_833, durationUs: 0 },
+    { timestampUs: 1_067_000, durationUs: 0 }
   ])
 })
 
-test('closing frames land on the final two frame slots', () => {
+test('long tails close at the target end on the last tick', () => {
   assert.deepEqual(closingFrameTimings(1_000_000, 6000, 30, MIN_FRAME_GAP_US), [
-    { timestampUs: 5_933_334, durationUs: FRAME_DURATION_US },
-    { timestampUs: 5_966_667, durationUs: FRAME_DURATION_US }
+    { timestampUs: 5_995_833, durationUs: 0 },
+    { timestampUs: 6_000_000, durationUs: 0 }
   ])
   assert.deepEqual(closingFrameTimings(1_000_000, 1200, 30, MIN_FRAME_GAP_US), [
-    { timestampUs: 1_133_334, durationUs: FRAME_DURATION_US },
-    { timestampUs: 1_166_667, durationUs: FRAME_DURATION_US }
+    { timestampUs: 1_195_833, durationUs: 0 },
+    { timestampUs: 1_200_000, durationUs: 0 }
   ])
 })
 
-test('closing frame timestamps keep the mp4 sample table and track duration aligned', () => {
-  const lastTimestampUs = 1_000_000
-  const totalDurationMs = 6000
-  const closing = closingFrameTimings(lastTimestampUs, totalDurationMs, 30, MIN_FRAME_GAP_US)
-  const timestamps = [
-    0,
-    333_000,
-    666_000,
-    lastTimestampUs,
-    ...closing.map(entry => entry.timestampUs)
-  ]
-  const durations = timestamps.map(
-    entry => closing.find(match => match.timestampUs === entry)?.durationUs ?? FRAME_DURATION_US
-  )
-  const tables = mux(timestamps, durations)
-  const sttsUnits = tables.stts.reduce((total, entry) => total + entry.count * entry.delta, 0)
-  assert.equal(tables.mdhd.timescale, 30)
+test('closing frames at the target end keep stts and mdhd aligned', () => {
+  const { tables } = runCase(30, [0, 333_000, 666_000, 1_000_000], 6000)
   assert.equal(tables.mdhd.duration, 180)
-  assert.equal(sttsUnits, tables.mdhd.duration)
 })
 
-test('short tail closing frames keep the mp4 sample table and track duration aligned', () => {
+test('short tail closing frames keep the sample table aligned within the target', () => {
   for (const framerate of [24, 30, 60]) {
-    const frameDurationUs = Math.round(1_000_000 / framerate)
-    const lastTimestampUs = 1_000_000
-    const closing = closingFrameTimings(lastTimestampUs, 1060, framerate, MIN_FRAME_GAP_US)
-    assert.ok(closing.length > 0)
-    const timestamps = [
-      0,
-      333_000,
-      666_000,
-      lastTimestampUs,
-      ...closing.map(entry => entry.timestampUs)
-    ]
-    const tables = mux(
-      timestamps,
-      timestamps.map(
-        entry => closing.find(match => match.timestampUs === entry)?.durationUs ?? frameDurationUs
-      ),
-      framerate
-    )
-    const sttsUnits = tables.stts.reduce((total, entry) => total + entry.count * entry.delta, 0)
-    assert.equal(tables.mdhd.timescale, framerate)
-    assert.equal(sttsUnits, tables.mdhd.duration)
+    for (const totalDurationMs of [1001, 1060, 1066, 1067, 1200]) {
+      runCase(framerate, [0, 333_000, 666_000, 1_000_000], totalDurationMs)
+    }
+  }
+})
+
+test('jittery capture timestamps keep the sample table aligned within the target', () => {
+  const jittered = [0, 34_000, 68_000, 101_000]
+  for (const framerate of [24, 30, 60]) {
+    for (const totalDurationMs of [1001, 1060, 1100, 6000]) {
+      runCase(framerate, jittered, totalDurationMs)
+    }
   }
 })
 
 test('non-zero first frame timestamps still end the video at the recorded duration', () => {
   const firstTimestampUs = 500_000
-  const closing = closingFrameTimings(1_500_000, 6000, 30, MIN_FRAME_GAP_US, firstTimestampUs)
+  const baseTimes = [firstTimestampUs, 833_000, 1_166_000, 1_500_000]
+  const { closing, tables } = runCase(30, baseTimes, 6000, firstTimestampUs)
   assert.deepEqual(closing, [
-    { timestampUs: 6_433_334, durationUs: FRAME_DURATION_US },
-    { timestampUs: 6_466_667, durationUs: FRAME_DURATION_US }
+    { timestampUs: 6_495_833, durationUs: 0 },
+    { timestampUs: 6_500_000, durationUs: 0 }
   ])
-  const timestamps = [
-    firstTimestampUs,
-    833_000,
-    1_166_000,
-    1_500_000,
-    ...closing.map(entry => entry.timestampUs)
-  ]
-  const tables = mux(
-    timestamps,
-    timestamps.map(
-      entry => closing.find(match => match.timestampUs === entry)?.durationUs ?? FRAME_DURATION_US
-    )
-  )
-  const sttsUnits = tables.stts.reduce((total, entry) => total + entry.count * entry.delta, 0)
-  assert.equal(tables.mdhd.timescale, 30)
   assert.equal(tables.mdhd.duration, 180)
-  assert.equal(sttsUnits, tables.mdhd.duration)
+  runCase(30, baseTimes, 1600, firstTimestampUs)
 })
 
 test('a single mid-gap closing frame breaks the aligned sample table', () => {
@@ -197,6 +214,6 @@ test('a single mid-gap closing frame breaks the aligned sample table', () => {
     FRAME_DURATION_US,
     FRAME_DURATION_US
   ])
-  const sttsUnits = tables.stts.reduce((total, entry) => total + entry.count * entry.delta, 0)
+  const sttsUnits = sttsTotal(tables)
   assert.notEqual(sttsUnits, tables.mdhd.duration)
 })

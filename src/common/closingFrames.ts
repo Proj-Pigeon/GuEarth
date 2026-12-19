@@ -17,13 +17,60 @@ export function closingFrameTimings(
   ) {
     return []
   }
-  const durationUs = Math.max(minFrameGapUs, Math.round(1_000_000 / Math.max(1, framerate)))
-  const targetEndUs = firstTimestampUs + Math.round(recordingElapsedMs * 1000)
-  if (targetEndUs - lastTimestampUs > 2 * durationUs) {
-    return [targetEndUs - 2 * durationUs, targetEndUs - durationUs].map(timestampUs => ({
-      timestampUs,
-      durationUs
-    }))
+  const timescale = Math.max(1, framerate)
+  const endRelativeUs = Math.round(recordingElapsedMs * 1000)
+  const lastRelativeUs = lastTimestampUs - firstTimestampUs
+  if (lastRelativeUs >= endRelativeUs) {
+    return []
   }
-  return [{ timestampUs: lastTimestampUs + durationUs, durationUs }]
+  const toUnits = (microseconds: number): number => (microseconds * timescale) / 1_000_000
+  const endTick = Math.round(toUnits(endRelativeUs))
+  const lastTick = Math.round(toUnits(lastRelativeUs))
+  const endUs = firstTimestampUs + endRelativeUs
+
+  const timestampInTick = (tick: number, afterUs: number, beforeUs: number): number | null => {
+    const low = Math.max(Math.ceil(((tick - 0.5) * 1_000_000) / timescale), afterUs + 1)
+    const high = Math.min(Math.ceil(((tick + 0.5) * 1_000_000) / timescale) - 1, beforeUs)
+    if (low > high) {
+      return null
+    }
+    const center = Math.round((tick * 1_000_000) / timescale)
+    let cursor = Math.min(high, Math.max(low, center))
+    while (cursor <= high && Math.round(toUnits(cursor)) !== tick) {
+      cursor += 1
+    }
+    return cursor <= high ? cursor : null
+  }
+
+  if (endTick === lastTick) {
+    return [{ timestampUs: endUs, durationUs: 0 }]
+  }
+
+  const spacedPartner = timestampInTick(endTick, lastRelativeUs, endRelativeUs - minFrameGapUs)
+  const partner = spacedPartner ?? timestampInTick(endTick, lastRelativeUs, endRelativeUs - 1)
+  if (partner !== null) {
+    return [
+      { timestampUs: firstTimestampUs + partner, durationUs: 0 },
+      { timestampUs: endUs, durationUs: 0 }
+    ]
+  }
+
+  const fallbackTick = endTick - 1
+  if (fallbackTick === lastTick) {
+    const only = timestampInTick(fallbackTick, lastRelativeUs, endRelativeUs)
+    return only === null ? [] : [{ timestampUs: firstTimestampUs + only, durationUs: 0 }]
+  }
+
+  const first = timestampInTick(fallbackTick, lastRelativeUs, endRelativeUs)
+  if (first === null) {
+    return []
+  }
+  const second = timestampInTick(fallbackTick, first, endRelativeUs)
+  if (second === null) {
+    return []
+  }
+  return [
+    { timestampUs: firstTimestampUs + first, durationUs: 0 },
+    { timestampUs: firstTimestampUs + second, durationUs: 0 }
+  ]
 }
