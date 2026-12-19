@@ -2650,6 +2650,11 @@ function offscreenFramePath(frameDirectory: string, name: string): string {
   return format({ dir: frameDirectory, base: name })
 }
 
+function writeOffscreenFrame(directory: string, name: string, frame: Buffer): Promise<void> {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- the frame directory is the validated temporary recording folder
+  return writeFile(offscreenFramePath(directory, name), frame)
+}
+
 function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<RecordingSaveResult> {
   return new Promise((resolve, reject) => {
     let settled = false
@@ -2805,7 +2810,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         pendingFrames += 1
         motionTracker.recordFrame(movingAtCapture)
         frameWrite = frameWrite
-          .then(() => writeFile(offscreenFramePath(frameDirectory, name), frame))
+          .then(() => writeOffscreenFrame(frameDirectory, name, frame))
           .catch(error => {
             fail(error)
           })
