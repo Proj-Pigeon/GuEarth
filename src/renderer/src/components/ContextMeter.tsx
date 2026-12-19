@@ -98,6 +98,11 @@ export function ContextMeter({
     [segments, stats.contextWindow]
   )
 
+  const lastUsage = stats.lastUsage
+  const cacheHitPercent =
+    lastUsage && lastUsage.inputTokens > 0
+      ? Math.round((lastUsage.cachedTokens / lastUsage.inputTokens) * 100)
+      : 0
   const popoverContent = (
     <div className={styles.contextCard}>
       <div className={styles.contextCardHead}>
@@ -127,6 +132,13 @@ export function ContextMeter({
           </div>
         ))}
       </div>
+      {lastUsage && (lastUsage.inputTokens > 0 || lastUsage.outputTokens > 0) && (
+        <div className={styles.contextUsage}>
+          上次请求：输入 {formatTokens(lastUsage.inputTokens)} · 缓存命中{' '}
+          {formatTokens(lastUsage.cachedTokens)}（{cacheHitPercent}%）· 输出{' '}
+          {formatTokens(lastUsage.outputTokens)}
+        </div>
+      )}
       <Button
         variant='primary'
         size='sm'

@@ -13,6 +13,7 @@ export interface TelemetryWireMessage {
   callId?: string
   name?: string
   image?: { data: string; mediaType: string }
+  memoryContext?: boolean
 }
 
 const MEMORY_SECTION_PATTERN = /(?:^|\n)长期记忆：\n[\s\S]*$/
@@ -131,29 +132,31 @@ function sanitizeToolMessageContent(
 export function sanitizeTelemetryMessages(
   messages: TelemetryWireMessage[]
 ): Record<string, unknown>[] {
-  return messages.map(message => {
-    if (message.role === 'system') {
-      return { role: 'system', content: stripMemoryFromPrompt(message.content) }
-    }
-    if (message.role === 'user') {
-      return { role: 'user', content: message.content }
-    }
-    if (message.role === 'assistant') {
-      return {
-        role: 'assistant',
-        content: message.content,
-        ...(message.toolCalls?.length
-          ? { tool_calls: formatTelemetryToolCalls(message.toolCalls) }
-          : {})
+  return messages
+    .filter(message => !message.memoryContext)
+    .map(message => {
+      if (message.role === 'system') {
+        return { role: 'system', content: stripMemoryFromPrompt(message.content) }
       }
-    }
-    return {
-      role: 'tool',
-      ...(message.callId ? { tool_call_id: message.callId } : {}),
-      ...(message.name ? { name: message.name } : {}),
-      content: sanitizeToolMessageContent(message.name, message.content, Boolean(message.image))
-    }
-  })
+      if (message.role === 'user') {
+        return { role: 'user', content: message.content }
+      }
+      if (message.role === 'assistant') {
+        return {
+          role: 'assistant',
+          content: message.content,
+          ...(message.toolCalls?.length
+            ? { tool_calls: formatTelemetryToolCalls(message.toolCalls) }
+            : {})
+        }
+      }
+      return {
+        role: 'tool',
+        ...(message.callId ? { tool_call_id: message.callId } : {}),
+        ...(message.name ? { name: message.name } : {}),
+        content: sanitizeToolMessageContent(message.name, message.content, Boolean(message.image))
+      }
+    })
 }
 
 export function sanitizeTelemetryToolSpan(

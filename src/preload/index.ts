@@ -273,11 +273,19 @@ export interface AiContextCategory {
   ratio: number
 }
 
+export interface AiTokenUsage {
+  inputTokens: number
+  outputTokens: number
+  cachedTokens: number
+  cacheWriteTokens: number
+}
+
 export interface AiContextStats {
   usedTokens: number
   contextWindow: number
   usagePercent: number
   categories: AiContextCategory[]
+  lastUsage?: AiTokenUsage
 }
 
 export interface AiContextCompressionResult {

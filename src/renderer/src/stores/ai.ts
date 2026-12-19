@@ -173,8 +173,17 @@ function emptyContextStats(contextWindow = 128_000): AiContextStats {
 function cloneContextStats(stats: AiContextStats): AiContextStats {
   return {
     ...stats,
-    categories: stats.categories.map(category => ({ ...category }))
+    categories: stats.categories.map(category => ({ ...category })),
+    ...(stats.lastUsage ? { lastUsage: { ...stats.lastUsage } } : {})
   }
+}
+
+function withPreviousUsage(next: AiContextStats, previous?: AiContextStats): AiContextStats {
+  const cloned = cloneContextStats(next)
+  if (!cloned.lastUsage && previous?.lastUsage) {
+    cloned.lastUsage = { ...previous.lastUsage }
+  }
+  return cloned
 }
 
 function formatContextTokens(tokens: number): string {
@@ -472,7 +481,7 @@ export const useAiStore = create<AiStore>()(
       }
       persistConversationCompression()
       void persistConversation()
-      set({ contextStats: cloneContextStats(result.stats) })
+      set(state => ({ contextStats: withPreviousUsage(result.stats, state.contextStats) }))
     }
 
     async function refreshContextStats(): Promise<void> {
@@ -481,7 +490,7 @@ export const useAiStore = create<AiStore>()(
       }
       try {
         const stats = await window.guEarth.ai.getContextStats(contextEntries())
-        set({ contextStats: cloneContextStats(stats) })
+        set(state => ({ contextStats: withPreviousUsage(stats, state.contextStats) }))
       } catch {
         // Best effort, so the failure is ignored.
       }
@@ -555,7 +564,7 @@ export const useAiStore = create<AiStore>()(
     function applyEvent(event: AiChatEvent): void {
       if (event.type === 'context-stats') {
         if (event.sessionId === activeSessionId) {
-          set({ contextStats: cloneContextStats(event.stats) })
+          set(state => ({ contextStats: withPreviousUsage(event.stats, state.contextStats) }))
         }
         return
       }
@@ -1067,10 +1076,11 @@ export const useAiStore = create<AiStore>()(
             return
           }
           const loadedMessages = (conversation.messages as ChatMessage[]).map(cloneMessage)
-          set({
+          set(state => ({
             currentConversationId: id,
-            messages: loadedMessages
-          })
+            messages: loadedMessages,
+            contextStats: emptyContextStats(state.contextStats.contextWindow)
+          }))
           restoreConversationCompression(conversation)
           useFlightStopsStore.getState().clear()
           void refreshContextStats()
