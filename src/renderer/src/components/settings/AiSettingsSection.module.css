@@ -273,6 +273,89 @@
   justify-content: flex-end;
 }
 
+.presetHint {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  margin-bottom: 12px;
+}
+
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.presetCard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.1s ease-out,
+    border-color 0.1s ease-out;
+}
+
+.presetCard:hover {
+  background: var(--hover-fill);
+  border-color: var(--border-strong);
+}
+
+.presetCard:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.presetCardCustom {
+  border-style: dashed;
+}
+
+.presetHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.presetName {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.presetMeta {
+  color: var(--ink-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.presetDescription {
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.presetEndpoint {
+  overflow: hidden;
+  color: var(--ink-tertiary);
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .importSummary {
   display: flex;
   align-items: center;

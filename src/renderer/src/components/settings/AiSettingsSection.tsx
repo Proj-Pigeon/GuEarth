@@ -17,6 +17,12 @@ import {
   useToast
 } from '@renderer/components/ui'
 import {
+  AI_PROVIDER_PRESETS,
+  buildPresetProvider,
+  resolvePresetProviderId
+} from '@renderer/lib/aiProviderPresets'
+import type { AiProviderPreset } from '@renderer/lib/aiProviderPresets'
+import {
   isAiDraftDirty,
   normalizeActiveChoice,
   parseActiveChoice
@@ -159,6 +165,7 @@ export function AiSettingsSection({
   const [socraticBusy, setSocraticBusy] = useState(false)
   const [settingsReading, setSettingsReading] = useState(true)
   const [settingsReadFailed, setSettingsReadFailed] = useState(false)
+  const [providerPickerOpen, setProviderPickerOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importLoading, setImportLoading] = useState(false)
   const [importConfirmLoading, setImportConfirmLoading] = useState(false)
@@ -368,7 +375,19 @@ export function AiSettingsSection({
       }
     ])
     setSelectedProviderId(id)
+    setProviderPickerOpen(false)
   }, [])
+
+  const addPresetProvider = useCallback(
+    (preset: AiProviderPreset) => {
+      const id = resolvePresetProviderId(preset.id, draftProviders)
+      const provider = toProviderDraft(buildPresetProvider(preset, id))
+      setDraftProviders(previous => [...previous, provider])
+      setSelectedProviderId(id)
+      setProviderPickerOpen(false)
+    },
+    [draftProviders]
+  )
 
   const removeProvider = useCallback(
     (providerId: string) => {
@@ -1083,7 +1102,7 @@ export function AiSettingsSection({
               variant='dashed'
               block
               icon={<PlusIcon className='size-3.5' />}
-              onClick={addProvider}
+              onClick={() => setProviderPickerOpen(true)}
             >
               添加服务商
             </Button>
@@ -1273,6 +1292,50 @@ export function AiSettingsSection({
           )}
         </div>
       </section>
+
+      <Modal
+        open={providerPickerOpen}
+        title='添加 AI 服务商'
+        width={680}
+        zIndex={1360}
+        footer={null}
+        onCancel={() => setProviderPickerOpen(false)}
+      >
+        <div className={styles.presetHint}>
+          选择预设服务商将自动填入接口地址和常用模型，保存 API Key 后即可使用。
+        </div>
+        <div className={styles.presetGrid}>
+          {AI_PROVIDER_PRESETS.map(preset => (
+            <button
+              key={preset.id}
+              type='button'
+              className={styles.presetCard}
+              onClick={() => addPresetProvider(preset)}
+            >
+              <span className={styles.presetHeader}>
+                <span className={styles.presetName}>{preset.name}</span>
+                <span className={styles.presetMeta}>
+                  {preset.protocol === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'} ·{' '}
+                  {preset.models.length} 个模型
+                </span>
+              </span>
+              <span className={styles.presetDescription}>{preset.description}</span>
+              <span className={styles.presetEndpoint}>{preset.baseUrl}</span>
+            </button>
+          ))}
+          <button
+            type='button'
+            className={`${styles.presetCard} ${styles.presetCardCustom}`}
+            onClick={addProvider}
+          >
+            <span className={styles.presetHeader}>
+              <span className={styles.presetName}>自定义服务商</span>
+            </span>
+            <span className={styles.presetDescription}>手动填写名称、协议、接口地址并添加模型</span>
+            <span className={styles.presetEndpoint}>其他 OpenAI / Anthropic 兼容服务</span>
+          </button>
+        </div>
+      </Modal>
 
       <Modal
         open={modelEditorOpen}
