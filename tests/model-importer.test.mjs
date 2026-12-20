@@ -174,6 +174,39 @@ test('Anthropic import follows after_id cursor pagination', async () => {
   assert.equal(importer.requests[0].options.headers['anthropic-version'], '2023-06-01')
 })
 
+test('preset instance ids still match the catalog family for metadata', async () => {
+  const importer = loadImporter(url => {
+    if (url === 'https://models.dev/api.json') {
+      return response({
+        anthropic: {
+          id: 'anthropic',
+          name: 'Anthropic',
+          models: {
+            'claude-1': {
+              id: 'claude-1',
+              name: 'Claude 1',
+              reasoning: true,
+              reasoning_options: [{ type: 'effort', values: ['low', 'high'] }],
+              limit: { context: 20_000 }
+            }
+          }
+        }
+      })
+    }
+    return response({ data: [{ id: 'claude-1' }] })
+  })
+  const result = await importer.importModels(
+    request({
+      id: 'anthropic-ab12cd34',
+      name: 'My Claude Proxy',
+      protocol: 'anthropic',
+      baseUrl: 'https://my-proxy.example.com/v1'
+    })
+  )
+  assert.equal(result.models[0].matched, true)
+  assert.equal(result.models[0].contextWindow, 20_000)
+})
+
 test('model group compatibility matches the model name after the first slash', async () => {
   const importer = loadImporter(url => {
     if (url === 'https://models.dev/api.json') {

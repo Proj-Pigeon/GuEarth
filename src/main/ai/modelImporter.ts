@@ -234,11 +234,27 @@ function providersFromCatalog(payload: Record<string, unknown>): ProviderMetadat
   })
 }
 
+function presetFamilyId(id: string): string {
+  const separator = id.trim().toLowerCase().lastIndexOf('-')
+  if (separator <= 0) {
+    return ''
+  }
+  const suffix = id
+    .trim()
+    .toLowerCase()
+    .slice(separator + 1)
+  return /^[a-z0-9]{4,12}$/.test(suffix) ? id.trim().toLowerCase().slice(0, separator) : ''
+}
+
 function providerCandidates(
   provider: AiProviderConfig,
   catalogs: ProviderMetadata[]
 ): ProviderMetadata[] {
   const providerTokens = new Set([normalized(provider.id), normalized(provider.name)])
+  const instanceFamily = presetFamilyId(provider.id)
+  if (instanceFamily) {
+    providerTokens.add(normalized(instanceFamily))
+  }
   let host = ''
   try {
     host = safeUrl(provider.baseUrl).hostname.toLowerCase()
