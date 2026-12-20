@@ -99,7 +99,11 @@ test('offscreen recording captures at the output size instead of the screen work
   assert.match(mainSource, /captureSizeVaried/)
   assert.match(
     mainSource,
-    /captureSizeVaried \|\| capturedWidth !== script\.width \|\| capturedHeight !== script\.height/
+    /\} else if \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\) \{\r?\n\s+captureSizeVaried = true\r?\n\s+\}/
+  )
+  assert.match(
+    mainSource,
+    /Boolean\(captureSizeVaried\) \|\|\r?\n\s+capturedWidth !== script\.width \|\|\r?\n\s+capturedHeight !== script\.height/
   )
   assert.match(mainSource, /resamplesToOutput/)
   assert.match(

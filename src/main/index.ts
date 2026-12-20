@@ -3194,7 +3194,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       }
       const outputFps = Math.min(60, Math.max(1, Math.round(script.fps)))
       const resamplesToOutput =
-        captureSizeVaried || capturedWidth !== script.width || capturedHeight !== script.height
+        Boolean(captureSizeVaried) ||
+        capturedWidth !== script.width ||
+        capturedHeight !== script.height
       const videoFilters = [
         ...(resamplesToOutput
           ? [
