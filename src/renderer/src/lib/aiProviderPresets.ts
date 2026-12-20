@@ -184,16 +184,27 @@ export function buildPresetProvider(preset: AiProviderPreset, id: string): AiPro
   }
 }
 
-export function resolvePresetProviderId(
+function randomInstanceSuffix(): string {
+  return Math.random().toString(36).slice(2, 8).padEnd(4, '0')
+}
+
+export function createPresetProviderId(
   presetId: string,
-  providers: readonly { id: string }[]
+  takenIds: readonly string[],
+  makeSuffix: () => string = randomInstanceSuffix
 ): string {
-  if (!providers.some(provider => provider.id === presetId)) {
-    return presetId
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const suffix = makeSuffix()
+      .toLowerCase()
+      .replaceAll(/[^a-z0-9]/g, '')
+      .slice(0, 12)
+    if (!suffix) {
+      continue
+    }
+    const candidate = `${presetId}-${suffix}`
+    if (candidate.length <= 64 && !takenIds.includes(candidate)) {
+      return candidate
+    }
   }
-  let suffix = 2
-  while (providers.some(provider => provider.id === `${presetId}-${suffix}`)) {
-    suffix += 1
-  }
-  return `${presetId}-${suffix}`
+  return `${presetId}-${Date.now().toString(36)}`
 }

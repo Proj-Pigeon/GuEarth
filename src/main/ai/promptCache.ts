@@ -1,5 +1,7 @@
 import type { AiTokenUsage } from '../../preload'
 
+export type AnthropicPromptCaching = 'auto' | 'explicit' | 'none'
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -92,8 +94,6 @@ export function anthropicUsageResult(parts: AnthropicUsageParts): AiTokenUsage |
     cacheWriteTokens: cacheWrite
   }
 }
-
-export type AnthropicPromptCaching = 'auto' | 'explicit' | 'none'
 
 export function anthropicSystemContent(
   systemContent: string,

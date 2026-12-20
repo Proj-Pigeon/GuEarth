@@ -30,10 +30,10 @@ export function historyTrimStart(
     .filter(message => message.role === 'system')
     .reduce((sum, message) => sum + estimateTokens(message.content), 0)
   let kept = 0
-  let start = messages.length
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index]
+  let trailing = 0
+  for (const message of [...messages].reverse()) {
     if (message.role === 'system') {
+      trailing += 1
       continue
     }
     const cost = messageTokenCost(message)
@@ -42,9 +42,9 @@ export function historyTrimStart(
     }
     total += cost
     kept += 1
-    start = index
+    trailing += 1
   }
-  return start
+  return messages.length - trailing
 }
 
 export function messagesFromTrimStart<T extends TokenizedMessage>(

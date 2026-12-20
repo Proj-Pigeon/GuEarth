@@ -174,13 +174,19 @@ function cloneContextStats(stats: AiContextStats): AiContextStats {
   return {
     ...stats,
     categories: stats.categories.map(category => ({ ...category })),
-    ...(stats.lastUsage ? { lastUsage: { ...stats.lastUsage } } : {})
+    ...(stats.lastUsage === null
+      ? { lastUsage: null }
+      : stats.lastUsage
+        ? { lastUsage: { ...stats.lastUsage } }
+        : {})
   }
 }
 
 function withPreviousUsage(next: AiContextStats, previous?: AiContextStats): AiContextStats {
   const cloned = cloneContextStats(next)
-  if (!cloned.lastUsage && previous?.lastUsage) {
+  if (cloned.lastUsage === null) {
+    delete cloned.lastUsage
+  } else if (!cloned.lastUsage && previous?.lastUsage) {
     cloned.lastUsage = { ...previous.lastUsage }
   }
   return cloned

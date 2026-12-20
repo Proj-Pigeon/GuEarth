@@ -41,65 +41,85 @@ function memory(index, overrides = {}) {
   }
 }
 
+function usagePayload(entries) {
+  return Object.fromEntries(entries)
+}
+
 test('parseOpenAiUsage normalizes OpenAI and DeepSeek cached token fields', () => {
   assert.deepEqual(
-    parseOpenAiUsage({
-      prompt_tokens: 1200,
-      completion_tokens: 80,
-      prompt_tokens_details: { cached_tokens: 900 }
-    }),
+    parseOpenAiUsage(
+      usagePayload([
+        ['prompt_tokens', 1200],
+        ['completion_tokens', 80],
+        ['prompt_tokens_details', usagePayload([['cached_tokens', 900]])]
+      ])
+    ),
     { inputTokens: 1200, outputTokens: 80, cachedTokens: 900, cacheWriteTokens: 0 }
   )
   assert.deepEqual(
-    parseOpenAiUsage({
-      prompt_tokens: 600,
-      completion_tokens: 42,
-      prompt_cache_hit_tokens: 512,
-      prompt_cache_miss_tokens: 88
-    }),
+    parseOpenAiUsage(
+      usagePayload([
+        ['prompt_tokens', 600],
+        ['completion_tokens', 42],
+        ['prompt_cache_hit_tokens', 512],
+        ['prompt_cache_miss_tokens', 88]
+      ])
+    ),
     { inputTokens: 600, outputTokens: 42, cachedTokens: 512, cacheWriteTokens: 0 }
   )
   assert.deepEqual(
-    parseOpenAiUsage({
-      prompt_cache_hit_tokens: 300,
-      prompt_cache_miss_tokens: 200,
-      completion_tokens: 10
-    }),
+    parseOpenAiUsage(
+      usagePayload([
+        ['prompt_cache_hit_tokens', 300],
+        ['prompt_cache_miss_tokens', 200],
+        ['completion_tokens', 10]
+      ])
+    ),
     { inputTokens: 500, outputTokens: 10, cachedTokens: 300, cacheWriteTokens: 0 }
   )
   assert.deepEqual(
-    parseOpenAiUsage({
-      prompt_tokens: 2000,
-      completion_tokens: 30,
-      prompt_tokens_details: { cached_tokens: 1500, cache_write_tokens: 200 }
-    }),
+    parseOpenAiUsage(
+      usagePayload([
+        ['prompt_tokens', 2000],
+        ['completion_tokens', 30],
+        [
+          'prompt_tokens_details',
+          usagePayload([
+            ['cached_tokens', 1500],
+            ['cache_write_tokens', 200]
+          ])
+        ]
+      ])
+    ),
     { inputTokens: 2000, outputTokens: 30, cachedTokens: 1500, cacheWriteTokens: 200 }
   )
   assert.deepEqual(
-    parseOpenAiUsage({
-      prompt_tokens: 900,
-      completion_tokens: 5,
-      prompt_cache_hit_tokens: 400,
-      prompt_tokens_details: { cached_tokens: 0 }
-    }),
+    parseOpenAiUsage(
+      usagePayload([
+        ['prompt_tokens', 900],
+        ['completion_tokens', 5],
+        ['prompt_cache_hit_tokens', 400],
+        ['prompt_tokens_details', usagePayload([['cached_tokens', 0]])]
+      ])
+    ),
     { inputTokens: 900, outputTokens: 5, cachedTokens: 400, cacheWriteTokens: 0 }
   )
   assert.equal(parseOpenAiUsage(undefined), undefined)
   assert.equal(parseOpenAiUsage({}), undefined)
-  assert.equal(parseOpenAiUsage({ prompt_tokens: '100' }), undefined)
+  assert.equal(parseOpenAiUsage(usagePayload([['prompt_tokens', '100']])), undefined)
 })
 
 test('Anthropic usage merges streamed chunks and reports total input tokens', () => {
   let parts = mergeAnthropicUsage(
     {},
-    {
-      input_tokens: 30,
-      cache_creation_input_tokens: 70,
-      cache_read_input_tokens: 500,
-      output_tokens: 1
-    }
+    usagePayload([
+      ['input_tokens', 30],
+      ['cache_creation_input_tokens', 70],
+      ['cache_read_input_tokens', 500],
+      ['output_tokens', 1]
+    ])
   )
-  parts = mergeAnthropicUsage(parts, { output_tokens: 250 })
+  parts = mergeAnthropicUsage(parts, usagePayload([['output_tokens', 250]]))
   assert.deepEqual(anthropicUsageResult(parts), {
     inputTokens: 600,
     outputTokens: 250,

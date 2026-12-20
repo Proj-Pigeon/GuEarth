@@ -285,7 +285,7 @@ export interface AiContextStats {
   contextWindow: number
   usagePercent: number
   categories: AiContextCategory[]
-  lastUsage?: AiTokenUsage
+  lastUsage?: AiTokenUsage | null
 }
 
 export interface AiContextCompressionResult {

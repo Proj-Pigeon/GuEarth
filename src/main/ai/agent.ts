@@ -1465,14 +1465,20 @@ async function executeTool(
       const limit = typeof args.limit === 'number' ? args.limit : 5
       if (!query) {
         outcome = { ok: false, content: JSON.stringify({ error: '缺少检索关键词' }) }
-      } else if (chatHistoryStore) {
+      } else if (chatHistoryStore?.searchAvailable()) {
         const hits = await chatHistoryStore.search(query, limit)
         outcome = {
           ok: true,
           content: clampToolResult(JSON.stringify({ query, hits, total: hits.length }))
         }
       } else {
-        outcome = { ok: false, content: JSON.stringify({ error: '历史对话检索暂不可用' }) }
+        outcome = {
+          ok: false,
+          content: JSON.stringify({
+            error:
+              '历史对话检索暂不可用：本地历史索引未就绪或当前处于降级存储模式，无法检索过往对话。请如实告知用户，不要将零结果描述为没有相关记录。'
+          })
+        }
       }
     } else if (name === 'web_search') {
       const result = await searchWeb(searchProvider, args.query, signal)
@@ -1799,12 +1805,20 @@ async function runAgent(options: {
   ].sort((left, right) => left.name.localeCompare(right.name))
   const promptCacheKey = openAiPromptCacheKey(provider.baseUrl, observability.sessionId)
   let lastUsage: AiTokenUsage | undefined
-  const emitStats = (stats = contextStatsForMessages(messages, model.contextWindow)): void => {
-    send({
-      sessionId,
-      type: 'context-stats',
-      stats: lastUsage ? { ...stats, lastUsage } : stats
-    })
+  const emitStats = (
+    stats = contextStatsForMessages(messages, model.contextWindow),
+    settledUsage?: { value: AiTokenUsage | undefined }
+  ): void => {
+    if (settledUsage) {
+      lastUsage = settledUsage.value
+    }
+    const statsWithUsage =
+      settledUsage && !lastUsage
+        ? { ...stats, lastUsage: null }
+        : lastUsage
+          ? { ...stats, lastUsage }
+          : stats
+    send({ sessionId, type: 'context-stats', stats: statsWithUsage })
   }
   let trimStart: number | null = null
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
@@ -1851,15 +1865,12 @@ async function runAgent(options: {
       onRetry
     })
     signal.throwIfAborted()
-    if (result.usage) {
-      lastUsage = result.usage
-    }
     if (!model.streaming && result.text) {
       send({ sessionId, type: 'text-delta', text: result.text })
     }
     if (result.toolCalls.length === 0) {
       messages.push({ role: 'assistant', content: result.text })
-      emitStats()
+      emitStats(undefined, { value: result.usage })
       if (!result.text.trim()) {
         send({
           sessionId,
@@ -1879,7 +1890,7 @@ async function runAgent(options: {
       toolCalls: result.toolCalls,
       thinkingBlocks: result.thinkingBlocks
     })
-    emitStats()
+    emitStats(undefined, { value: result.usage })
     for (const call of result.toolCalls) {
       signal.throwIfAborted()
       const outcome = await executeTool(
@@ -1924,6 +1935,12 @@ async function runAgent(options: {
   if (trimStart === null) {
     trimStart = historyTrimStart(messages, model.contextWindow)
   }
+  if (
+    contextStatsForMessages(messagesFromTrimStart(messages, trimStart), model.contextWindow)
+      .usagePercent >= 80
+  ) {
+    trimStart = historyTrimStart(messages, model.contextWindow)
+  }
   const finalResult = await runModelTurn({
     provider,
     model,
@@ -1943,10 +1960,7 @@ async function runAgent(options: {
     send({ sessionId, type: 'text-delta', text: finalResult.text })
   }
   messages.push({ role: 'assistant', content: finalResult.text })
-  if (finalResult.usage) {
-    lastUsage = finalResult.usage
-  }
-  emitStats()
+  emitStats(undefined, { value: finalResult.usage })
   if (!finalResult.text.trim()) {
     send({ sessionId, type: 'error', message: '工具调用轮次过多，已停止' })
     return

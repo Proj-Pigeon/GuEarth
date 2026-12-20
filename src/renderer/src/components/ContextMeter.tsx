@@ -49,6 +49,16 @@ function formatShare(share: number | undefined): string {
   return `${(share ?? 0).toFixed(1)}%`
 }
 
+function formatUsageTokens(tokens: number): string {
+  if (tokens <= 0) {
+    return '0'
+  }
+  if (tokens < 1000) {
+    return String(Math.round(tokens))
+  }
+  return formatTokens(tokens)
+}
+
 export function ContextMeter({
   stats,
   status,
@@ -134,9 +144,10 @@ export function ContextMeter({
       </div>
       {lastUsage && (lastUsage.inputTokens > 0 || lastUsage.outputTokens > 0) && (
         <div className={styles.contextUsage}>
-          上次请求：输入 {formatTokens(lastUsage.inputTokens)} · 缓存命中{' '}
-          {formatTokens(lastUsage.cachedTokens)}（{cacheHitPercent}%）· 输出{' '}
-          {formatTokens(lastUsage.outputTokens)}
+          上次请求：输入 {formatUsageTokens(lastUsage.inputTokens)} · 缓存命中{' '}
+          {formatUsageTokens(lastUsage.cachedTokens)}（{cacheHitPercent}%）· 缓存创建{' '}
+          {formatUsageTokens(lastUsage.cacheWriteTokens)} · 输出{' '}
+          {formatUsageTokens(lastUsage.outputTokens)}
         </div>
       )}
       <Button

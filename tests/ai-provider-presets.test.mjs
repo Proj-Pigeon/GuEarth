@@ -16,7 +16,7 @@ registerHooks({
   }
 })
 
-const { AI_PROVIDER_PRESETS, buildPresetProvider, resolvePresetProviderId } =
+const { AI_PROVIDER_PRESETS, buildPresetProvider, createPresetProviderId } =
   await import('../src/renderer/src/lib/aiProviderPresets.ts')
 
 test('preset provider ids are unique and valid credential ids', () => {
@@ -100,11 +100,24 @@ test('buildPresetProvider copies models so later draft edits do not mutate prese
   assert.equal(preset.models.length, 2)
 })
 
-test('resolvePresetProviderId keeps the catalog id when free and suffixes on collisions', () => {
-  assert.equal(resolvePresetProviderId('deepseek', []), 'deepseek')
-  assert.equal(resolvePresetProviderId('deepseek', [{ id: 'openai' }]), 'deepseek')
+test('createPresetProviderId always allocates a fresh instance id that avoids taken ids', () => {
   assert.equal(
-    resolvePresetProviderId('deepseek', [{ id: 'deepseek' }, { id: 'deepseek-2' }]),
-    'deepseek-3'
+    createPresetProviderId('deepseek', [], () => 'abc123'),
+    'deepseek-abc123'
   )
+  assert.equal(
+    createPresetProviderId('deepseek', ['openai'], () => 'abc123'),
+    'deepseek-abc123'
+  )
+  const suffixes = ['dup', 'dup', 'fresh']
+  assert.equal(
+    createPresetProviderId('deepseek', ['deepseek-dup'], () => suffixes.shift() ?? 'fresh'),
+    'deepseek-fresh'
+  )
+  assert.notEqual(
+    createPresetProviderId('deepseek', ['deepseek']),
+    'deepseek',
+    'adding a preset again must never reuse the bare preset id'
+  )
+  assert.match(createPresetProviderId('moonshotai-cn', []), /^moonshotai-cn-[a-z0-9]{4,12}$/)
 })

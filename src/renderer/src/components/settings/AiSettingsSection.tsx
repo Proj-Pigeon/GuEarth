@@ -19,7 +19,7 @@ import {
 import {
   AI_PROVIDER_PRESETS,
   buildPresetProvider,
-  resolvePresetProviderId
+  createPresetProviderId
 } from '@renderer/lib/aiProviderPresets'
 import type { AiProviderPreset } from '@renderer/lib/aiProviderPresets'
 import {
@@ -281,6 +281,16 @@ export function AiSettingsSection({
     []
   )
 
+  const refreshProviderCredentialStatus = useCallback(async (providerId: string): Promise<void> => {
+    let status: ProviderCredentialStatus
+    try {
+      status = await window.guEarth.settings.hasProviderApiKey(credentialId(providerId))
+    } catch {
+      status = { configured: false, updatedAt: null }
+    }
+    setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
+  }, [])
+
   const syncDraftsFromStore = useCallback((): AiDraftProvider[] => {
     const settings = useAiStore.getState().settings
     const nextProviders = settings.providers.map(toProviderDraft)
@@ -376,17 +386,23 @@ export function AiSettingsSection({
     ])
     setSelectedProviderId(id)
     setProviderPickerOpen(false)
-  }, [])
+    void refreshProviderCredentialStatus(id)
+  }, [refreshProviderCredentialStatus])
 
   const addPresetProvider = useCallback(
     (preset: AiProviderPreset) => {
-      const id = resolvePresetProviderId(preset.id, draftProviders)
+      const takenIds = [
+        ...draftProviders.map(provider => provider.id),
+        ...useAiStore.getState().settings.providers.map(provider => provider.id)
+      ]
+      const id = createPresetProviderId(preset.id, takenIds)
       const provider = toProviderDraft(buildPresetProvider(preset, id))
       setDraftProviders(previous => [...previous, provider])
       setSelectedProviderId(id)
       setProviderPickerOpen(false)
+      void refreshProviderCredentialStatus(id)
     },
-    [draftProviders]
+    [draftProviders, refreshProviderCredentialStatus]
   )
 
   const removeProvider = useCallback(
@@ -1102,7 +1118,9 @@ export function AiSettingsSection({
               variant='dashed'
               block
               icon={<PlusIcon className='size-3.5' />}
-              onClick={() => setProviderPickerOpen(true)}
+              onClick={() => {
+                setProviderPickerOpen(true)
+              }}
             >
               添加服务商
             </Button>
@@ -1299,7 +1317,9 @@ export function AiSettingsSection({
         width={680}
         zIndex={1360}
         footer={null}
-        onCancel={() => setProviderPickerOpen(false)}
+        onCancel={() => {
+          setProviderPickerOpen(false)
+        }}
       >
         <div className={styles.presetHint}>
           选择预设服务商将自动填入接口地址和常用模型，保存 API Key 后即可使用。
@@ -1310,7 +1330,9 @@ export function AiSettingsSection({
               key={preset.id}
               type='button'
               className={styles.presetCard}
-              onClick={() => addPresetProvider(preset)}
+              onClick={() => {
+                addPresetProvider(preset)
+              }}
             >
               <span className={styles.presetHeader}>
                 <span className={styles.presetName}>{preset.name}</span>
