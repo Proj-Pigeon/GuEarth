@@ -81,14 +81,22 @@ test('the visible window keeps the ordinary render policy during recording', () 
   assert.doesNotMatch(recordVideoBody, /disableRecordingRender\(\)/)
 })
 
-test('offscreen recording keeps the captured aspect ratio instead of stretching', () => {
+test('offscreen recording captures at the output size instead of the screen work area', () => {
+  assert.doesNotMatch(mainSource, /offscreenCaptureSize/)
+  assert.doesNotMatch(mainSource, /workAreaSize/)
   assert.match(
     mainSource,
-    /const capture = offscreenCaptureSize\(\r?\n\s+script\.width,\r?\n\s+script\.height,\r?\n\s+workArea\.width,\r?\n\s+workArea\.height\r?\n\s+\)/
+    /function createRecorderWindowSizedForOutput\(width: number, height: number\): BrowserWindow/
   )
-  assert.match(mainSource, /width: capture\.width,/)
+  assert.match(
+    mainSource,
+    /frame: false,\r?\n\s+width: OFFSCREEN_BOOTSTRAP_WIDTH,\r?\n\s+height: OFFSCREEN_BOOTSTRAP_HEIGHT,/
+  )
+  assert.match(mainSource, /window\.setContentSize\(width, height\)/)
+  assert.match(mainSource, /createRecorderWindowSizedForOutput\(script\.width, script\.height\)/)
   assert.doesNotMatch(mainSource, /image\.resize\(/)
   assert.match(mainSource, /const frame = image\.toJPEG\(95\)/)
+  assert.match(mainSource, /captureSizeVaried/)
   assert.match(
     mainSource,
     /\} else if \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\) \{\r?\n\s+captureSizeVaried = true\r?\n\s+\}/
@@ -425,15 +433,16 @@ test('offscreen capture renders without multisampling', () => {
   assert.match(offscreenSource, /viewer\.scene\.msaaSamples = 1/)
 })
 
-test('the visible mirror reduces its resolution during recording and restores it after', () => {
-  assert.match(scenePlayerSource, /const RECORDING_MIRROR_RESOLUTION_SCALE = 0\.6/)
+test('the visible mirror keeps the device pixel ratio during recording', () => {
+  assert.doesNotMatch(scenePlayerSource, /RECORDING_MIRROR_RESOLUTION_SCALE/)
+  assert.doesNotMatch(scenePlayerSource, /resolutionScale/)
   assert.match(
     scenePlayerSource,
-    /const previousMirrorResolutionScale = current\.resolutionScale\r?\n\s+const previousPerformanceMode = useGlobeStore\.getState\(\)\.performanceMode\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(true\)\r?\n\s+current\.resolutionScale = RECORDING_MIRROR_RESOLUTION_SCALE/
+    /useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(true\)\r?\n\s+failureStore\.registerRetry\('recording'/
   )
   assert.match(
     scenePlayerSource,
-    /saveOffscreenRecording\(script\)\.finally\(\(\) => \{\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(false\)\r?\n\s+if \(!current\.isDestroyed\(\)\) \{\r?\n\s+const mode = useGlobeStore\.getState\(\)\.performanceMode\r?\n\s+current\.resolutionScale =\r?\n\s+mode === previousPerformanceMode\r?\n\s+\? previousMirrorResolutionScale\r?\n\s+: performanceBudget\(mode\)\.resolutionScale/
+    /saveOffscreenRecording\(script\)\.finally\(\(\) => \{\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(false\)\r?\n\s+unsubscribeProgress\(\)/
   )
 })
 
