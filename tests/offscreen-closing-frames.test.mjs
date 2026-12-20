@@ -184,6 +184,48 @@ test('short tail closing frames keep the sample table aligned within the target'
   }
 })
 
+test('half-tick boundaries close on the end tick through a one-tick closing duration', () => {
+  const closing = closingFrameTimings(655_369, 14_850, 30, MIN_FRAME_GAP_US)
+  assert.deepEqual(closing, [
+    { timestampUs: 14_800_000, durationUs: 0 },
+    { timestampUs: 14_833_333, durationUs: FRAME_DURATION_US }
+  ])
+  const { tables } = runCase(30, [0, 300_000, 655_369], 14_850)
+  assert.equal(tables.mdhd.duration, 446)
+  assert.equal(sttsTotal(tables), 446)
+})
+
+test('half-tick boundaries keep endTick when reachable and accept endTick - 1 otherwise', () => {
+  const boundaryTotals = [
+    [30, 1050],
+    [30, 3150],
+    [30, 14_850],
+    [60, 1225],
+    [60, 3025],
+    [60, 14_825]
+  ]
+  for (const [framerate, totalDurationMs] of boundaryTotals) {
+    const endTick = Math.round((totalDurationMs * framerate) / 1000)
+    const lastForTick = tick => Math.round((tick * 1_000_000) / framerate)
+    for (const tick of [endTick - 4, endTick - 2]) {
+      const reached = runCase(framerate, [0, lastForTick(tick)], totalDurationMs)
+      assert.equal(reached.tables.mdhd.duration, endTick)
+    }
+    const blocked = runCase(framerate, [0, lastForTick(endTick - 1)], totalDurationMs)
+    assert.equal(blocked.tables.mdhd.duration, endTick - 1)
+  }
+})
+
+test('a half-tick boundary under the target is accepted when the last frame rounds to endTick - 1', () => {
+  const closing = closingFrameTimings(14_820_000, 14_850, 30, MIN_FRAME_GAP_US)
+  assert.deepEqual(closing, [{ timestampUs: 14_833_333, durationUs: 0 }])
+  const { tables } = runCase(30, [0, 14_820_000], 14_850)
+  assert.equal(tables.mdhd.duration, 445)
+  assert.equal(sttsTotal(tables), 445)
+  const deviationTicks = Math.abs(tables.mdhd.duration / 30 - 14_850 / 1000) * 30
+  assert.equal(Math.round(deviationTicks * 1000) / 1000, 0.5)
+})
+
 test('jittery capture timestamps keep the sample table aligned within the target', () => {
   const jittered = [0, 34_000, 68_000, 101_000]
   for (const framerate of [24, 30, 60]) {

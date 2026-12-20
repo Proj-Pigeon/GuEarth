@@ -61,16 +61,23 @@ export function closingFrameTimings(
     return only === null ? [] : [{ timestampUs: firstTimestampUs + only, durationUs: 0 }]
   }
 
-  const first = timestampInTick(fallbackTick, lastRelativeUs, endRelativeUs)
-  if (first === null) {
+  const closing: ClosingFrameTiming[] = []
+  const anchorTick = endTick - 2
+  if (lastTick < anchorTick) {
+    const anchor = timestampInTick(anchorTick, lastRelativeUs, endRelativeUs)
+    if (anchor === null) {
+      return []
+    }
+    closing.push({ timestampUs: firstTimestampUs + anchor, durationUs: 0 })
+  }
+  const anchorUs = closing.length > 0 ? closing[0].timestampUs - firstTimestampUs : lastRelativeUs
+  const tail = timestampInTick(fallbackTick, anchorUs, endRelativeUs)
+  if (tail === null) {
     return []
   }
-  const second = timestampInTick(fallbackTick, first, endRelativeUs)
-  if (second === null) {
-    return []
-  }
-  return [
-    { timestampUs: firstTimestampUs + first, durationUs: 0 },
-    { timestampUs: firstTimestampUs + second, durationUs: 0 }
-  ]
+  closing.push({
+    timestampUs: firstTimestampUs + tail,
+    durationUs: Math.round(1_000_000 / timescale)
+  })
+  return closing
 }
