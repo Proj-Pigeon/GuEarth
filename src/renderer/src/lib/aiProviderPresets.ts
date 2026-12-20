@@ -185,7 +185,7 @@ export function buildPresetProvider(preset: AiProviderPreset, id: string): AiPro
 }
 
 function randomInstanceSuffix(): string {
-  return Math.random().toString(36).slice(2, 8).padEnd(4, '0')
+  return crypto.randomUUID().replaceAll('-', '').slice(0, 8)
 }
 
 export function createPresetProviderId(
