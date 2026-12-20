@@ -39,8 +39,22 @@ test('larger authored fonts scale proportionally with output height and stay cap
   assert.equal(scaledRecordingFontSize(72, 720), 72)
   assert.equal(scaledRecordingFontSize(36, 1080), 54)
   assert.equal(scaledRecordingFontSize(72, 1080), 108)
+  assert.equal(scaledRecordingFontSize(96, 1080), 108)
+  assert.equal(scaledRecordingFontSize(96, 2160), 216)
   assert.equal(recordingGeometryScale(720), 1)
   assert.equal(recordingGeometryScale(1080), 1.5)
+})
+
+test('font scaling follows the drawn frame height so a smaller capture keeps its output share', () => {
+  const captureHeight = 694
+  const outputHeight = 1080
+  const fontSize = scaledRecordingFontSize(ANNOTATION_BASELINE_FONT_SIZE, captureHeight)
+  assert.equal(fontSize, 19)
+  const outputShare = (fontSize * (outputHeight / captureHeight)) / outputHeight
+  assert.ok(
+    outputShare >= 0.025 && outputShare <= 0.03,
+    `放大到 ${outputHeight}p 后字号占帧高 ${(outputShare * 100).toFixed(2)}%，应落在 2.5–3%`
+  )
 })
 
 test('the annotation baseline tracks the drawing default that shapes are authored with', () => {
@@ -67,9 +81,11 @@ test('the overlay canvas avoids fractional scaling when already at output height
 })
 
 test('the offscreen recorder scales labels, markers, strokes and the overlay canvas', () => {
+  assert.match(offscreenSource, /const frameHeight = drawnFrameHeight\(\)/)
+  assert.match(offscreenSource, /const annotationScale = recordingGeometryScale\(frameHeight\)/)
   assert.match(
     offscreenSource,
-    /fontSize: scaledRecordingFontSize\(annotation\.fontSize, recordingOutputHeight\)/
+    /fontSize: scaledRecordingFontSize\(annotation\.fontSize, frameHeight\)/
   )
   assert.match(offscreenSource, /lineWidth: annotation\.lineWidth \* annotationScale/)
   assert.match(offscreenSource, /pointGraphics\(color, annotationScale\)/)
@@ -81,5 +97,13 @@ test('the offscreen recorder scales labels, markers, strokes and the overlay can
     offscreenSource,
     /const label = shapeLabelOptions\(shape, cartesians, undefined, annotationScale\)/
   )
-  assert.match(offscreenSource, /applyRecordingAnnotationScale\(script\.height\)/)
+  assert.equal(
+    offscreenSource.match(/applyRecordingAnnotationScale\(script\.height\)/g)?.length,
+    2,
+    'prepare 与 play 两条入口都应设置录制标注缩放'
+  )
+  assert.match(
+    offscreenSource,
+    /function drawnFrameHeight\(\): number \{\r?\n\s+return Math\.max\(2, viewer\.canvas\.clientHeight \|\| window\.innerHeight\)\r?\n\}/
+  )
 })

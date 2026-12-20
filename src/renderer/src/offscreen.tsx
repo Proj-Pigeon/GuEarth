@@ -139,7 +139,6 @@ let currentTitle = ''
 let currentNarration = ''
 let terrainLighting = false
 let recordingOutputHeight = 0
-let annotationScale = 1
 
 function requestSkipPrewarm(): void {
   prewarmSkipped = true
@@ -159,9 +158,12 @@ function applyRecordingBudget(script: OffscreenRecordingScript): void {
   viewer.scene.requestRender()
 }
 
+function drawnFrameHeight(): number {
+  return Math.max(2, viewer.canvas.clientHeight || window.innerHeight)
+}
+
 function applyRecordingAnnotationScale(outputHeight: number): void {
   recordingOutputHeight = outputHeight
-  annotationScale = recordingGeometryScale(outputHeight)
   viewer.scene.requestRender()
 }
 
@@ -219,7 +221,7 @@ function resizeOverlay(): void {
     return
   }
   const cssWidth = Math.max(2, viewer.canvas.clientWidth || window.innerWidth)
-  const cssHeight = Math.max(2, viewer.canvas.clientHeight || window.innerHeight)
+  const cssHeight = drawnFrameHeight()
   const rasterScale = overlayRasterScale(recordingOutputHeight, cssHeight)
   const width = Math.max(2, Math.round(cssWidth * rasterScale))
   const height = Math.max(2, Math.round(cssHeight * rasterScale))
@@ -304,6 +306,8 @@ function scheduleDrapeRefresh(): void {
 function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void {
   clearAnnotations()
   const entities: Cesium.Entity[] = []
+  const frameHeight = drawnFrameHeight()
+  const annotationScale = recordingGeometryScale(frameHeight)
   for (const annotation of script.annotations.filter(entry => entry.sceneId === sceneId)) {
     const shape: ShapeVisual = {
       kind: annotation.kind,
@@ -312,7 +316,7 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
       color: annotation.color,
       textColor: annotation.textColor,
       fontFamily: annotation.fontFamily,
-      fontSize: scaledRecordingFontSize(annotation.fontSize, recordingOutputHeight),
+      fontSize: scaledRecordingFontSize(annotation.fontSize, frameHeight),
       textFrame: annotation.textFrame,
       lineWidth: annotation.lineWidth * annotationScale
     }
