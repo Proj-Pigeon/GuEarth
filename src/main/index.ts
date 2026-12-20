@@ -29,6 +29,7 @@ import {
   screen,
   session
 } from 'electron'
+import type { NativeImage } from 'electron'
 
 import icon from '../../resources/icon.png?asset'
 import { attachConsoleLogTee, logger } from '../common/logger'
@@ -2800,7 +2801,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       const frameTimes: number[] = []
       let frameWrite: Promise<void> = Promise.resolve()
       let pendingFrames = 0
-      let deferredFrame: { frame: Buffer; captureTimeMs: number; moving: boolean } | null = null
+      let deferredFrame: { image: NativeImage; captureTimeMs: number; moving: boolean } | null =
+        null
       let droppedFrames = 0
       const queueFrame = (frame: Buffer, captureTimeMs: number, movingAtCapture: boolean): void => {
         const name = `frame-${String(frameIndex).padStart(8, '0')}.jpg`
@@ -2819,7 +2821,10 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
             if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
               const waiting = deferredFrame
               deferredFrame = null
-              queueFrame(waiting.frame, waiting.captureTimeMs, waiting.moving)
+              const frame = waiting.image.toJPEG(95)
+              if (frame.length > 0) {
+                queueFrame(frame, waiting.captureTimeMs, waiting.moving)
+              }
             }
           })
       }
@@ -2830,13 +2835,10 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         }
         if (pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES) {
           droppedFrames += 1
-          const frame = image.toJPEG(95)
-          if (frame.length > 0) {
-            deferredFrame = {
-              frame,
-              captureTimeMs: Date.now() - recordingStartedAt,
-              moving: motionTracker.isMoving()
-            }
+          deferredFrame = {
+            image,
+            captureTimeMs: Date.now() - recordingStartedAt,
+            moving: motionTracker.isMoving()
           }
           return
         }

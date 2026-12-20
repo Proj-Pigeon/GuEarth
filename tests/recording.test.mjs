@@ -121,11 +121,13 @@ test('offscreen recording gates capture without stalling the paint stream and re
   assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_FRAMES = 24/)
   assert.match(
     mainSource,
-    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+deferredFrame = \{\r?\n\s+frame,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
+    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
   )
+  assert.doesNotMatch(mainSource, /droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG/)
+  assert.match(mainSource, /import type \{ NativeImage \} from 'electron'/)
   assert.match(
     mainSource,
-    /let deferredFrame: \{ frame: Buffer; captureTimeMs: number; moving: boolean \} \| null = null/
+    /let deferredFrame: \{ image: NativeImage; captureTimeMs: number; moving: boolean \} \| null =\r?\n\s+null/
   )
   assert.match(
     mainSource,
@@ -139,7 +141,7 @@ test('offscreen recording gates capture without stalling the paint stream and re
   assert.match(mainSource, /pendingFrames \+= 1/)
   assert.match(
     mainSource,
-    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueFrame\(waiting\.frame, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\)/
+    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const frame = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+queueFrame\(frame, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\r?\n\s+\}\)/
   )
   assert.match(
     mainSource,

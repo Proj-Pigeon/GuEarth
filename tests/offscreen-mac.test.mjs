@@ -145,11 +145,11 @@ test('a dropped macOS frame is sent from the deferred slot once acks free capaci
   const ackBody = macSource.slice(ackStart, macSource.indexOf('appendVideoChunk:', ackStart))
   assert.match(
     ackBody,
-    /if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueMacFrame\(waiting\.jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+if \(pendingFrames === 0\) \{/
+    /if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const jpeg = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(jpeg\.length > 0\) \{\r?\n\s+queueMacFrame\(jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\r?\n\s+if \(pendingFrames === 0\) \{/
   )
   assert.match(
     macSource,
-    /let deferredFrame: \{ jpeg: Uint8Array; captureTimeMs: number; moving: boolean \} \| null = null/
+    /let deferredFrame: \{ image: NativeImage; captureTimeMs: number; moving: boolean \} \| null = null/
   )
   assert.match(
     macSource,
@@ -157,8 +157,9 @@ test('a dropped macOS frame is sent from the deferred slot once acks free capaci
   )
   assert.match(
     macSource,
-    /deferredFrame = \{\r?\n\s+jpeg: frame,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
+    /deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
   )
+  assert.doesNotMatch(macSource, /droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG/)
   assert.match(
     macSource,
     /queueMacFrame\(frame, Date\.now\(\) - recordingStartedAt, motionTracker\.isMoving\(\)\)/
@@ -178,7 +179,7 @@ test('the macOS drain timeout flushes the deferred frame before it gives up', ()
   assert.match(macSource, /clearTimeout\(timer\)/)
   assert.match(
     macSource,
-    /if \(deferredFrame\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueMacFrame\(waiting\.jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+armDrainTimeout\(\)\r?\n\s+return\r?\n\s+\}/
+    /if \(deferredFrame\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const jpeg = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(jpeg\.length > 0\) \{\r?\n\s+queueMacFrame\(jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+armDrainTimeout\(\)\r?\n\s+return\r?\n\s+\}/
   )
   assert.match(
     macSource,

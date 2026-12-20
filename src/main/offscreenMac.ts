@@ -5,6 +5,7 @@ import type { FileHandle } from 'node:fs/promises'
 import { format, join } from 'node:path'
 
 import { BrowserWindow, shell } from 'electron'
+import type { NativeImage } from 'electron'
 
 import { logger } from '../common/logger'
 import type { OffscreenRecordingScript, RecordingSaveResult } from '../preload'
@@ -110,7 +111,7 @@ export function encodeMacOffscreenRecording(
     let videoCompleteReject: ((error: unknown) => void) | null = null
     let pendingFrames = 0
     let frameDrainResolve: (() => void) | null = null
-    let deferredFrame: { jpeg: Uint8Array; captureTimeMs: number; moving: boolean } | null = null
+    let deferredFrame: { image: NativeImage; captureTimeMs: number; moving: boolean } | null = null
     let droppedFrames = 0
     let queueMacFrame: (
       jpeg: Uint8Array,
@@ -185,7 +186,10 @@ export function encodeMacOffscreenRecording(
         if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
           const waiting = deferredFrame
           deferredFrame = null
-          queueMacFrame(waiting.jpeg, waiting.captureTimeMs, waiting.moving)
+          const jpeg = waiting.image.toJPEG(95)
+          if (jpeg.length > 0) {
+            queueMacFrame(jpeg, waiting.captureTimeMs, waiting.moving)
+          }
         }
         if (pendingFrames === 0) {
           frameDrainResolve?.()
@@ -278,13 +282,10 @@ export function encodeMacOffscreenRecording(
         }
         if (pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES) {
           droppedFrames += 1
-          const frame = image.toJPEG(95)
-          if (frame.length > 0) {
-            deferredFrame = {
-              jpeg: frame,
-              captureTimeMs: Date.now() - recordingStartedAt,
-              moving: motionTracker.isMoving()
-            }
+          deferredFrame = {
+            image,
+            captureTimeMs: Date.now() - recordingStartedAt,
+            moving: motionTracker.isMoving()
           }
           return
         }
@@ -390,7 +391,10 @@ export function encodeMacOffscreenRecording(
             if (deferredFrame) {
               const waiting = deferredFrame
               deferredFrame = null
-              queueMacFrame(waiting.jpeg, waiting.captureTimeMs, waiting.moving)
+              const jpeg = waiting.image.toJPEG(95)
+              if (jpeg.length > 0) {
+                queueMacFrame(jpeg, waiting.captureTimeMs, waiting.moving)
+              }
               armDrainTimeout()
               return
             }
