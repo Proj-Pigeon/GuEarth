@@ -2818,6 +2818,10 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           })
           .finally(() => {
             pendingFrames -= 1
+            if (settled) {
+              deferredFrame = null
+              return
+            }
             if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES) {
               const waiting = deferredFrame
               deferredFrame = null
@@ -2909,9 +2913,10 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       }
       window.webContents.stopPainting()
       await frameWrite
-      // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- the write chain changes pendingFrames while the loop awaits it
-      while (pendingFrames > 0) {
+      let pending = pendingFrames
+      while (pending > 0) {
         await frameWrite
+        pending = pendingFrames
       }
       if (settled) {
         return

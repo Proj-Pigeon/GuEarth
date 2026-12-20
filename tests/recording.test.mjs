@@ -141,12 +141,13 @@ test('offscreen recording gates capture without stalling the paint stream and re
   assert.match(mainSource, /pendingFrames \+= 1/)
   assert.match(
     mainSource,
-    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const frame = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+queueFrame\(frame, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\r?\n\s+\}\)/
+    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(settled\) \{\r?\n\s+deferredFrame = null\r?\n\s+return\r?\n\s+\}\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const frame = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+queueFrame\(frame, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\r?\n\s+\}\)/
   )
   assert.match(
     mainSource,
-    /window\.webContents\.stopPainting\(\)\r?\n\s+await frameWrite\r?\n(?:\s*\/\/[^\n]*\r?\n)?\s+while \(pendingFrames > 0\) \{\r?\n\s+await frameWrite\r?\n\s+\}/
+    /window\.webContents\.stopPainting\(\)\r?\n\s+await frameWrite\r?\n\s+let pending = pendingFrames\r?\n\s+while \(pending > 0\) \{\r?\n\s+await frameWrite\r?\n\s+pending = pendingFrames\r?\n\s+\}/
   )
+  assert.doesNotMatch(mainSource, /oxlint-disable-next-line eslint\/no-unmodified-loop-condition/)
   assert.doesNotMatch(offscreenSource, /function requestRender\(\): void/)
   assert.doesNotMatch(mainSource, /frameWriting/)
   assert.match(mainSource, /frameTimes\.push\(captureTimeMs\)/)
