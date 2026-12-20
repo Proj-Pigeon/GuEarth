@@ -95,7 +95,7 @@ test('offscreen recording keeps the captured aspect ratio instead of stretching'
   )
   assert.match(
     mainSource,
-    /captureSizeVaried \|\| capturedWidth !== script\.width \|\| capturedHeight !== script\.height/
+    /Boolean\(captureSizeVaried\) \|\|\r?\n\s+capturedWidth !== script\.width \|\|\r?\n\s+capturedHeight !== script\.height/
   )
   assert.match(mainSource, /resamplesToOutput/)
   assert.match(
