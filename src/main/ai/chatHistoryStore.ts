@@ -474,6 +474,10 @@ export class AiChatHistoryStore {
     })
   }
 
+  searchAvailable(): boolean {
+    return this.hawdb?.isReady() === true
+  }
+
   async search(query: string, limit = 5, excludeId?: string): Promise<ConversationSearchHit[]> {
     const clean = typeof query === 'string' ? query.trim() : ''
     if (!clean) {

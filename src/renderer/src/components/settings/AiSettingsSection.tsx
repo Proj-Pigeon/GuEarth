@@ -17,6 +17,12 @@ import {
   useToast
 } from '@renderer/components/ui'
 import {
+  AI_PROVIDER_PRESETS,
+  buildPresetProvider,
+  createPresetProviderId
+} from '@renderer/lib/aiProviderPresets'
+import type { AiProviderPreset } from '@renderer/lib/aiProviderPresets'
+import {
   isAiDraftDirty,
   normalizeActiveChoice,
   parseActiveChoice
@@ -48,6 +54,7 @@ import type {
   AiThinkingLevel,
   ProviderCredentialStatus
 } from '../../../../preload'
+import { anthropicPromptCachingEnabled } from '../../../../shared/aiSettings'
 import MemorySettings from '../MemorySettings'
 import SearchProviderSettings from '../SearchProviderSettings'
 
@@ -159,6 +166,7 @@ export function AiSettingsSection({
   const [socraticBusy, setSocraticBusy] = useState(false)
   const [settingsReading, setSettingsReading] = useState(true)
   const [settingsReadFailed, setSettingsReadFailed] = useState(false)
+  const [providerPickerOpen, setProviderPickerOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importLoading, setImportLoading] = useState(false)
   const [importConfirmLoading, setImportConfirmLoading] = useState(false)
@@ -177,6 +185,8 @@ export function AiSettingsSection({
   const [modelDraft, setModelDraft] = useState<AiModelConfig>(EMPTY_MODEL_DRAFT)
 
   const importRequestIdRef = useRef(0)
+  const credentialStatusSeqRef = useRef(0)
+  const credentialStatusVersionsRef = useRef(new Map<string, number>())
   const latestDraftsRef = useRef({
     providers: draftProviders,
     activeChoice,
@@ -258,6 +268,7 @@ export function AiSettingsSection({
 
   const refreshCredentialStatuses = useCallback(
     async (providers: AiDraftProvider[]): Promise<void> => {
+      const batchSeq = credentialStatusSeqRef.current
       const entries: [string, ProviderCredentialStatus][] = []
       for (const provider of providers) {
         try {
@@ -269,10 +280,41 @@ export function AiSettingsSection({
           entries.push([provider.id, { configured: false, updatedAt: null }])
         }
       }
-      setCredentialStatuses(Object.fromEntries(entries))
+      const updates = entries.filter(
+        ([providerId]) => (credentialStatusVersionsRef.current.get(providerId) ?? 0) <= batchSeq
+      )
+      if (updates.length === 0) {
+        return
+      }
+      setCredentialStatuses(previous => ({ ...previous, ...Object.fromEntries(updates) }))
     },
     []
   )
+
+  const commitCredentialStatus = useCallback(
+    (providerId: string, status: ProviderCredentialStatus): void => {
+      credentialStatusSeqRef.current += 1
+      credentialStatusVersionsRef.current.set(providerId, credentialStatusSeqRef.current)
+      setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
+    },
+    []
+  )
+
+  const refreshProviderCredentialStatus = useCallback(async (providerId: string): Promise<void> => {
+    credentialStatusSeqRef.current += 1
+    const seq = credentialStatusSeqRef.current
+    credentialStatusVersionsRef.current.set(providerId, seq)
+    let status: ProviderCredentialStatus
+    try {
+      status = await window.guEarth.settings.hasProviderApiKey(credentialId(providerId))
+    } catch {
+      status = { configured: false, updatedAt: null }
+    }
+    if ((credentialStatusVersionsRef.current.get(providerId) ?? 0) !== seq) {
+      return
+    }
+    setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
+  }, [])
 
   const syncDraftsFromStore = useCallback((): AiDraftProvider[] => {
     const settings = useAiStore.getState().settings
@@ -368,7 +410,25 @@ export function AiSettingsSection({
       }
     ])
     setSelectedProviderId(id)
-  }, [])
+    setProviderPickerOpen(false)
+    void refreshProviderCredentialStatus(id)
+  }, [refreshProviderCredentialStatus])
+
+  const addPresetProvider = useCallback(
+    (preset: AiProviderPreset) => {
+      const takenIds = [
+        ...draftProviders.map(provider => provider.id),
+        ...useAiStore.getState().settings.providers.map(provider => provider.id)
+      ]
+      const id = createPresetProviderId(preset.id, takenIds)
+      const provider = toProviderDraft(buildPresetProvider(preset, id))
+      setDraftProviders(previous => [...previous, provider])
+      setSelectedProviderId(id)
+      setProviderPickerOpen(false)
+      void refreshProviderCredentialStatus(id)
+    },
+    [draftProviders, refreshProviderCredentialStatus]
+  )
 
   const removeProvider = useCallback(
     (providerId: string) => {
@@ -834,13 +894,13 @@ export function AiSettingsSection({
     const providerId = selectedProvider.id
     try {
       const status = await window.guEarth.settings.setProviderApiKey(credentialId(providerId), key)
-      setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
+      commitCredentialStatus(providerId, status)
       setApiKeyDraft('')
       toast.success('API Key 已保存')
     } catch (error) {
       toast.error(error instanceof Error ? '密钥保存失败：系统安全存储不可用' : '密钥保存失败')
     }
-  }, [apiKeyDraft, selectedProvider, toast])
+  }, [apiKeyDraft, commitCredentialStatus, selectedProvider, toast])
 
   const clearApiKey = useCallback(async (): Promise<void> => {
     if (!selectedProvider) {
@@ -849,12 +909,12 @@ export function AiSettingsSection({
     const providerId = selectedProvider.id
     try {
       const status = await window.guEarth.settings.clearProviderApiKey(credentialId(providerId))
-      setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
+      commitCredentialStatus(providerId, status)
       toast.success('API Key 已清除')
     } catch {
       toast.error('API Key 清除失败')
     }
-  }, [selectedProvider, toast])
+  }, [commitCredentialStatus, selectedProvider, toast])
 
   const toggleSocratic = useCallback(
     async (value: boolean): Promise<void> => {
@@ -914,6 +974,7 @@ export function AiSettingsSection({
         name: provider.name.trim(),
         protocol: provider.protocol,
         baseUrl: provider.baseUrl.trim(),
+        ...(provider.promptCaching === undefined ? {} : { promptCaching: provider.promptCaching }),
         models: provider.models
           .filter(model => model.id.trim())
           .map(model => ({
@@ -1083,7 +1144,10 @@ export function AiSettingsSection({
               variant='dashed'
               block
               icon={<PlusIcon className='size-3.5' />}
-              onClick={addProvider}
+              disabled={settingsLocked}
+              onClick={() => {
+                setProviderPickerOpen(true)
+              }}
             >
               添加服务商
             </Button>
@@ -1113,6 +1177,24 @@ export function AiSettingsSection({
                   }}
                 />
               </div>
+              {selectedProvider.protocol === 'anthropic' && (
+                <div className={styles.fieldRow}>
+                  <label className={styles.fieldLabel}>提示缓存</label>
+                  <div className={styles.promptCachingControl}>
+                    <Switch
+                      checked={anthropicPromptCachingEnabled(selectedProvider)}
+                      size='sm'
+                      aria-label='Anthropic 提示缓存'
+                      onChange={promptCaching => {
+                        updateSelectedProvider(provider => ({ ...provider, promptCaching }))
+                      }}
+                    />
+                    <span className={styles.promptCachingHint}>
+                      自动缓存与系统提示词断点；不支持的兼容网关请关闭
+                    </span>
+                  </div>
+                </div>
+              )}
               <div className={styles.fieldRow}>
                 <label className={styles.fieldLabel}>接口地址</label>
                 <Input
@@ -1273,6 +1355,54 @@ export function AiSettingsSection({
           )}
         </div>
       </section>
+
+      <Modal
+        open={providerPickerOpen}
+        title='添加 AI 服务商'
+        width={680}
+        zIndex={1360}
+        footer={null}
+        onCancel={() => {
+          setProviderPickerOpen(false)
+        }}
+      >
+        <div className={styles.presetHint}>
+          选择预设服务商将自动填入接口地址和常用模型，保存 API Key 后即可使用。
+        </div>
+        <div className={styles.presetGrid}>
+          {AI_PROVIDER_PRESETS.map(preset => (
+            <button
+              key={preset.id}
+              type='button'
+              className={styles.presetCard}
+              onClick={() => {
+                addPresetProvider(preset)
+              }}
+            >
+              <span className={styles.presetHeader}>
+                <span className={styles.presetName}>{preset.name}</span>
+                <span className={styles.presetMeta}>
+                  {preset.protocol === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'} ·{' '}
+                  {preset.models.length} 个模型
+                </span>
+              </span>
+              <span className={styles.presetDescription}>{preset.description}</span>
+              <span className={styles.presetEndpoint}>{preset.baseUrl}</span>
+            </button>
+          ))}
+          <button
+            type='button'
+            className={`${styles.presetCard} ${styles.presetCardCustom}`}
+            onClick={addProvider}
+          >
+            <span className={styles.presetHeader}>
+              <span className={styles.presetName}>自定义服务商</span>
+            </span>
+            <span className={styles.presetDescription}>手动填写名称、协议、接口地址并添加模型</span>
+            <span className={styles.presetEndpoint}>其他 OpenAI / Anthropic 兼容服务</span>
+          </button>
+        </div>
+      </Modal>
 
       <Modal
         open={modelEditorOpen}

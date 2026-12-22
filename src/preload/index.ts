@@ -186,6 +186,7 @@ export interface AiProviderConfig {
   protocol: AiProtocol
   baseUrl: string
   models: AiModelConfig[]
+  promptCaching?: boolean
 }
 
 export interface AiModelImportRequest {
@@ -273,11 +274,19 @@ export interface AiContextCategory {
   ratio: number
 }
 
+export interface AiTokenUsage {
+  inputTokens: number
+  outputTokens: number
+  cachedTokens: number
+  cacheWriteTokens: number
+}
+
 export interface AiContextStats {
   usedTokens: number
   contextWindow: number
   usagePercent: number
   categories: AiContextCategory[]
+  lastUsage?: AiTokenUsage | null
 }
 
 export interface AiContextCompressionResult {

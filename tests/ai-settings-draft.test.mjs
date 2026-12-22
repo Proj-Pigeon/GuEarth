@@ -81,6 +81,14 @@ test('provider edits mark the draft dirty', () => {
   const reprotocol = draft()
   reprotocol.providers[0].protocol = 'anthropic'
   assert.equal(isAiDraftDirty(reprotocol, persisted), true)
+
+  const recached = draft()
+  recached.providers[0].promptCaching = false
+  assert.equal(isAiDraftDirty(recached, persisted), true)
+
+  const cached = draft()
+  cached.providers[0].promptCaching = true
+  assert.equal(isAiDraftDirty(cached, persisted), true)
 })
 
 test('model edits and list changes mark the draft dirty', () => {
