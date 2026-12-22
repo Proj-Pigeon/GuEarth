@@ -122,7 +122,7 @@ test('offscreen recording captures at the output size and pipes raw frames into 
   )
   assert.match(
     mainSource,
-    /\} else if \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\) \{\r?\n\s+captureSizeVaried = true\r?\n\s+return\r?\n\s+\}/
+    /\} else if \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\) \{\r?\n\s+sizeVariedFrames \+= 1\r?\n\s+return\r?\n\s+\}/
   )
   assert.match(mainSource, /离屏采集尺寸在录制中发生变化，已丢弃尺寸不一致的帧/)
   assert.match(
@@ -146,7 +146,10 @@ test('offscreen recording writes every frame to the encoder stdin with backpress
   assert.match(offscreenFramesSource, /export function writeRawVideoFrame\(/)
   assert.match(offscreenFramesSource, /stdin\.write\(frame, error => \{\r?\n\s+if \(error\) \{/)
   assert.match(mainSource, /activeEncoder\(\)\?\.stdin\?\.end\(\)/)
-  assert.match(mainSource, /const code = await \(encoderExit \?\? Promise\.resolve\(null\)\)/)
+  assert.match(
+    mainSource,
+    /const code = await \(\s*\(encoderExit as Promise<number \| null> \| null\) \?\? Promise\.resolve\(null\)\s*\)/
+  )
   assert.doesNotMatch(mainSource, /writeFile\(join\(frameDirectory/)
 })
 

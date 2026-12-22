@@ -3068,7 +3068,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       let captureLogged = false
       let capturedWidth = 0
       let capturedHeight = 0
-      let captureSizeVaried = false
+      let sizeVariedFrames = 0
       let recordingStartedAt = 0
       let frameIndex = 0
       let emittedSlots = 0
@@ -3121,10 +3121,10 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           ],
           { windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] }
         )
-        child.stdin?.on('error', error => {
+        child.stdin.once('error', error => {
           fail(error)
         })
-        child.stderr?.on('data', (chunk: Buffer) => {
+        child.stderr.on('data', (chunk: Buffer) => {
           stderr.push(chunk)
         })
         encoder = child
@@ -3160,7 +3160,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           }
           startRawVideoEncoder(size.width, size.height)
         } else if (size.width !== capturedWidth || size.height !== capturedHeight) {
-          captureSizeVaried = true
+          sizeVariedFrames += 1
           return
         }
         const bitmap = image.toBitmap()
@@ -3242,7 +3242,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         return
       }
       window.webContents.stopPainting()
-      const tailFrame = lastFrame
+      const tailFrame = lastFrame as Buffer | null
       const tailSlots = offscreenTailSlots(recordingElapsedMs, emittedSlots, outputFps)
       if (tailFrame && tailSlots > 0) {
         frameWrite = frameWrite.then(() =>
@@ -3271,11 +3271,13 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       if (droppedFrames > 0) {
         logger.warn('recording', `离屏编码跟不上采集，丢弃 ${droppedFrames} 帧并以重复帧补齐时长`)
       }
-      if (captureSizeVaried) {
+      if (sizeVariedFrames > 0) {
         logger.warn('recording', '离屏采集尺寸在录制中发生变化，已丢弃尺寸不一致的帧')
       }
       activeEncoder()?.stdin?.end()
-      const code = await (encoderExit ?? Promise.resolve(null)).catch(error => {
+      const code = await (
+        (encoderExit as Promise<number | null> | null) ?? Promise.resolve(null)
+      ).catch(error => {
         throw error instanceof Error ? error : new Error(String(error))
       })
       if (settled) {
