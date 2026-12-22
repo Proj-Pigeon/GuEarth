@@ -1,7 +1,11 @@
 import * as Cesium from 'cesium'
 
+import { TIANDITU_TERRAIN_MAX_LEVEL, TIANDITU_TERRAIN_MIN_LEVEL } from '../../../common/tianditu.ts'
+import { TiandituTerrainProvider } from '../terrain/tiandituTerrain.ts'
+
 export type TerrainSampleSource =
   | 'arcgis-world-elevation-3d'
+  | 'tianditu-terrain'
   | 'cesium-world-terrain'
   | 'ellipsoid'
   | 'loaded-tiles'
@@ -46,6 +50,14 @@ function detailedFallbackLevels(maxLevel: number | undefined): number[] {
   return descendingLevels(ceiling)
 }
 
+export function tiandituFallbackLevels(maxLevel: number | undefined): number[] {
+  const ceiling = clampLevel(
+    Math.min(maxLevel ?? TIANDITU_TERRAIN_MAX_LEVEL, TIANDITU_TERRAIN_MAX_LEVEL),
+    TIANDITU_TERRAIN_MAX_LEVEL
+  )
+  return descendingLevels(ceiling).filter(level => level >= TIANDITU_TERRAIN_MIN_LEVEL)
+}
+
 function clampLevel(value: number, ceiling: number): number {
   if (!Number.isFinite(value)) {
     return ceiling
@@ -75,6 +87,9 @@ export function terrainSampleUnit(source: TerrainSampleSource): string {
   if (source === 'arcgis-world-elevation-3d') {
     return '米（正高，ArcGIS WorldElevation3D）'
   }
+  if (source === 'tianditu-terrain') {
+    return '米（天地图 3D 地形）'
+  }
   if (source === 'cesium-world-terrain') {
     return '米（椭球高，Cesium World Terrain）'
   }
@@ -92,6 +107,9 @@ function sourceNameOf(source: TerrainSampleSource): string {
     case 'arcgis-world-elevation-3d': {
       return 'ArcGIS WorldElevation3D'
     }
+    case 'tianditu-terrain': {
+      return '天地图 3D 地形'
+    }
     case 'cesium-world-terrain': {
       return 'Cesium World Terrain'
     }
@@ -107,7 +125,7 @@ function sourceNameOf(source: TerrainSampleSource): string {
   }
 }
 
-export type TerrainProviderKind = 'arcgis' | 'cesium' | 'ellipsoid' | 'other'
+export type TerrainProviderKind = 'arcgis' | 'tianditu' | 'cesium' | 'ellipsoid' | 'other'
 
 export function terrainProviderKind(provider: Cesium.TerrainProvider): TerrainProviderKind {
   if (provider instanceof Cesium.EllipsoidTerrainProvider) {
@@ -115,6 +133,9 @@ export function terrainProviderKind(provider: Cesium.TerrainProvider): TerrainPr
   }
   if (provider instanceof Cesium.ArcGISTiledElevationTerrainProvider) {
     return 'arcgis'
+  }
+  if (provider instanceof TiandituTerrainProvider) {
+    return 'tianditu'
   }
   if (provider instanceof Cesium.CesiumTerrainProvider) {
     return 'cesium'
@@ -202,6 +223,9 @@ function isApproximateSample(source: TerrainSampleSource, level: number): boolea
   }
   if (source === 'arcgis-world-elevation-3d') {
     return level < 12
+  }
+  if (source === 'tianditu-terrain') {
+    return level < 10
   }
   if (source === 'cesium-world-terrain') {
     return level < 10
@@ -355,7 +379,9 @@ async function sampleMostDetailedHeights(
     )
     const remaining: PendingSample[] = []
     const reportsAvailabilityLevel =
-      primarySource === 'arcgis-world-elevation-3d' || primarySource === 'cesium-world-terrain'
+      primarySource === 'arcgis-world-elevation-3d' ||
+      primarySource === 'tianditu-terrain' ||
+      primarySource === 'cesium-world-terrain'
     for (const attempt of attempts) {
       const height = attempt.clone.height
       if (isPlausibleTerrainHeight(height)) {
@@ -388,11 +414,13 @@ export async function sampleTerrainHeights(
   const primarySource: TerrainSampleSource =
     kind === 'arcgis'
       ? 'arcgis-world-elevation-3d'
-      : kind === 'cesium'
-        ? 'cesium-world-terrain'
-        : kind === 'ellipsoid'
-          ? 'ellipsoid'
-          : 'other-provider'
+      : kind === 'tianditu'
+        ? 'tianditu-terrain'
+        : kind === 'cesium'
+          ? 'cesium-world-terrain'
+          : kind === 'ellipsoid'
+            ? 'ellipsoid'
+            : 'other-provider'
 
   const allSamples: PendingSample[] = positions.map(position => ({
     position,
@@ -431,16 +459,22 @@ export async function sampleTerrainHeights(
       )
       pending = detailed.remaining
       if (!detailed.budgetSpent && pending.length > 0) {
-        pending = (
-          await fillByLevels(
-            provider,
-            pending,
-            primarySource,
-            detailedFallbackLevels(options.maxLevel),
-            sampleAtLevel,
-            deadline
-          )
-        ).remaining
+        const levelsToTry =
+          kind === 'tianditu'
+            ? tiandituFallbackLevels(options.maxLevel)
+            : detailedFallbackLevels(options.maxLevel)
+        if (levelsToTry.length > 0) {
+          pending = (
+            await fillByLevels(
+              provider,
+              pending,
+              primarySource,
+              levelsToTry,
+              sampleAtLevel,
+              deadline
+            )
+          ).remaining
+        }
       }
     }
 
