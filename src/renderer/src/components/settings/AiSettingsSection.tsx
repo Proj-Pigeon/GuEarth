@@ -280,16 +280,13 @@ export function AiSettingsSection({
           entries.push([provider.id, { configured: false, updatedAt: null }])
         }
       }
-      setCredentialStatuses(previous => {
-        const next = { ...previous }
-        for (const [providerId, status] of entries) {
-          if ((credentialStatusVersionsRef.current.get(providerId) ?? 0) > batchSeq) {
-            continue
-          }
-          next[providerId] = status
-        }
-        return next
-      })
+      const updates = entries.filter(
+        ([providerId]) => (credentialStatusVersionsRef.current.get(providerId) ?? 0) <= batchSeq
+      )
+      if (updates.length === 0) {
+        return
+      }
+      setCredentialStatuses(previous => ({ ...previous, ...Object.fromEntries(updates) }))
     },
     []
   )
