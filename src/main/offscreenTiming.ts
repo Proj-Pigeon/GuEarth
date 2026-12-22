@@ -24,30 +24,6 @@ export function offscreenFrameRate(frameCount: number, elapsedMs: number): numbe
   return Math.max(1, (frameCount * 1000) / elapsedMs)
 }
 
-export interface OffscreenCaptureSize {
-  width: number
-  height: number
-}
-
-export function offscreenCaptureSize(
-  requestedWidth: number,
-  requestedHeight: number,
-  workAreaWidth: number,
-  workAreaHeight: number,
-  margin = 2
-): OffscreenCaptureSize {
-  const aspect = requestedWidth / requestedHeight
-  const maxWidth = Math.max(160, Math.min(requestedWidth, Math.floor(workAreaWidth) - margin))
-  const maxHeight = Math.max(120, Math.min(requestedHeight, Math.floor(workAreaHeight) - margin))
-  let width = maxWidth
-  let height = Math.round(width / aspect)
-  if (height > maxHeight) {
-    height = maxHeight
-    width = Math.round(height * aspect)
-  }
-  return { width, height }
-}
-
 function slotAt(elapsedMs: number, fps: number): number {
   const safeFps = Number.isFinite(fps) && fps > 0 ? fps : 30
   const safeElapsed = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0

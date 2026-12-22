@@ -12,6 +12,15 @@ import type { TerrainProviderId } from '../../../common/terrainProviders'
 import { normalizeThemeMode, resolveTheme } from '../../../common/themeMode'
 import type { ResolvedTheme, ThemeMode } from '../../../common/themeMode'
 import {
+  DEFAULT_CATEGORY_PROVIDERS,
+  normalizeTiandituKeyType,
+  normalizeTiandituReferer,
+  TIANDITU_CATEGORY_PROVIDERS,
+  TIANDITU_CREDENTIAL_ID,
+  TIANDITU_DEFAULT_KEY_TYPE
+} from '../../../common/tianditu'
+import type { TiandituKeyType } from '../../../common/tianditu'
+import {
   DEFAULT_MIRROR_ENDPOINT,
   isMirrorEndpointId,
   normalizeMirrorEndpointPreference,
@@ -50,6 +59,7 @@ export interface ProviderMeta {
   region: ProviderRegion
   coordinateSystem: 'WGS84' | 'GCJ02' | 'BD09'
   requiresKey: boolean
+  credentialId?: string
   requiresSk?: boolean
   skOptional?: boolean
   requiresSecurityKey?: boolean
@@ -117,6 +127,39 @@ export const providerCatalog: ProviderMeta[] = [
     requiresKey: false,
     styles: [{ id: 'night', name: '夜光' }],
     defaultStyleId: 'night'
+  },
+  {
+    id: 'tianditu-vec',
+    name: '天地图矢量',
+    description: '国内道路与中文地名',
+    region: 'china',
+    coordinateSystem: 'WGS84',
+    requiresKey: true,
+    credentialId: TIANDITU_CREDENTIAL_ID,
+    styles: [{ id: 'base', name: '矢量' }],
+    defaultStyleId: 'base'
+  },
+  {
+    id: 'tianditu-img',
+    name: '天地图影像',
+    description: '卫星影像与中文地名',
+    region: 'china',
+    coordinateSystem: 'WGS84',
+    requiresKey: true,
+    credentialId: TIANDITU_CREDENTIAL_ID,
+    styles: [{ id: 'base', name: '影像' }],
+    defaultStyleId: 'base'
+  },
+  {
+    id: 'tianditu-ter',
+    name: '天地图地形',
+    description: '地形晕渲与中文地名',
+    region: 'china',
+    coordinateSystem: 'WGS84',
+    requiresKey: true,
+    credentialId: TIANDITU_CREDENTIAL_ID,
+    styles: [{ id: 'base', name: '地形' }],
+    defaultStyleId: 'base'
   }
 ]
 
@@ -127,11 +170,87 @@ export interface BasemapCategoryMeta {
 }
 
 export const basemapCategories: BasemapCategoryMeta[] = [
-  { id: 'road', name: '道路', providerIds: ['osm'] },
-  { id: 'satellite', name: '卫星', providerIds: ['esri-imagery'] },
-  { id: 'topo', name: '地形', providerIds: ['opentopomap'] },
+  { id: 'road', name: '道路', providerIds: ['osm', 'tianditu-vec'] },
+  { id: 'satellite', name: '卫星', providerIds: ['esri-imagery', 'tianditu-img'] },
+  { id: 'topo', name: '地形', providerIds: ['opentopomap', 'tianditu-ter'] },
   { id: 'night', name: '夜光', providerIds: ['viirs-night'] }
 ]
+
+export type BasemapSourcePreset = 'default' | 'tianditu'
+
+export function categoryForProvider(providerId: string): BasemapCategoryMeta | undefined {
+  return basemapCategories.find(category => category.providerIds.includes(providerId))
+}
+
+export function defaultCategoryProviders(): Record<string, string> {
+  return Object.fromEntries(
+    basemapCategories.map(category => [category.id, category.providerIds[0] ?? ''])
+  )
+}
+
+export function normalizeCategoryProviders(
+  raw: Record<string, string> | undefined,
+  selectedLayerId: string
+): Record<string, string> {
+  const result = defaultCategoryProviders()
+  if (raw) {
+    for (const category of basemapCategories) {
+      const candidate = raw[category.id]
+      if (candidate && category.providerIds.includes(candidate)) {
+        result[category.id] = candidate
+      }
+    }
+  }
+  const activeCategory = categoryForProvider(selectedLayerId)
+  if (activeCategory) {
+    result[activeCategory.id] = selectedLayerId
+  }
+  return result
+}
+
+export function detectBasemapSourcePreset(
+  categoryProviders: Record<string, string>
+): BasemapSourcePreset | 'custom' {
+  if (
+    categoryProviders.road === TIANDITU_CATEGORY_PROVIDERS.road &&
+    categoryProviders.satellite === TIANDITU_CATEGORY_PROVIDERS.satellite &&
+    categoryProviders.topo === TIANDITU_CATEGORY_PROVIDERS.topo
+  ) {
+    return 'tianditu'
+  }
+  if (
+    categoryProviders.road === DEFAULT_CATEGORY_PROVIDERS.road &&
+    categoryProviders.satellite === DEFAULT_CATEGORY_PROVIDERS.satellite &&
+    categoryProviders.topo === DEFAULT_CATEGORY_PROVIDERS.topo
+  ) {
+    return 'default'
+  }
+  return 'custom'
+}
+
+export function isCredentialConfigured(
+  credentials: Record<string, { configured: boolean; updatedAt: number | null }>,
+  id: string
+): boolean {
+  for (const [key, value] of Object.entries(credentials)) {
+    if (key === id) {
+      return value.configured
+    }
+  }
+  return false
+}
+
+export function preferredCategoryProvider(
+  categoryProviders: Record<string, string>,
+  categoryId: string
+): string | undefined {
+  for (const [key, value] of Object.entries(categoryProviders)) {
+    if (key === categoryId) {
+      return value
+    }
+  }
+  return undefined
+}
 
 export const credentialOnlyProviders: ProviderMeta[] = [
   {
@@ -183,6 +302,7 @@ export interface TerrainMeta {
 
 export const terrainCatalog: TerrainMeta[] = [
   { id: 'arcgis-terrain', name: '全球 3D 地形', description: '真实起伏山地地形' },
+  { id: 'tianditu-terrain', name: '天地图 3D 地形', description: '官方三维起伏地形' },
   { id: 'cesium-world-terrain', name: 'Cesium 世界地形', description: '高精度全球地形' },
   { id: 'ellipsoid', name: '平滑球面（无起伏）', description: '平滑球体，不显示山脉起伏' }
 ]
@@ -211,6 +331,11 @@ export interface GlobeState {
   layers: LayerMeta[]
   selectedLayerId: string
   providerStyles: Record<string, string>
+  categoryProviders: Record<string, string>
+  tiandituAnnotations: boolean
+  tiandituBoundaries: boolean
+  tiandituKeyType: TiandituKeyType
+  tiandituReferer: string
   terrainProviderId: string
   terrainExaggeration: number
   terrainLighting: boolean
@@ -260,6 +385,12 @@ export interface GlobeActions {
   setTerrainError: (message: string, detail?: string) => void
   setCameraReadout: (value: CameraReadout) => void
   selectBasemap: (id: string) => void
+  setCategoryProvider: (categoryId: string, providerId: string) => void
+  applyBasemapSourcePreset: (preset: BasemapSourcePreset) => string | null
+  setTiandituAnnotations: (value: boolean) => void
+  setTiandituBoundaries: (value: boolean) => void
+  setTiandituKeyType: (value: TiandituKeyType) => Promise<boolean>
+  setTiandituReferer: (value: string) => Promise<boolean>
   setLayerOpacity: (id: string, opacity: number) => void
   setProviderStyle: (providerId: string, styleId: string) => void
   setTerrainProvider: (id: string) => void
@@ -341,6 +472,11 @@ export function createInitialGlobeState(): GlobeState {
     providerStyles: Object.fromEntries(
       providerCatalog.map(provider => [provider.id, provider.defaultStyleId])
     ),
+    categoryProviders: defaultCategoryProviders(),
+    tiandituAnnotations: true,
+    tiandituBoundaries: true,
+    tiandituKeyType: TIANDITU_DEFAULT_KEY_TYPE,
+    tiandituReferer: '',
     terrainProviderId: 'arcgis-terrain',
     terrainExaggeration: 2,
     terrainLighting: false,
@@ -394,6 +530,8 @@ let mirrorSourceSettledSeq = 0
 let touchModePersistSeq = 0
 let themeModePersistSeq = 0
 let performanceModePersistSeq = 0
+let tiandituKeyTypePersistSeq = 0
+let tiandituRefererPersistSeq = 0
 let persistedPerformanceMode: PerformanceMode | null = null
 let prewarmQualityBaseline: {
   original: RecordingPrewarmQuality
@@ -434,6 +572,11 @@ export const useGlobeStore = create<GlobeStore>()(
         tileCacheEnabled: state.tileCacheEnabled,
         networkProxy: state.networkProxy,
         providerStyles: { ...state.providerStyles },
+        categoryProviders: { ...state.categoryProviders },
+        tiandituAnnotations: state.tiandituAnnotations,
+        tiandituBoundaries: state.tiandituBoundaries,
+        tiandituKeyType: state.tiandituKeyType,
+        tiandituReferer: state.tiandituReferer,
         sceneMode: state.sceneMode
       })
     }
@@ -570,47 +713,58 @@ export const useGlobeStore = create<GlobeStore>()(
           )
           const nextThemeMode = normalizeThemeMode(settings.themeMode)
           mirrorConsentKnown = true
-          set(state => ({
-            selectedLayerId: providerFor(settings.selectedImageryProviderId)
+          set(state => {
+            const nextSelectedLayerId = providerFor(settings.selectedImageryProviderId)
               ? settings.selectedImageryProviderId
-              : 'osm',
-            terrainProviderId: terrainProviderIds.has(settings.selectedTerrainProviderId)
-              ? settings.selectedTerrainProviderId
-              : 'arcgis-terrain',
-            terrainExaggeration: Math.min(5, Math.max(1, settings.terrainExaggeration)),
-            terrainLighting: settings.terrainLighting,
-            tileCacheEnabled: settings.tileCacheEnabled,
-            mirrorConsentPrompted: settings.mirrorConsentPrompted === true,
-            tileMirrorMode:
-              settings.mirrorConsentPrompted === true &&
-              normalizeTileMirrorMode(settings.tileMirrorMode) === 'on'
-                ? 'on'
-                : 'off',
-            tileMirrorSource: nextTileMirrorSource,
-            activeMirrorEndpoint:
-              nextTileMirrorSource === 'auto' ? state.activeMirrorEndpoint : nextTileMirrorSource,
-            touchInteractionMode: nextTouchInteractionMode,
-            touchInteractionActive: resolveTouchInteractionActive(
-              nextTouchInteractionMode,
-              touchEnvironment
-            ),
-            themeMode: nextThemeMode,
-            resolvedTheme: resolveTheme(nextThemeMode, detectSystemPrefersDark()),
-            networkProxy: settings.networkProxy ?? '',
-            providerStyles: Object.fromEntries(
-              providerCatalog.map(provider => [
-                provider.id,
-                styleFor(
+              : 'osm'
+            return {
+              selectedLayerId: nextSelectedLayerId,
+              terrainProviderId: terrainProviderIds.has(settings.selectedTerrainProviderId)
+                ? settings.selectedTerrainProviderId
+                : 'arcgis-terrain',
+              terrainExaggeration: Math.min(5, Math.max(1, settings.terrainExaggeration)),
+              terrainLighting: settings.terrainLighting,
+              tileCacheEnabled: settings.tileCacheEnabled,
+              mirrorConsentPrompted: settings.mirrorConsentPrompted === true,
+              tileMirrorMode:
+                settings.mirrorConsentPrompted === true &&
+                normalizeTileMirrorMode(settings.tileMirrorMode) === 'on'
+                  ? 'on'
+                  : 'off',
+              tileMirrorSource: nextTileMirrorSource,
+              activeMirrorEndpoint:
+                nextTileMirrorSource === 'auto' ? state.activeMirrorEndpoint : nextTileMirrorSource,
+              touchInteractionMode: nextTouchInteractionMode,
+              touchInteractionActive: resolveTouchInteractionActive(
+                nextTouchInteractionMode,
+                touchEnvironment
+              ),
+              themeMode: nextThemeMode,
+              resolvedTheme: resolveTheme(nextThemeMode, detectSystemPrefersDark()),
+              networkProxy: settings.networkProxy ?? '',
+              providerStyles: Object.fromEntries(
+                providerCatalog.map(provider => [
                   provider.id,
-                  settings.providerStyles?.[provider.id] ?? provider.defaultStyleId
-                )
-              ])
-            ),
-            providerCredentials: settings.providerCredentials,
-            sceneMode: settings.sceneMode ?? '3D',
-            performanceMode: normalizePerformanceMode(settings.performanceMode),
-            settingsHydrated: true
-          }))
+                  styleFor(
+                    provider.id,
+                    settings.providerStyles?.[provider.id] ?? provider.defaultStyleId
+                  )
+                ])
+              ),
+              categoryProviders: normalizeCategoryProviders(
+                settings.categoryProviders,
+                nextSelectedLayerId
+              ),
+              tiandituAnnotations: settings.tiandituAnnotations !== false,
+              tiandituBoundaries: settings.tiandituBoundaries !== false,
+              tiandituKeyType: normalizeTiandituKeyType(settings.tiandituKeyType),
+              tiandituReferer: normalizeTiandituReferer(settings.tiandituReferer),
+              providerCredentials: settings.providerCredentials,
+              sceneMode: settings.sceneMode ?? '3D',
+              performanceMode: normalizePerformanceMode(settings.performanceMode),
+              settingsHydrated: true
+            }
+          })
           useFailureStore.getState().clearFailure('settings')
           persistedPerformanceMode = normalizePerformanceMode(settings.performanceMode)
           clampRecordingForMode(normalizePerformanceMode(settings.performanceMode))
@@ -670,8 +824,86 @@ export const useGlobeStore = create<GlobeStore>()(
         set({ camera: value })
       },
       selectBasemap(id: string): void {
-        set({ selectedLayerId: id })
+        const category = categoryForProvider(id)
+        set(state => ({
+          selectedLayerId: id,
+          categoryProviders: category
+            ? { ...state.categoryProviders, [category.id]: id }
+            : state.categoryProviders
+        }))
         void persistSettings()
+      },
+      setCategoryProvider(categoryId: string, providerId: string): void {
+        const category = basemapCategories.find(item => item.id === categoryId)
+        if (!category || !category.providerIds.includes(providerId)) {
+          return
+        }
+        set(state => ({
+          categoryProviders: { ...state.categoryProviders, [categoryId]: providerId }
+        }))
+        void persistSettings()
+      },
+      applyBasemapSourcePreset(preset: BasemapSourcePreset): string | null {
+        const mapping =
+          preset === 'tianditu' ? TIANDITU_CATEGORY_PROVIDERS : DEFAULT_CATEGORY_PROVIDERS
+        const state = get()
+        const nextCategoryProviders = {
+          ...state.categoryProviders,
+          ...mapping
+        }
+        const activeCategory = categoryForProvider(state.selectedLayerId)
+        const nextSelectedLayerId =
+          activeCategory && activeCategory.id in mapping
+            ? mapping[activeCategory.id as keyof typeof mapping]
+            : null
+        set({
+          categoryProviders: nextCategoryProviders,
+          ...(nextSelectedLayerId ? { selectedLayerId: nextSelectedLayerId } : {})
+        })
+        void persistSettings()
+        return nextSelectedLayerId
+      },
+      setTiandituAnnotations(value: boolean): void {
+        set({ tiandituAnnotations: value })
+        void persistSettings()
+      },
+      setTiandituBoundaries(value: boolean): void {
+        set({ tiandituBoundaries: value })
+        void persistSettings()
+      },
+      async setTiandituKeyType(value: TiandituKeyType): Promise<boolean> {
+        const normalized = normalizeTiandituKeyType(value)
+        if (normalized === get().tiandituKeyType) {
+          return true
+        }
+        const seq = ++tiandituKeyTypePersistSeq
+        const saved = await persistSettingsPatch({ tiandituKeyType: normalized })
+        if (seq !== tiandituKeyTypePersistSeq) {
+          return false
+        }
+        if (!saved) {
+          useFailureStore.getState().reportDegrade('天地图密钥类型保存失败，已保持原设置')
+          return false
+        }
+        set({ tiandituKeyType: normalized })
+        return true
+      },
+      async setTiandituReferer(value: string): Promise<boolean> {
+        const normalized = normalizeTiandituReferer(value)
+        if (normalized === get().tiandituReferer) {
+          return true
+        }
+        const seq = ++tiandituRefererPersistSeq
+        const saved = await persistSettingsPatch({ tiandituReferer: normalized })
+        if (seq !== tiandituRefererPersistSeq) {
+          return false
+        }
+        if (!saved) {
+          useFailureStore.getState().reportDegrade('天地图来源网址保存失败，已保持原设置')
+          return false
+        }
+        set({ tiandituReferer: normalized })
+        return true
       },
       setLayerOpacity(id: string, opacity: number): void {
         set(state => ({
@@ -1015,5 +1247,7 @@ export function resetGlobeStore(): void {
   mirrorSourceSettledSeq = 0
   touchModePersistSeq = 0
   themeModePersistSeq = 0
+  tiandituKeyTypePersistSeq = 0
+  tiandituRefererPersistSeq = 0
   useGlobeStore.setState(createInitialGlobeState())
 }

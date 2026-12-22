@@ -100,7 +100,6 @@ const MORPH_TIMEOUT_MS = 5000
 const BASEMAP_SETTLE_MS = 500
 const STATE_SETTLE_MS = 250
 const PREWARM_HOLD_MS = 400
-const RECORDING_MIRROR_RESOLUTION_SCALE = 0.6
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => {
@@ -617,10 +616,7 @@ export function createScenePlayerController(
     failureStore.clearFailure('recording')
     failureStore.clearFailure('recording-quality')
     offscreenRecordingActive = true
-    const previousMirrorResolutionScale = current.resolutionScale
-    const previousPerformanceMode = useGlobeStore.getState().performanceMode
     useGlobeStore.getState().setRecordingMirrorActive(true)
-    current.resolutionScale = RECORDING_MIRROR_RESOLUTION_SCALE
     failureStore.registerRetry('recording', async () => {
       const retried = await recordVideo(title, steps)
       if ('error' in retried) {
@@ -777,13 +773,6 @@ export function createScenePlayerController(
     })
     void saveOffscreenRecording(script).finally(() => {
       useGlobeStore.getState().setRecordingMirrorActive(false)
-      if (!current.isDestroyed()) {
-        const mode = useGlobeStore.getState().performanceMode
-        current.resolutionScale =
-          mode === previousPerformanceMode
-            ? previousMirrorResolutionScale
-            : performanceBudget(mode).resolutionScale
-      }
       unsubscribeProgress()
       unsubscribeNotice()
       clearMirrorShapes()

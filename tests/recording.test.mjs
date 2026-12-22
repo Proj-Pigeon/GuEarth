@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises'
 
 import { test } from 'vite-plus/test'
 
+import { offscreenVideoEncoderArgs } from '../src/main/ffmpeg.ts'
+
 const mainSource = (
   await readFile(new URL('../src/main/index.ts', import.meta.url), 'utf8')
 ).replaceAll('\r\n', '\n')
@@ -83,12 +85,19 @@ test('the visible window keeps the ordinary render policy during recording', () 
   assert.doesNotMatch(recordVideoBody, /disableRecordingRender\(\)/)
 })
 
-test('offscreen recording keeps the captured aspect ratio and pipes raw frames into the encoder', () => {
+test('offscreen recording captures at the output size and pipes raw frames into the encoder', () => {
+  assert.doesNotMatch(mainSource, /offscreenCaptureSize/)
+  assert.doesNotMatch(mainSource, /workAreaSize/)
   assert.match(
     mainSource,
-    /const capture = offscreenCaptureSize\(\r?\n\s+script\.width,\r?\n\s+script\.height,\r?\n\s+workArea\.width,\r?\n\s+workArea\.height\r?\n\s+\)/
+    /function createRecorderWindowSizedForOutput\(width: number, height: number\): BrowserWindow/
   )
-  assert.match(mainSource, /width: capture\.width,/)
+  assert.match(
+    mainSource,
+    /frame: false,\r?\n\s+width: OFFSCREEN_BOOTSTRAP_WIDTH,\r?\n\s+height: OFFSCREEN_BOOTSTRAP_HEIGHT,/
+  )
+  assert.match(mainSource, /window\.setContentSize\(width, height\)/)
+  assert.match(mainSource, /createRecorderWindowSizedForOutput\(script\.width, script\.height\)/)
   assert.doesNotMatch(mainSource, /image\.resize\(/)
   assert.match(mainSource, /const bitmap = image\.toBitmap\(\)/)
   assert.match(mainSource, /bitmap\.length !== size\.width \* size\.height \* 4/)
@@ -97,7 +106,28 @@ test('offscreen recording keeps the captured aspect ratio and pipes raw frames i
   assert.match(mainSource, /'-i',\r?\n\s+'pipe:0',/)
   assert.match(
     mainSource,
-    /scale=\$\{script\.width\}:\$\{script\.height\}:force_original_aspect_ratio=decrease:flags=lanczos,pad=\$\{script\.width\}:\$\{script\.height\}:\(ow-iw\)\/2:\(oh-ih\)\/2:color=black`/
+    /const resamplesToOutput = width !== script\.width \|\| height !== script\.height/
+  )
+  assert.match(
+    mainSource,
+    /\.\.\.\(videoFilters\.length > 0 \? \['-vf', videoFilters\.join\(','\)\] : \[\]\)/
+  )
+  assert.match(
+    mainSource,
+    /`scale=\$\{script\.width\}:\$\{script\.height\}:force_original_aspect_ratio=decrease:flags=lanczos`,/
+  )
+  assert.match(
+    mainSource,
+    /`pad=\$\{script\.width\}:\$\{script\.height\}:\(ow-iw\)\/2:\(oh-ih\)\/2:color=black`/
+  )
+  assert.match(
+    mainSource,
+    /\} else if \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\) \{\r?\n\s+captureSizeVaried = true\r?\n\s+return\r?\n\s+\}/
+  )
+  assert.match(mainSource, /离屏采集尺寸在录制中发生变化，已丢弃尺寸不一致的帧/)
+  assert.match(
+    mainSource,
+    /offscreenVideoEncoderArgs\(\s*normalizePerformanceMode\(script\.performanceMode\),\s*outputFps\s*\)/
   )
   assert.match(mainSource, /logger\.info\(\r?\n\s+'recording',\r?\n\s+`离屏采集/)
   assert.doesNotMatch(mainSource, /toJPEG/)
@@ -196,17 +226,39 @@ test('offscreen recording resolves the bundled LGPL encoder without the retired 
 test('the bundled encoder encodes H.264 with libopenh264 and keeps libx264 out', () => {
   assert.match(
     ffmpegSource,
-    /export const offscreenVideoEncoderArgs = \['-c:v', 'libopenh264', '-profile:v', 'high', '-b:v', '2M'\]/
+    /export function offscreenVideoEncoderArgs\(mode: PerformanceMode, fps: number\): string\[\]/
   )
+  assert.match(ffmpegSource, /if \(mode === 'fluent'\) \{\r?\n\s*return 4_000_000/)
+  assert.match(ffmpegSource, /if \(mode === 'quality'\) \{\r?\n\s*return 12_000_000/)
+  assert.match(ffmpegSource, /return 8_000_000/)
+  assert.doesNotMatch(ffmpegSource, /\[mode\]/)
+  assert.match(ffmpegSource, /'-c:v',\r?\n\s*'libopenh264',\r?\n\s*'-profile:v',\r?\n\s*'high',/)
   assert.match(
     ffmpegSource,
     /export function resolveFfmpegBinary\(\r?\n\s*appPath: string,\r?\n\s*resourcesPath: string,\r?\n\s*packaged: boolean,\r?\n\s*platform: string = process\.platform\r?\n\s*\): string/
   )
   assert.doesNotMatch(ffmpegSource, /libx264/)
+  assert.match(ffmpegSource, /'-b:v',\r?\n\s*String\(bitrate\),\r?\n\s*'-g',/)
   assert.match(
     mainSource,
-    /'-an',\r?\n\s*\.\.\.offscreenVideoEncoderArgs,\r?\n\s*'-pix_fmt',\r?\n\s*'yuv420p',\r?\n\s*'-movflags',\r?\n\s*'\+faststart'/
+    /'-an',\s*\.\.\.offscreenVideoEncoderArgs\(\s*normalizePerformanceMode\(script\.performanceMode\),\s*outputFps\s*\),\s*'-pix_fmt',\s*'yuv420p',\s*'-movflags',\s*'\+faststart'/
   )
+})
+
+test('the encoder bitrate tiers by performance mode and the GOP tracks the frame rate', () => {
+  const argumentAfter = (flag, mode, fps) => {
+    const args = offscreenVideoEncoderArgs(mode, fps)
+    return args[args.indexOf(flag) + 1]
+  }
+  assert.equal(argumentAfter('-b:v', 'fluent', 30), '4000000')
+  assert.equal(argumentAfter('-b:v', 'balanced', 30), '8000000')
+  assert.equal(argumentAfter('-b:v', 'quality', 30), '12000000')
+  assert.equal(argumentAfter('-g', 'balanced', 24), '48')
+  assert.equal(argumentAfter('-g', 'balanced', 30), '60')
+  assert.equal(argumentAfter('-g', 'balanced', 60), '120')
+  assert.equal(argumentAfter('-g', 'balanced', Number.NaN), '60')
+  assert.equal(argumentAfter('-g', 'balanced', 0), '60')
+  assert.equal(argumentAfter('-g', 'balanced', -10), '60')
 })
 
 test('offscreen recording applies the authored terrain and scene state', () => {
@@ -374,7 +426,7 @@ test('the recording script carries the annotation styling', () => {
 
 test('offscreen annotations reuse the in-app shape styling', () => {
   assert.match(offscreenSource, /from '\.\/lib\/shapeGraphics'/)
-  assert.match(offscreenSource, /options\.point = pointGraphics\(color\)/)
+  assert.match(offscreenSource, /options\.point = pointGraphics\(color, annotationScale\)/)
   assert.match(offscreenSource, /options\.polygon = polygonGraphics\(color, hierarchy\)/)
   assert.match(
     offscreenSource,
@@ -397,15 +449,16 @@ test('offscreen capture renders without multisampling', () => {
   assert.match(offscreenSource, /viewer\.scene\.msaaSamples = 1/)
 })
 
-test('the visible mirror reduces its resolution during recording and restores it after', () => {
-  assert.match(scenePlayerSource, /const RECORDING_MIRROR_RESOLUTION_SCALE = 0\.6/)
+test('the visible mirror keeps the device pixel ratio during recording', () => {
+  assert.doesNotMatch(scenePlayerSource, /RECORDING_MIRROR_RESOLUTION_SCALE/)
+  assert.doesNotMatch(scenePlayerSource, /resolutionScale/)
   assert.match(
     scenePlayerSource,
-    /const previousMirrorResolutionScale = current\.resolutionScale\r?\n\s+const previousPerformanceMode = useGlobeStore\.getState\(\)\.performanceMode\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(true\)\r?\n\s+current\.resolutionScale = RECORDING_MIRROR_RESOLUTION_SCALE/
+    /useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(true\)\r?\n\s+failureStore\.registerRetry\('recording'/
   )
   assert.match(
     scenePlayerSource,
-    /saveOffscreenRecording\(script\)\.finally\(\(\) => \{\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(false\)\r?\n\s+if \(!current\.isDestroyed\(\)\) \{\r?\n\s+const mode = useGlobeStore\.getState\(\)\.performanceMode\r?\n\s+current\.resolutionScale =\r?\n\s+mode === previousPerformanceMode\r?\n\s+\? previousMirrorResolutionScale\r?\n\s+: performanceBudget\(mode\)\.resolutionScale/
+    /saveOffscreenRecording\(script\)\.finally\(\(\) => \{\r?\n\s+useGlobeStore\.getState\(\)\.setRecordingMirrorActive\(false\)\r?\n\s+unsubscribeProgress\(\)/
   )
 })
 

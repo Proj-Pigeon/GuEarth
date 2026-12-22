@@ -45,7 +45,7 @@ function rawVideoArgs(width, height, fps) {
     '-vf',
     `scale=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}:(ow-iw)/2:(oh-ih)/2:color=black`,
     '-an',
-    ...offscreenVideoEncoderArgs,
+    ...offscreenVideoEncoderArgs('balanced', fps),
     '-pix_fmt',
     'yuv420p',
     '-movflags',
