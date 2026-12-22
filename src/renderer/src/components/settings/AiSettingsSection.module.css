@@ -127,6 +127,20 @@
   font-size: 13px;
 }
 
+.promptCachingControl {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.promptCachingHint {
+  color: var(--ink-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .keyRow {
   display: flex;
   flex: 1;

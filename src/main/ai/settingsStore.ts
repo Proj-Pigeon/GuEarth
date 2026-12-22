@@ -71,7 +71,15 @@ function normalizeProvider(value: unknown): AiProviderConfig | null {
         .filter((model): model is AiModelConfig => model !== null)
         .slice(0, maxModelsPerProvider)
     : []
-  return { id, name, protocol, baseUrl, models }
+  const promptCaching = typeof value.promptCaching === 'boolean' ? value.promptCaching : undefined
+  return {
+    id,
+    name,
+    protocol,
+    baseUrl,
+    models,
+    ...(promptCaching === undefined ? {} : { promptCaching })
+  }
 }
 
 export function normalizeAiSettings(value: unknown): AiSettings {

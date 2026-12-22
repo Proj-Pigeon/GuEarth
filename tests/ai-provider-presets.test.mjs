@@ -80,6 +80,8 @@ test('official providers requested for presets ship with their endpoints and mod
   assert.ok(anthropic)
   assert.equal(anthropic.protocol, 'anthropic')
   assert.equal(anthropic.baseUrl, 'https://api.anthropic.com')
+  assert.equal(anthropic.promptCaching, true)
+  assert.equal(buildPresetProvider(anthropic, 'anthropic-abc123').promptCaching, true)
 })
 
 test('buildPresetProvider copies models so later draft edits do not mutate presets', () => {

@@ -7,6 +7,7 @@ export interface AiProviderPreset {
   protocol: AiProviderConfig['protocol']
   baseUrl: string
   models: readonly AiModelConfig[]
+  promptCaching?: boolean
 }
 
 interface PresetModelOptions {
@@ -108,6 +109,7 @@ export const AI_PROVIDER_PRESETS: readonly AiProviderPreset[] = [
     description: 'Anthropic 官方 API',
     protocol: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
+    promptCaching: true,
     models: [
       presetModel('claude-sonnet-5-5', 'Claude Sonnet 5.5', {
         contextWindow: 1_000_000,
@@ -180,7 +182,8 @@ export function buildPresetProvider(preset: AiProviderPreset, id: string): AiPro
     name: preset.name,
     protocol: preset.protocol,
     baseUrl: preset.baseUrl,
-    models: preset.models.map(model => ({ ...model }))
+    models: preset.models.map(model => ({ ...model })),
+    ...(preset.promptCaching === undefined ? {} : { promptCaching: preset.promptCaching })
   }
 }
 

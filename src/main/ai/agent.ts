@@ -24,6 +24,7 @@ import type {
   AiTokenUsage,
   AiToolDefinition
 } from '../../preload'
+import { anthropicPromptCachingEnabled } from '../../shared/aiSettings'
 import { readProviderKey } from '../keyVault'
 import { poiStatistics, searchPlaces } from './amap'
 import type { AiChatHistoryStore } from './chatHistoryStore'
@@ -43,7 +44,8 @@ import {
   mergeAnthropicUsage,
   openAiPromptCacheKey,
   parseOpenAiUsage,
-  streamOptionsRejected
+  streamOptionsRejected,
+  toolChoiceRejected
 } from './promptCache'
 import type { AnthropicPromptCaching, AnthropicUsageParts } from './promptCache'
 import { searchWeb } from './search'
@@ -1302,7 +1304,9 @@ async function runModelTurn(options: {
   const runTurn = provider.protocol === 'anthropic' ? runAnthropicTurn : runOpenAiTurn
   const invoke = async (
     requestMessages: WireMessage[],
-    promptCaching: AnthropicPromptCaching
+    requestPromptCaching: AnthropicPromptCaching,
+    requestTools: AiToolDefinition[],
+    requestToolChoice: 'auto' | 'none' | undefined
   ): Promise<RequestResult> => {
     const startedAt = Date.now()
     try {
@@ -1311,9 +1315,9 @@ async function runModelTurn(options: {
         model,
         apiKey,
         messages: requestMessages,
-        tools,
-        toolChoice,
-        promptCaching,
+        tools: requestTools,
+        toolChoice: requestToolChoice,
+        promptCaching: requestPromptCaching,
         promptCacheKey,
         signal,
         onTextDelta: text => emit(sender, { sessionId, type: 'text-delta', text }),
@@ -1326,7 +1330,7 @@ async function runModelTurn(options: {
         model,
         apiKey,
         requestMessages,
-        tools,
+        requestTools,
         startedAt,
         result
       )
@@ -1338,7 +1342,7 @@ async function runModelTurn(options: {
         model,
         apiKey,
         requestMessages,
-        tools,
+        requestTools,
         startedAt,
         undefined,
         error
@@ -1347,12 +1351,16 @@ async function runModelTurn(options: {
     }
   }
   let activeMessages = messages
-  let promptCaching: AnthropicPromptCaching = provider.protocol === 'anthropic' ? 'auto' : 'none'
+  let activeTools = tools
+  let activeToolChoice = toolChoice
+  let promptCaching: AnthropicPromptCaching = anthropicPromptCachingEnabled(provider)
+    ? 'auto'
+    : 'none'
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await invoke(activeMessages, promptCaching)
+      return await invoke(activeMessages, promptCaching, activeTools, activeToolChoice)
     } catch (error) {
-      if (signal.aborted || attempt >= 4) {
+      if (signal.aborted || attempt >= 5) {
         throw error
       }
       if (promptCaching !== 'none' && cacheControlRejected(error)) {
@@ -1363,6 +1371,11 @@ async function runModelTurn(options: {
         activeMessages = activeMessages.map(message =>
           message.image ? { ...message, image: undefined } : message
         )
+        continue
+      }
+      if (activeToolChoice === 'none' && activeTools.length > 0 && toolChoiceRejected(error)) {
+        activeTools = []
+        activeToolChoice = undefined
         continue
       }
       throw error

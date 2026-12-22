@@ -186,6 +186,7 @@ export interface AiProviderConfig {
   protocol: AiProtocol
   baseUrl: string
   models: AiModelConfig[]
+  promptCaching?: boolean
 }
 
 export interface AiModelImportRequest {

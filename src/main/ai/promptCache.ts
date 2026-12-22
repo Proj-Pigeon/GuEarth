@@ -146,3 +146,13 @@ export function streamOptionsRejected(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error)
   return /stream_options|include_usage/i.test(message)
 }
+
+export function toolChoiceRejected(error: unknown): boolean {
+  if (error instanceof Error && error.name === 'StreamError') {
+    return false
+  }
+  const message = error instanceof Error ? error.message : String(error)
+  return /tool_choice|tool choice|http 400|unrecognized|unknown (?:field|parameter|argument)|unsupported|extra (?:inputs|fields)|additional propert/i.test(
+    message
+  )
+}

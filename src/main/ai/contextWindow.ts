@@ -21,6 +21,30 @@ export function messageTokenCost(message: TokenizedMessage): number {
   )
 }
 
+function alignedTrimStart(messages: readonly TokenizedMessage[], start: number): number {
+  const first = messages.at(start)
+  if (first?.role !== 'tool') {
+    return start
+  }
+  let anchor = start - 1
+  while (anchor >= 0) {
+    const role = messages.at(anchor)?.role
+    if (role !== 'tool' && role !== 'system') {
+      break
+    }
+    anchor -= 1
+  }
+  const previous = messages.at(anchor)
+  if (previous?.role === 'assistant' && (previous.toolCalls?.length ?? 0) > 0) {
+    return anchor
+  }
+  let next = start
+  while (next < messages.length && messages.at(next)?.role === 'tool') {
+    next += 1
+  }
+  return next
+}
+
 export function historyTrimStart(
   messages: readonly TokenizedMessage[],
   contextWindow: number
@@ -44,7 +68,7 @@ export function historyTrimStart(
     kept += 1
     trailing += 1
   }
-  return messages.length - trailing
+  return alignedTrimStart(messages, messages.length - trailing)
 }
 
 export function messagesFromTrimStart<T extends TokenizedMessage>(

@@ -190,6 +190,19 @@ test('preset instance ids still match the catalog family for metadata', async ()
               limit: { context: 20_000 }
             }
           }
+        },
+        reseller: {
+          id: 'reseller',
+          name: 'Reseller',
+          models: {
+            'claude-1': {
+              id: 'claude-1',
+              name: 'Claude 1 Resold',
+              reasoning: true,
+              reasoning_options: [{ type: 'effort', values: ['low', 'high'] }],
+              limit: { context: 64_000 }
+            }
+          }
         }
       })
     }
@@ -205,6 +218,7 @@ test('preset instance ids still match the catalog family for metadata', async ()
   )
   assert.equal(result.models[0].matched, true)
   assert.equal(result.models[0].contextWindow, 20_000)
+  assert.equal(result.models[0].label, 'Claude 1')
 })
 
 test('model group compatibility matches the model name after the first slash', async () => {

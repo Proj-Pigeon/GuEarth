@@ -54,6 +54,7 @@ import type {
   AiThinkingLevel,
   ProviderCredentialStatus
 } from '../../../../preload'
+import { anthropicPromptCachingEnabled } from '../../../../shared/aiSettings'
 import MemorySettings from '../MemorySettings'
 import SearchProviderSettings from '../SearchProviderSettings'
 
@@ -184,6 +185,8 @@ export function AiSettingsSection({
   const [modelDraft, setModelDraft] = useState<AiModelConfig>(EMPTY_MODEL_DRAFT)
 
   const importRequestIdRef = useRef(0)
+  const credentialStatusSeqRef = useRef(0)
+  const credentialStatusVersionsRef = useRef(new Map<string, number>())
   const latestDraftsRef = useRef({
     providers: draftProviders,
     activeChoice,
@@ -265,6 +268,7 @@ export function AiSettingsSection({
 
   const refreshCredentialStatuses = useCallback(
     async (providers: AiDraftProvider[]): Promise<void> => {
+      const batchSeq = credentialStatusSeqRef.current
       const entries: [string, ProviderCredentialStatus][] = []
       for (const provider of providers) {
         try {
@@ -276,17 +280,41 @@ export function AiSettingsSection({
           entries.push([provider.id, { configured: false, updatedAt: null }])
         }
       }
-      setCredentialStatuses(Object.fromEntries(entries))
+      setCredentialStatuses(previous => {
+        const next = { ...previous }
+        for (const [providerId, status] of entries) {
+          if ((credentialStatusVersionsRef.current.get(providerId) ?? 0) > batchSeq) {
+            continue
+          }
+          next[providerId] = status
+        }
+        return next
+      })
+    },
+    []
+  )
+
+  const commitCredentialStatus = useCallback(
+    (providerId: string, status: ProviderCredentialStatus): void => {
+      credentialStatusSeqRef.current += 1
+      credentialStatusVersionsRef.current.set(providerId, credentialStatusSeqRef.current)
+      setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
     },
     []
   )
 
   const refreshProviderCredentialStatus = useCallback(async (providerId: string): Promise<void> => {
+    credentialStatusSeqRef.current += 1
+    const seq = credentialStatusSeqRef.current
+    credentialStatusVersionsRef.current.set(providerId, seq)
     let status: ProviderCredentialStatus
     try {
       status = await window.guEarth.settings.hasProviderApiKey(credentialId(providerId))
     } catch {
       status = { configured: false, updatedAt: null }
+    }
+    if ((credentialStatusVersionsRef.current.get(providerId) ?? 0) !== seq) {
+      return
     }
     setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
   }, [])
@@ -869,13 +897,13 @@ export function AiSettingsSection({
     const providerId = selectedProvider.id
     try {
       const status = await window.guEarth.settings.setProviderApiKey(credentialId(providerId), key)
-      setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
+      commitCredentialStatus(providerId, status)
       setApiKeyDraft('')
       toast.success('API Key 已保存')
     } catch (error) {
       toast.error(error instanceof Error ? '密钥保存失败：系统安全存储不可用' : '密钥保存失败')
     }
-  }, [apiKeyDraft, selectedProvider, toast])
+  }, [apiKeyDraft, commitCredentialStatus, selectedProvider, toast])
 
   const clearApiKey = useCallback(async (): Promise<void> => {
     if (!selectedProvider) {
@@ -884,12 +912,12 @@ export function AiSettingsSection({
     const providerId = selectedProvider.id
     try {
       const status = await window.guEarth.settings.clearProviderApiKey(credentialId(providerId))
-      setCredentialStatuses(previous => ({ ...previous, [providerId]: status }))
+      commitCredentialStatus(providerId, status)
       toast.success('API Key 已清除')
     } catch {
       toast.error('API Key 清除失败')
     }
-  }, [selectedProvider, toast])
+  }, [commitCredentialStatus, selectedProvider, toast])
 
   const toggleSocratic = useCallback(
     async (value: boolean): Promise<void> => {
@@ -949,6 +977,7 @@ export function AiSettingsSection({
         name: provider.name.trim(),
         protocol: provider.protocol,
         baseUrl: provider.baseUrl.trim(),
+        ...(provider.promptCaching === undefined ? {} : { promptCaching: provider.promptCaching }),
         models: provider.models
           .filter(model => model.id.trim())
           .map(model => ({
@@ -1118,6 +1147,7 @@ export function AiSettingsSection({
               variant='dashed'
               block
               icon={<PlusIcon className='size-3.5' />}
+              disabled={settingsLocked}
               onClick={() => {
                 setProviderPickerOpen(true)
               }}
@@ -1150,6 +1180,24 @@ export function AiSettingsSection({
                   }}
                 />
               </div>
+              {selectedProvider.protocol === 'anthropic' && (
+                <div className={styles.fieldRow}>
+                  <label className={styles.fieldLabel}>提示缓存</label>
+                  <div className={styles.promptCachingControl}>
+                    <Switch
+                      checked={anthropicPromptCachingEnabled(selectedProvider)}
+                      size='sm'
+                      aria-label='Anthropic 提示缓存'
+                      onChange={promptCaching => {
+                        updateSelectedProvider(provider => ({ ...provider, promptCaching }))
+                      }}
+                    />
+                    <span className={styles.promptCachingHint}>
+                      自动缓存与系统提示词断点；不支持的兼容网关请关闭
+                    </span>
+                  </div>
+                </div>
+              )}
               <div className={styles.fieldRow}>
                 <label className={styles.fieldLabel}>接口地址</label>
                 <Input

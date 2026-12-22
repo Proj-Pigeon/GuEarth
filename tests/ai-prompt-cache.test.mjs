@@ -23,8 +23,10 @@ const {
   mergeAnthropicUsage,
   openAiPromptCacheKey,
   parseOpenAiUsage,
-  streamOptionsRejected
+  streamOptionsRejected,
+  toolChoiceRejected
 } = await import('../src/main/ai/promptCache.ts')
+const { anthropicPromptCachingEnabled } = await import('../src/shared/aiSettings.ts')
 const { MEMORY_GUIDANCE, buildMemorySystemSection, selectMemoriesForPrompt } =
   await import('../src/main/ai/memoryContext.ts')
 const { historyTrimStart, messagesFromTrimStart, trimHistory } =
@@ -144,6 +146,44 @@ test('prompt cache key is only sent to OpenAI official hosts', () => {
   assert.equal(openAiPromptCacheKey('https://api.openai.com/v1', 'x'.repeat(80)), 'x'.repeat(64))
 })
 
+test('Anthropic prompt caching is opt-in for custom gateways and on by default only for official', () => {
+  assert.equal(
+    anthropicPromptCachingEnabled({ protocol: 'anthropic', baseUrl: 'https://api.anthropic.com' }),
+    true
+  )
+  assert.equal(
+    anthropicPromptCachingEnabled({
+      protocol: 'anthropic',
+      baseUrl: 'https://api.anthropic.com',
+      promptCaching: false
+    }),
+    false
+  )
+  assert.equal(
+    anthropicPromptCachingEnabled({
+      protocol: 'anthropic',
+      baseUrl: 'https://claude-proxy.example.com'
+    }),
+    false
+  )
+  assert.equal(
+    anthropicPromptCachingEnabled({
+      protocol: 'anthropic',
+      baseUrl: 'https://claude-proxy.example.com',
+      promptCaching: true
+    }),
+    true
+  )
+  assert.equal(
+    anthropicPromptCachingEnabled({
+      protocol: 'openai',
+      baseUrl: 'https://api.deepseek.com',
+      promptCaching: true
+    }),
+    false
+  )
+})
+
 test('compatibility fallbacks only trigger for rejected cache fields or stream options', () => {
   assert.equal(
     cacheControlRejected(
@@ -164,6 +204,13 @@ test('compatibility fallbacks only trigger for rejected cache fields or stream o
   )
   assert.equal(streamOptionsRejected(new Error('include_usage is not supported')), true)
   assert.equal(streamOptionsRejected(new Error('HTTP 429 rate limited')), false)
+  assert.equal(toolChoiceRejected(new Error('HTTP 400: tool_choice is not supported')), true)
+  assert.equal(toolChoiceRejected(new Error('Unrecognized request argument: tool_choice')), true)
+  assert.equal(
+    toolChoiceRejected(Object.assign(new Error('tool_choice rejected'), { name: 'StreamError' })),
+    false
+  )
+  assert.equal(toolChoiceRejected(new Error('HTTP 429 rate limited')), false)
 })
 
 test('memory system section stays deterministic and keeps guidance static', () => {
@@ -224,6 +271,32 @@ test('history trim boundary computed once stays stable while new tool messages a
   assert.deepEqual(nextTrimmed.slice(0, trimmed.length), trimmed)
   assert.equal(nextTrimmed.length, trimmed.length + 2)
   assert.deepEqual(trimHistory(messages, 100_000), trimmed)
+})
+
+test('history trim keeps the assistant tool-call anchor instead of orphaning tool results', () => {
+  const toolCalls = [1, 2, 3, 4].map(index => ({
+    arguments: JSON.stringify({ index })
+  }))
+  const messages = [
+    { role: 'system', content: '系统' },
+    { role: 'user', content: '旧问题' },
+    { role: 'assistant', content: '', toolCalls },
+    { role: 'tool', content: 'a'.repeat(3500) },
+    { role: 'tool', content: 'a'.repeat(3500) },
+    { role: 'tool', content: 'a'.repeat(3500) },
+    { role: 'tool', content: 'a'.repeat(3500) },
+    { role: 'user', content: '新问题' }
+  ]
+  const start = historyTrimStart(messages, 4000)
+  const trimmed = messagesFromTrimStart(messages, start)
+  assert.equal(trimmed[0].role, 'system')
+  assert.equal(trimmed[1].role, 'assistant')
+  assert.equal(trimmed[1].toolCalls?.length, 4)
+  assert.equal(
+    trimmed.some(message => message.role === 'tool'),
+    true
+  )
+  assert.notEqual(trimmed.find(message => message.role !== 'system')?.role, 'tool')
 })
 
 test('telemetry sanitizer strips the memory system section', () => {
