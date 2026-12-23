@@ -115,9 +115,13 @@ test('model family rules cover common custom model ids', () => {
     ['yi', 'yi'],
     ['01-ai/Yi-34B-Chat', 'yi'],
     ['01-ai_Yi-34B-Chat', 'yi'],
+    ['01-ai/Yi-34B-Chat-GPTQ', 'yi'],
     ['gpt-4-yi', 'openai'],
     ['gpt-4-yi-large', 'openai'],
+    ['gpt4', 'openai'],
+    ['llama-2-7b-gptq', 'meta'],
     ['spark-max', 'spark'],
+    ['spark-max-GPTQ', 'spark'],
     ['chatglm3-6b', 'zhipu'],
     ['my-local-model', null]
   ]
@@ -134,6 +138,7 @@ test('label acts as a fallback while the model id takes precedence', () => {
   assert.equal(resolveModelIconFamily('custom-model', '零一万物 Yi-Large'), 'yi')
   assert.equal(resolveModelIconFamily('custom-model', 'GPT-4 Yi'), 'openai')
   assert.equal(resolveModelIconFamily('custom-model', 'GPT-4 Yi Large'), 'openai')
+  assert.equal(resolveModelIconFamily('custom-model', 'GPTQ'), null)
   assert.equal(resolveModelIconFamily('custom-model', '未知模型'), null)
 })
 
