@@ -114,6 +114,17 @@
   margin: 12px 0 14px;
 }
 
+.contextUsage {
+  margin: -4px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .contextLegendRow {
   display: flex;
   align-items: center;

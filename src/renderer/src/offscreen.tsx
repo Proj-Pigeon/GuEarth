@@ -7,6 +7,11 @@ import { createRoot } from 'react-dom/client'
 
 import { normalizePerformanceMode, performanceBudget } from '../../common/performanceBudget'
 import type { PerformanceMode } from '../../common/performanceBudget'
+import {
+  overlayRasterScale,
+  recordingGeometryScale,
+  scaledRecordingFontSize
+} from '../../common/recordingAnnotationScale'
 import type {
   OffscreenPrewarmQuality,
   OffscreenRecordingProgress,
@@ -19,7 +24,11 @@ import HuLineOverlay from './components/HuLineOverlay'
 import TyphoonOverlay from './components/TyphoonOverlay'
 import WalkerCirculationOverlay from './components/WalkerCirculationOverlay'
 import WindParticles from './components/WindParticles'
-import { createBasemapImageryProvider } from './composables/basemapImagery'
+import {
+  createBasemapCompanionProviders,
+  createBasemapImageryProvider
+} from './composables/basemapImagery'
+import type { BasemapCompanionKind } from './composables/basemapImagery'
 import { ensureSeaLevelSamples } from './composables/seaLevelSampling'
 import { useThematicLayers } from './composables/useThematicLayers'
 import { visibleThematicLayers } from './lib/nightBasemap'
@@ -131,7 +140,13 @@ const overlayRoot = createRoot(overlayLayer)
 overlayRoot.render(<OffscreenOverlays viewer={viewer} />)
 
 const imageryLayers = new Map<string, Cesium.ImageryLayer>()
+const companionImageryLayers = new Map<
+  string,
+  { kind: BasemapCompanionKind; layer: Cesium.ImageryLayer }[]
+>()
 const failedImageryKeys = new Set<string>()
+let tiandituAnnotationsEnabled = true
+let tiandituBoundariesEnabled = true
 let visibleAnnotations: Cesium.Entity[] = []
 const drapedAnnotations = new Map<Cesium.Entity, Cesium.Cartographic[]>()
 let drapeRefreshTimer: number | undefined
@@ -150,6 +165,7 @@ let advanceResolve: (() => void) | null = null
 let currentTitle = ''
 let currentNarration = ''
 let terrainLighting = false
+let recordingOutputHeight = 0
 
 function requestSkipPrewarm(): void {
   prewarmSkipped = true
@@ -166,6 +182,15 @@ function applyRecordingBudget(script: OffscreenRecordingScript): void {
   viewer.scene.globe.tileCacheSize = budget.tileCacheSize
   viewer.scene.globe.depthTestAgainstTerrain = budget.depthTestAgainstTerrain
   viewer.scene.msaaSamples = 1
+  viewer.scene.requestRender()
+}
+
+function drawnFrameHeight(): number {
+  return Math.max(2, viewer.canvas.clientHeight || window.innerHeight)
+}
+
+function applyRecordingAnnotationScale(outputHeight: number): void {
+  recordingOutputHeight = outputHeight
   viewer.scene.requestRender()
 }
 
@@ -222,8 +247,11 @@ function resizeOverlay(): void {
   if (!overlayCanvas) {
     return
   }
-  const width = Math.max(2, viewer.canvas.clientWidth || window.innerWidth)
-  const height = Math.max(2, viewer.canvas.clientHeight || window.innerHeight)
+  const cssWidth = Math.max(2, viewer.canvas.clientWidth || window.innerWidth)
+  const cssHeight = drawnFrameHeight()
+  const rasterScale = overlayRasterScale(recordingOutputHeight, cssHeight)
+  const width = Math.max(2, Math.round(cssWidth * rasterScale))
+  const height = Math.max(2, Math.round(cssHeight * rasterScale))
   if (overlayCanvas.width !== width || overlayCanvas.height !== height) {
     overlayCanvas.width = width
     overlayCanvas.height = height
@@ -306,6 +334,8 @@ function scheduleDrapeRefresh(): void {
 function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void {
   clearAnnotations()
   const entities: Cesium.Entity[] = []
+  const frameHeight = drawnFrameHeight()
+  const annotationScale = recordingGeometryScale(frameHeight)
   for (const annotation of script.annotations.filter(entry => entry.sceneId === sceneId)) {
     const shape: ShapeVisual = {
       kind: annotation.kind,
@@ -314,9 +344,9 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
       color: annotation.color,
       textColor: annotation.textColor,
       fontFamily: annotation.fontFamily,
-      fontSize: annotation.fontSize,
+      fontSize: scaledRecordingFontSize(annotation.fontSize, frameHeight),
       textFrame: annotation.textFrame,
-      lineWidth: annotation.lineWidth
+      lineWidth: annotation.lineWidth * annotationScale
     }
     const cartesians = shape.positions.map(toCartesian)
     if (cartesians.length === 0) {
@@ -327,7 +357,7 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
     let drapedPath: Cesium.Cartographic[] | undefined
     if (shape.kind === 'point') {
       options.position = surfacePosition(cartesians[0])
-      options.point = pointGraphics(color)
+      options.point = pointGraphics(color, annotationScale)
     } else {
       options.position = surfacePosition(centroidOf(cartesians))
       if (shape.kind === 'polygon') {
@@ -347,7 +377,7 @@ function addAnnotations(script: OffscreenRecordingScript, sceneId: string): void
         drapedPath = polyline.drapedPath
       }
     }
-    const label = shapeLabelOptions(shape, cartesians)
+    const label = shapeLabelOptions(shape, cartesians, undefined, annotationScale)
     if (label) {
       options.label = label
     }
@@ -372,14 +402,31 @@ async function applySnapshot(snapshot: TeachingScene['snapshot']): Promise<void>
   if (!imageryLayers.has(imageryKey) && !failedImageryKeys.has(imageryKey)) {
     try {
       const provider = createBasemapImageryProvider(basemapId, styleId)
-      imageryLayers.set(imageryKey, viewer.imageryLayers.addImageryProvider(provider, 0))
+      const baseLayer = viewer.imageryLayers.addImageryProvider(provider, 0)
+      imageryLayers.set(imageryKey, baseLayer)
+      const companionSpecs = createBasemapCompanionProviders(basemapId)
+      if (companionSpecs.length > 0) {
+        const added = companionSpecs.map((spec, offset) => ({
+          kind: spec.kind,
+          layer: viewer.imageryLayers.addImageryProvider(spec.provider, offset + 1)
+        }))
+        companionImageryLayers.set(imageryKey, added)
+      }
     } catch {
       failedImageryKeys.add(imageryKey)
-      reportNotice(`录制画面的底图「${basemapId}」加载失败，成片可能缺少地图底图`)
+      reportNotice(`录制画面的底图“${basemapId}”加载失败，成片可能缺少地图底图`)
     }
   }
   imageryLayers.forEach((layer, id) => {
     layer.show = id === imageryKey
+  })
+  companionImageryLayers.forEach((companions, id) => {
+    const active = id === imageryKey
+    for (const entry of companions) {
+      entry.layer.show =
+        active &&
+        (entry.kind === 'boundary' ? tiandituBoundariesEnabled : tiandituAnnotationsEnabled)
+    }
   })
   const climateStore = useClimateStore.getState()
   const solarStore = useSolarStore.getState()
@@ -568,6 +615,17 @@ async function prepare(script: OffscreenRecordingScript): Promise<void> {
   viewer.resize()
   applyRecordingOverlaysPaused(false)
   applyRecordingBudget(script)
+  applyRecordingAnnotationScale(script.height)
+  if (typeof window.guEarth?.settings?.get === 'function') {
+    try {
+      const currentSettings = await window.guEarth.settings.get()
+      tiandituAnnotationsEnabled = currentSettings.tiandituAnnotations !== false
+      tiandituBoundariesEnabled = currentSettings.tiandituBoundaries !== false
+    } catch {
+      tiandituAnnotationsEnabled = true
+      tiandituBoundariesEnabled = true
+    }
+  }
   const views = recordingPrewarmViews(script.scenes)
   const originalScreenSpaceError = viewer.scene.globe.maximumScreenSpaceError
   centerTarget = script.centerTarget
@@ -597,6 +655,7 @@ async function play(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   advancePending = false
   viewer.resize()
+  applyRecordingAnnotationScale(script.height)
   try {
     for (const [index, scene] of script.scenes.entries()) {
       reportProgress('recording', index, script.scenes.length)

@@ -79,6 +79,24 @@
   margin-top: 8px;
 }
 
+.sourceBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sourceLabel {
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.sourceAlert {
+  margin-bottom: 10px;
+}
+
 .basemapList {
   display: flex;
   flex-direction: column;
@@ -159,6 +177,12 @@
   min-width: 0;
 }
 
+.providerTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .providerName {
   color: var(--ink);
   font-size: 14px;
@@ -169,4 +193,25 @@
   color: var(--ink-tertiary);
   font-size: 12px;
   line-height: 18px;
+}
+
+.modalAlert {
+  margin-top: 10px;
+}
+
+.modalToggleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+.modalToggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 20px;
 }

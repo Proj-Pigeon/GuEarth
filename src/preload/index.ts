@@ -17,6 +17,7 @@ import type { PoiStatisticsRequest, PoiStatisticsResult } from '../common/poiSta
 import type { EnsoPhase } from '../common/thematicState'
 import { isThemeMode } from '../common/themeMode'
 import type { ResolvedTheme, ThemeMode } from '../common/themeMode'
+import type { TiandituKeyType } from '../common/tianditu'
 import type {
   MirrorEndpointId,
   MirrorEndpointPreference,
@@ -48,6 +49,11 @@ export interface GuEarthSettings {
   themeMode: ThemeMode
   networkProxy: string
   providerStyles: Record<string, string>
+  categoryProviders: Record<string, string>
+  tiandituAnnotations: boolean
+  tiandituBoundaries: boolean
+  tiandituKeyType: TiandituKeyType
+  tiandituReferer: string
   providerCredentials: Record<string, ProviderCredentialStatus>
   sceneMode: '2D' | '3D'
   performanceMode: PerformanceMode
@@ -70,6 +76,11 @@ export interface GuEarthSettingsPatch {
   themeMode?: ThemeMode
   networkProxy?: string
   providerStyles?: Record<string, string>
+  categoryProviders?: Record<string, string>
+  tiandituAnnotations?: boolean
+  tiandituBoundaries?: boolean
+  tiandituKeyType?: TiandituKeyType
+  tiandituReferer?: string
   sceneMode?: '2D' | '3D'
   performanceMode?: PerformanceMode
   setupGuideDismissed?: boolean
@@ -90,6 +101,18 @@ export interface TileMirrorStatus {
 }
 
 export interface NetworkProxyTestResult {
+  ok: boolean
+  elapsedMs: number
+  error: string
+}
+
+export interface TiandituKeyTestOptions {
+  apiKey?: string
+  keyType?: TiandituKeyType
+  referer?: string
+}
+
+export interface TiandituKeyTestResult {
   ok: boolean
   elapsedMs: number
   error: string
@@ -163,6 +186,7 @@ export interface AiProviderConfig {
   protocol: AiProtocol
   baseUrl: string
   models: AiModelConfig[]
+  promptCaching?: boolean
 }
 
 export interface AiModelImportRequest {
@@ -250,11 +274,19 @@ export interface AiContextCategory {
   ratio: number
 }
 
+export interface AiTokenUsage {
+  inputTokens: number
+  outputTokens: number
+  cachedTokens: number
+  cacheWriteTokens: number
+}
+
 export interface AiContextStats {
   usedTokens: number
   contextWindow: number
   usagePercent: number
   categories: AiContextCategory[]
+  lastUsage?: AiTokenUsage | null
 }
 
 export interface AiContextCompressionResult {
@@ -606,7 +638,9 @@ const api = {
     hasProviderApiKey: (providerId: string): Promise<ProviderCredentialStatus> =>
       ipcRenderer.invoke('settings:has-provider-api-key', providerId),
     testNetworkProxy: (proxy: string): Promise<NetworkProxyTestResult> =>
-      ipcRenderer.invoke('settings:test-network-proxy', proxy)
+      ipcRenderer.invoke('settings:test-network-proxy', proxy),
+    testTiandituKey: (options?: TiandituKeyTestOptions): Promise<TiandituKeyTestResult> =>
+      ipcRenderer.invoke('settings:test-tianditu-key', options)
   },
   tiles: {
     get: (key: TileKey): Promise<TileCacheEntry | null> => ipcRenderer.invoke('tiles:get', key),

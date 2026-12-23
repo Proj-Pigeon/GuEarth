@@ -44,6 +44,7 @@ function providerSignature(provider: AiProviderConfig): string {
     provider.name.trim(),
     provider.protocol,
     provider.baseUrl.trim(),
+    provider.promptCaching ?? null,
     provider.models.map(modelSignature)
   ])
 }

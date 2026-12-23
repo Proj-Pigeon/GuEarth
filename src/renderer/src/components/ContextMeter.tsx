@@ -49,6 +49,16 @@ function formatShare(share: number | undefined): string {
   return `${(share ?? 0).toFixed(1)}%`
 }
 
+function formatUsageTokens(tokens: number): string {
+  if (tokens <= 0) {
+    return '0'
+  }
+  if (tokens < 1000) {
+    return String(Math.round(tokens))
+  }
+  return formatTokens(tokens)
+}
+
 export function ContextMeter({
   stats,
   status,
@@ -98,6 +108,11 @@ export function ContextMeter({
     [segments, stats.contextWindow]
   )
 
+  const lastUsage = stats.lastUsage
+  const cacheHitPercent =
+    lastUsage && lastUsage.inputTokens > 0
+      ? Math.round((lastUsage.cachedTokens / lastUsage.inputTokens) * 100)
+      : 0
   const popoverContent = (
     <div className={styles.contextCard}>
       <div className={styles.contextCardHead}>
@@ -127,6 +142,14 @@ export function ContextMeter({
           </div>
         ))}
       </div>
+      {lastUsage && (lastUsage.inputTokens > 0 || lastUsage.outputTokens > 0) && (
+        <div className={styles.contextUsage}>
+          上次请求：输入 {formatUsageTokens(lastUsage.inputTokens)} · 缓存命中{' '}
+          {formatUsageTokens(lastUsage.cachedTokens)}（{cacheHitPercent}%）· 缓存创建{' '}
+          {formatUsageTokens(lastUsage.cacheWriteTokens)} · 输出{' '}
+          {formatUsageTokens(lastUsage.outputTokens)}
+        </div>
+      )}
       <Button
         variant='primary'
         size='sm'

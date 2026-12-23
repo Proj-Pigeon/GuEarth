@@ -347,6 +347,24 @@ test('upgrades a valid v1 index and refuses a recovered body with a different ID
   assert.deepEqual(reopened.list(), [])
 })
 
+test('history search reports whether the backing search index is available', async t => {
+  const { path } = await fixture(t)
+  const store = new AiChatHistoryStore()
+  await store.init(path)
+  assert.equal(store.searchAvailable(), false)
+  await store.save(conversation('json-only'))
+  assert.equal(store.searchAvailable(), false)
+  assert.deepEqual(await store.search('地理', 5), [])
+
+  const failingClient = { isReady: () => false }
+  store.attachHawdb(failingClient, [])
+  assert.equal(store.searchAvailable(), false)
+  await assert.rejects(() => store.search('地理', 5), /HawDB 后端不可用|not available|backend/i)
+
+  store.attachHawdb({ isReady: () => true, searchConversations: async () => [] }, [])
+  assert.equal(store.searchAvailable(), true)
+})
+
 test('concurrent memory changes persist without dropping earlier changes', async t => {
   const { directory } = await fixture(t)
   const path = join(directory, 'memories.json')

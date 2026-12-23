@@ -12,7 +12,6 @@ import {
 import { createTurnFlightGuard, evaluateFlightToolGuard } from '../../common/flightStops'
 import type { TurnFlightGuard } from '../../common/flightStops'
 import type {
-  AgentMemory,
   AiChatEvent,
   AiChatTurn,
   AiContextCompressionResult,
@@ -22,18 +21,33 @@ import type {
   AiProviderConfig,
   AiSearchProviderConfig,
   AiSearchReference,
+  AiTokenUsage,
   AiToolDefinition
 } from '../../preload'
+import { anthropicPromptCachingEnabled } from '../../shared/aiSettings'
 import { readProviderKey } from '../keyVault'
 import { poiStatistics, searchPlaces } from './amap'
 import type { AiChatHistoryStore } from './chatHistoryStore'
+import { historyTrimStart, messageTokenCost, messagesFromTrimStart } from './contextWindow'
 import type { EoqHawdbClient } from './hawdb/client'
 import { retrieveKnowledge } from './knowledge'
 import { analyzeLocation } from './locationAnalysis'
+import { buildMemorySystemSection } from './memoryContext'
 import type { AiMemoryStore } from './memoryStore'
 import { importModels } from './modelImporter'
 import { testModel } from './modelTest'
 import { captureAiGeneration, captureAiSpan } from './posthog'
+import {
+  anthropicSystemContent,
+  anthropicUsageResult,
+  cacheControlRejected,
+  mergeAnthropicUsage,
+  openAiPromptCacheKey,
+  parseOpenAiUsage,
+  streamOptionsRejected,
+  toolChoiceRejected
+} from './promptCache'
+import type { AnthropicPromptCaching, AnthropicUsageParts } from './promptCache'
 import { searchWeb } from './search'
 import type { AiSettingsStore } from './settingsStore'
 
@@ -232,61 +246,9 @@ const SEARCH_CONVERSATIONS_TOOL: AiToolDefinition = {
   }
 }
 
-const MEMORY_FULL_INJECT_LIMIT = 20
-const MEMORY_RECALL_LIMIT = 12
-const MEMORY_RECENT_LIMIT = 8
-
 interface MemoryRuntime {
   enabled: boolean
   store: AiMemoryStore
-}
-
-function selectMemoriesForPrompt(
-  allMemories: AgentMemory[],
-  recalled?: AgentMemory[]
-): AgentMemory[] {
-  if (allMemories.length <= MEMORY_FULL_INJECT_LIMIT) {
-    return allMemories
-  }
-  const selected: AgentMemory[] = []
-  const seen = new Set<string>()
-  for (const item of recalled ?? []) {
-    if (seen.has(item.id)) {
-      continue
-    }
-    seen.add(item.id)
-    selected.push(item)
-    if (selected.length >= MEMORY_RECALL_LIMIT) {
-      break
-    }
-  }
-  const recent = [...allMemories].slice(-MEMORY_RECENT_LIMIT).reverse()
-  for (const item of recent) {
-    if (seen.has(item.id)) {
-      continue
-    }
-    seen.add(item.id)
-    selected.push(item)
-  }
-  return selected
-}
-
-function memoryPromptLines(memories: AgentMemory[], totalCount: number): string[] {
-  const rules = [
-    '长期记忆：',
-    '- 已保存的用户记忆是跨会话的长期信息，回答时自然地结合使用，不要逐条复述，也不要向用户提及「记忆库」的存在方式。',
-    '- 对话中发现值得长期记住的用户信息（身份与教学背景、讲解偏好、常用关注地区、明确表达的要求与习惯）时，调用 save_memory 保存：一条一句简洁中文陈述，先对照已有记忆避免重复；用户明确说「记住……」时必须立即保存，并在回答中简短确认（如「已记住，之后会……」）。',
-    '- 一次性的临时信息（当前视角、本次会话的临时问题与数据）不要保存。',
-    '- 发现某条记忆过时或错误时，调用 delete_memory 按 id 删除，需要时再保存新的。'
-  ]
-  if (memories.length === 0) {
-    return [...rules, '当前暂无已保存的用户记忆。']
-  }
-  const heading =
-    totalCount > memories.length
-      ? `与当前话题最相关及最近保存的用户记忆（共 ${totalCount} 条，展示 ${memories.length} 条，id：内容）：`
-      : '已保存的用户记忆（id：内容）：'
-  return [...rules, heading, ...memories.map(memory => `- ${memory.id}：${memory.content}`)]
 }
 
 const SOCRATIC_PROMPT_LINES = [
@@ -296,23 +258,13 @@ const SOCRATIC_PROMPT_LINES = [
   '- 每轮回答控制在 3-5 个要点以内，结尾留一个延伸问题；仅当用户连续多轮未能推进时，才完整讲解并补齐之前各问的答案。'
 ].join('\n')
 
-function buildSystemPrompt(
-  memory: MemoryRuntime,
-  socratic = false,
-  recalledMemories?: AgentMemory[]
-): string {
+function buildSystemPrompt(memory: MemoryRuntime, socratic = false): string {
   const blocks = [SYSTEM_PROMPT]
   if (socratic) {
     blocks.push(SOCRATIC_PROMPT_LINES)
   }
   if (memory.enabled) {
-    const allMemories = memory.store.list()
-    blocks.push(
-      ...memoryPromptLines(
-        selectMemoriesForPrompt(allMemories, recalledMemories),
-        allMemories.length
-      )
-    )
+    blocks.push(buildMemorySystemSection(memory.store.list()))
   }
   return blocks.join('\n')
 }
@@ -484,23 +436,6 @@ function imageUnsupported(error: unknown): boolean {
   return /image|vision|multimodal|modal|unsupported|不支持|图片/i.test(message)
 }
 
-function estimateTokens(text: string): number {
-  let cjk = 0
-  for (const char of text) {
-    if (/[\u4E00-\u9FFF\u3000-\u303F\uFF00-\uFFEF]/.test(char)) {
-      cjk += 1
-    }
-  }
-  return cjk + Math.ceil((text.length - cjk) / 3.5)
-}
-
-function messageTokenCost(message: WireMessage): number {
-  return (
-    estimateTokens(message.content) +
-    (message.toolCalls ?? []).reduce((sum, call) => sum + estimateTokens(call.arguments), 0)
-  )
-}
-
 function contextStatsForMessages(messages: WireMessage[], contextWindow: number): AiContextStats {
   const categories: AiContextStats['categories'] = [
     { key: 'system', label: '系统提示词', tokens: 0, ratio: 0 },
@@ -552,24 +487,6 @@ function retainedTurns(messages: WireMessage[]): AiChatTurn[] {
     }
     return [{ role: message.role, content: message.content }]
   })
-}
-
-function trimHistory(messages: WireMessage[], contextWindow: number): WireMessage[] {
-  const budget = Math.max(2000, Math.floor(contextWindow * 0.6))
-  const system = messages.filter(message => message.role === 'system')
-  const rest = messages.filter(message => message.role !== 'system')
-  let total = system.reduce((sum, message) => sum + estimateTokens(message.content), 0)
-  const kept: WireMessage[] = []
-  for (let index = rest.length - 1; index >= 0; index -= 1) {
-    const message = rest[index]
-    const cost = messageTokenCost(message)
-    if (kept.length >= 4 && total + cost > budget) {
-      break
-    }
-    kept.unshift(message)
-    total += cost
-  }
-  return [...system, ...kept]
 }
 
 function apiEndpoint(
@@ -726,6 +643,7 @@ interface RequestResult {
   reasoning: string
   thinkingBlocks: ThinkingBlock[]
   toolCalls: WireToolCall[]
+  usage?: AiTokenUsage
 }
 
 interface AiObservabilityContext {
@@ -809,6 +727,7 @@ function captureModelGeneration(
     latencyMs: Date.now() - startedAt,
     stream: model.streaming,
     ...(tools.length > 0 ? { tools } : {}),
+    ...(result?.usage ? { usage: result.usage } : {}),
     ...(failure ? { error: failure } : {})
   })
 }
@@ -976,23 +895,30 @@ function collectOpenAiToolCalls(raw: unknown): WireToolCall[] {
     .filter(call => call.name)
 }
 
-async function runOpenAiTurn(options: {
+interface ModelTurnRequestOptions {
   provider: AiProviderConfig
   model: AiModelConfig
   apiKey: string
   messages: WireMessage[]
   tools: AiToolDefinition[]
+  toolChoice?: 'auto' | 'none'
+  promptCacheKey?: string
+  promptCaching?: AnthropicPromptCaching
   signal: AbortSignal
   onTextDelta: (text: string) => void
   onReasoningDelta: (text: string) => void
   onRetry?: (attempt: number, maxRetries: number, reason: string) => void
-}): Promise<RequestResult> {
+}
+
+async function runOpenAiTurn(options: ModelTurnRequestOptions): Promise<RequestResult> {
   const {
     provider,
     model,
     apiKey,
     messages,
     tools,
+    toolChoice,
+    promptCacheKey,
     signal,
     onTextDelta,
     onReasoningDelta,
@@ -1004,12 +930,15 @@ async function runOpenAiTurn(options: {
     messages: toOpenAiMessages(messages),
     ...openaiThinkingBody(model, provider.baseUrl)
   }
+  if (promptCacheKey) {
+    body.prompt_cache_key = promptCacheKey
+  }
   if (tools.length > 0) {
     body.tools = tools.map(tool => ({
       type: 'function',
       function: { name: tool.name, description: tool.description, parameters: tool.parameters }
     }))
-    body.tool_choice = 'auto'
+    body.tool_choice = toolChoice === 'none' ? 'none' : 'auto'
   }
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` }
   if (!model.streaming) {
@@ -1041,20 +970,34 @@ async function runOpenAiTurn(options: {
       text: typeof message.content === 'string' ? message.content : '',
       reasoning,
       thinkingBlocks: [],
-      toolCalls: collectOpenAiToolCalls(message.tool_calls)
+      toolCalls: collectOpenAiToolCalls(message.tool_calls),
+      usage: parseOpenAiUsage(json.usage)
     }
   }
   body.stream = true
-  const response = await fetchWithRetry(
-    url,
-    { method: 'POST', headers, body: JSON.stringify(body), signal },
-    provider,
-    model,
-    signal,
-    onRetry
-  )
+  body.stream_options = { include_usage: true }
+  const postStream = () =>
+    fetchWithRetry(
+      url,
+      { method: 'POST', headers, body: JSON.stringify(body), signal },
+      provider,
+      model,
+      signal,
+      onRetry
+    )
+  let response: Response
+  try {
+    response = await postStream()
+  } catch (error) {
+    if (signal.aborted || !streamOptionsRejected(error)) {
+      throw error
+    }
+    delete body.stream_options
+    response = await postStream()
+  }
   let text = ''
   let reasoning = ''
+  let usage: AiTokenUsage | undefined
   const toolAccumulator = new Map<number, { id: string; name: string; args: string }>()
   await readSse(response, data => {
     if (data === '[DONE]') {
@@ -1064,6 +1007,10 @@ async function runOpenAiTurn(options: {
     const errorText = streamErrorText(json)
     if (errorText) {
       throw streamError(`模型服务返回错误（${model.id}）：${errorText}`)
+    }
+    const chunkUsage = parseOpenAiUsage(json.usage)
+    if (chunkUsage) {
+      usage = chunkUsage
     }
     const choices = json.choices
     if (!Array.isArray(choices) || choices.length === 0) {
@@ -1125,26 +1072,18 @@ async function runOpenAiTurn(options: {
       arguments: call.args || '{}'
     }))
     .filter(call => call.name)
-  return { text, reasoning, thinkingBlocks: [], toolCalls }
+  return { text, reasoning, thinkingBlocks: [], toolCalls, ...(usage ? { usage } : {}) }
 }
 
-async function runAnthropicTurn(options: {
-  provider: AiProviderConfig
-  model: AiModelConfig
-  apiKey: string
-  messages: WireMessage[]
-  tools: AiToolDefinition[]
-  signal: AbortSignal
-  onTextDelta: (text: string) => void
-  onReasoningDelta: (text: string) => void
-  onRetry?: (attempt: number, maxRetries: number, reason: string) => void
-}): Promise<RequestResult> {
+async function runAnthropicTurn(options: ModelTurnRequestOptions): Promise<RequestResult> {
   const {
     provider,
     model,
     apiKey,
     messages,
     tools,
+    toolChoice,
+    promptCaching = 'auto',
     signal,
     onTextDelta,
     onReasoningDelta,
@@ -1158,8 +1097,9 @@ async function runAnthropicTurn(options: {
   const body: Record<string, unknown> = {
     model: model.id,
     max_tokens: maxTokens,
-    system: systemContent,
-    messages: toAnthropicMessages(messages)
+    system: anthropicSystemContent(systemContent, promptCaching),
+    messages: toAnthropicMessages(messages),
+    ...(promptCaching === 'auto' ? { cache_control: { type: 'ephemeral' } } : {})
   }
   if (model.thinking) {
     body.thinking = { type: 'enabled', budget_tokens: budgetTokens }
@@ -1170,6 +1110,9 @@ async function runAnthropicTurn(options: {
       description: tool.description,
       input_schema: tool.parameters
     }))
+    if (toolChoice === 'none') {
+      body.tool_choice = { type: 'none' }
+    }
   }
   const headers = {
     'Content-Type': 'application/json',
@@ -1211,6 +1154,7 @@ async function runAnthropicTurn(options: {
     if (text) {
       onTextDelta(text)
     }
+    const usage = anthropicUsageResult(mergeAnthropicUsage({}, json.usage))
     return {
       text,
       reasoning,
@@ -1221,7 +1165,8 @@ async function runAnthropicTurn(options: {
           id: String(block.id ?? `call_${position}`),
           name: String(block.name ?? ''),
           arguments: JSON.stringify(block.input ?? {})
-        }))
+        })),
+      ...(usage ? { usage } : {})
     }
   }
   body.stream = true
@@ -1234,6 +1179,7 @@ async function runAnthropicTurn(options: {
     onRetry
   )
   let text = ''
+  let usageParts: AnthropicUsageParts = {}
   const thinkingBlocks: ThinkingBlock[] = []
   const toolCalls: WireToolCall[] = []
   const blockTypes = new Map<
@@ -1245,6 +1191,18 @@ async function runAnthropicTurn(options: {
     const type = json.type
     if (type === 'error') {
       throw streamError(`模型服务返回错误（${model.id}）：${streamErrorText(json) || '未知错误'}`)
+    }
+    if (type === 'message_start') {
+      const message =
+        typeof json.message === 'object' && json.message !== null
+          ? (json.message as Record<string, unknown>)
+          : undefined
+      usageParts = mergeAnthropicUsage(usageParts, message?.usage)
+      return
+    }
+    if (type === 'message_delta') {
+      usageParts = mergeAnthropicUsage(usageParts, json.usage)
+      return
     }
     if (type === 'content_block_start') {
       const index = Number(json.index ?? 0)
@@ -1304,7 +1262,8 @@ async function runAnthropicTurn(options: {
     }
   })
   const reasoning = thinkingBlocks.map(block => block.thinking).join('')
-  return { text, reasoning, thinkingBlocks, toolCalls }
+  const usage = anthropicUsageResult(usageParts)
+  return { text, reasoning, thinkingBlocks, toolCalls, ...(usage ? { usage } : {}) }
 }
 
 function emit(sender: WebContents, event: AiChatEvent): void {
@@ -1320,6 +1279,8 @@ async function runModelTurn(options: {
   apiKey: string
   messages: WireMessage[]
   tools: AiToolDefinition[]
+  toolChoice?: 'auto' | 'none'
+  promptCacheKey?: string
   signal: AbortSignal
   sender: WebContents
   sessionId: string
@@ -1332,6 +1293,8 @@ async function runModelTurn(options: {
     apiKey,
     messages,
     tools,
+    toolChoice,
+    promptCacheKey,
     signal,
     sender,
     sessionId,
@@ -1339,7 +1302,12 @@ async function runModelTurn(options: {
     onRetry
   } = options
   const runTurn = provider.protocol === 'anthropic' ? runAnthropicTurn : runOpenAiTurn
-  const invoke = async (requestMessages: WireMessage[]): Promise<RequestResult> => {
+  const invoke = async (
+    requestMessages: WireMessage[],
+    requestPromptCaching: AnthropicPromptCaching,
+    requestTools: AiToolDefinition[],
+    requestToolChoice: 'auto' | 'none' | undefined
+  ): Promise<RequestResult> => {
     const startedAt = Date.now()
     try {
       const result = await runTurn({
@@ -1347,7 +1315,10 @@ async function runModelTurn(options: {
         model,
         apiKey,
         messages: requestMessages,
-        tools,
+        tools: requestTools,
+        toolChoice: requestToolChoice,
+        promptCaching: requestPromptCaching,
+        promptCacheKey,
         signal,
         onTextDelta: text => emit(sender, { sessionId, type: 'text-delta', text }),
         onReasoningDelta: text => emit(sender, { sessionId, type: 'reasoning-delta', text }),
@@ -1359,7 +1330,7 @@ async function runModelTurn(options: {
         model,
         apiKey,
         requestMessages,
-        tools,
+        requestTools,
         startedAt,
         result
       )
@@ -1371,7 +1342,7 @@ async function runModelTurn(options: {
         model,
         apiKey,
         requestMessages,
-        tools,
+        requestTools,
         startedAt,
         undefined,
         error
@@ -1379,15 +1350,36 @@ async function runModelTurn(options: {
       throw error
     }
   }
-  try {
-    return await invoke(messages)
-  } catch (error) {
-    if (signal.aborted || !messages.some(message => message.image) || !imageUnsupported(error)) {
+  let activeMessages = messages
+  let activeTools = tools
+  let activeToolChoice = toolChoice
+  let promptCaching: AnthropicPromptCaching = anthropicPromptCachingEnabled(provider)
+    ? 'auto'
+    : 'none'
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await invoke(activeMessages, promptCaching, activeTools, activeToolChoice)
+    } catch (error) {
+      if (signal.aborted || attempt >= 5) {
+        throw error
+      }
+      if (promptCaching !== 'none' && cacheControlRejected(error)) {
+        promptCaching = promptCaching === 'auto' ? 'explicit' : 'none'
+        continue
+      }
+      if (activeMessages.some(message => message.image) && imageUnsupported(error)) {
+        activeMessages = activeMessages.map(message =>
+          message.image ? { ...message, image: undefined } : message
+        )
+        continue
+      }
+      if (activeToolChoice === 'none' && activeTools.length > 0 && toolChoiceRejected(error)) {
+        activeTools = []
+        activeToolChoice = undefined
+        continue
+      }
       throw error
     }
-    return invoke(
-      messages.map(message => (message.image ? { ...message, image: undefined } : message))
-    )
   }
 }
 
@@ -1486,14 +1478,20 @@ async function executeTool(
       const limit = typeof args.limit === 'number' ? args.limit : 5
       if (!query) {
         outcome = { ok: false, content: JSON.stringify({ error: '缺少检索关键词' }) }
-      } else if (chatHistoryStore) {
+      } else if (chatHistoryStore?.searchAvailable()) {
         const hits = await chatHistoryStore.search(query, limit)
         outcome = {
           ok: true,
           content: clampToolResult(JSON.stringify({ query, hits, total: hits.length }))
         }
       } else {
-        outcome = { ok: false, content: JSON.stringify({ error: '历史对话检索暂不可用' }) }
+        outcome = {
+          ok: false,
+          content: JSON.stringify({
+            error:
+              '历史对话检索暂不可用：本地历史索引未就绪或当前处于降级存储模式，无法检索过往对话。请如实告知用户，不要将零结果描述为没有相关记录。'
+          })
+        }
       }
     } else if (name === 'web_search') {
       const result = await searchWeb(searchProvider, args.query, signal)
@@ -1688,6 +1686,7 @@ async function compressMessages(options: {
       apiKey,
       messages: compressionMessages,
       tools: [],
+      promptCaching: 'none',
       signal,
       onTextDelta: () => void 0,
       onReasoningDelta: () => void 0,
@@ -1789,19 +1788,11 @@ async function runAgent(options: {
       }
     }
   }
-  const recalledMemories =
-    memory.enabled &&
-    memory.store.list().length > MEMORY_FULL_INJECT_LIMIT &&
-    lastUserMessage.trim()
-      ? await memory.store.recall(lastUserMessage, MEMORY_RECALL_LIMIT).catch(() => [])
-      : undefined
   const messages: WireMessage[] = [
-    { role: 'system', content: buildSystemPrompt(memory, socratic, recalledMemories) },
+    { role: 'system', content: buildSystemPrompt(memory, socratic) },
     ...conversationMessages
   ]
   const flightGuard = createTurnFlightGuard(`${sessionId}:${Date.now()}`, lastUserMessage)
-  const memoryTools = memory.enabled ? [MEMORY_SAVE_TOOL, MEMORY_DELETE_TOOL] : []
-  const historyTools = hawdb?.isReady() ? [SEARCH_CONVERSATIONS_TOOL] : []
   const toolset: AiToolDefinition[] = [
     ...tools.filter(
       tool =>
@@ -1817,19 +1808,38 @@ async function runAgent(options: {
         ].includes(tool.name)
     ),
     KNOWLEDGE_TOOL,
-    ...historyTools,
+    SEARCH_CONVERSATIONS_TOOL,
     SEARCH_PLACE_TOOL,
     POI_STATISTICS_TOOL,
     ANALYZE_LOCATION_TOOL,
     WEB_SEARCH_TOOL,
-    ...memoryTools
-  ]
+    MEMORY_SAVE_TOOL,
+    MEMORY_DELETE_TOOL
+  ].sort((left, right) => left.name.localeCompare(right.name))
+  const promptCacheKey = openAiPromptCacheKey(provider.baseUrl, observability.sessionId)
+  let lastUsage: AiTokenUsage | undefined
+  const emitStats = (
+    stats = contextStatsForMessages(messages, model.contextWindow),
+    settledUsage?: { value: AiTokenUsage | undefined }
+  ): void => {
+    if (settledUsage) {
+      lastUsage = settledUsage.value
+    }
+    const statsWithUsage =
+      settledUsage && !lastUsage
+        ? { ...stats, lastUsage: null }
+        : lastUsage
+          ? { ...stats, lastUsage }
+          : stats
+    send({ sessionId, type: 'context-stats', stats: statsWithUsage })
+  }
+  let trimStart: number | null = null
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
     if (signal.aborted) {
       throw new DOMException('Aborted', 'AbortError')
     }
     const currentStats = contextStatsForMessages(messages, model.contextWindow)
-    send({ sessionId, type: 'context-stats', stats: currentStats })
+    emitStats(currentStats)
     if (currentStats.usagePercent >= 80) {
       send({ sessionId, type: 'context-compression-start' })
       try {
@@ -1843,19 +1853,24 @@ async function runAgent(options: {
           onRetry
         })
         messages.splice(0, messages.length, ...compressed.messages)
+        trimStart = null
         send({ sessionId, type: 'context-compressed', ...compressed.result })
-        send({ sessionId, type: 'context-stats', stats: compressed.result.stats })
+        emitStats(compressed.result.stats)
       } catch {
         send({ sessionId, type: 'context-compression-error', message: '无法压缩上下文' })
         throw new Error('无法压缩上下文')
       }
     }
+    if (trimStart === null) {
+      trimStart = historyTrimStart(messages, model.contextWindow)
+    }
     const result = await runModelTurn({
       provider,
       model,
       apiKey,
-      messages: trimHistory(messages, model.contextWindow),
+      messages: messagesFromTrimStart(messages, trimStart),
       tools: toolset,
+      promptCacheKey,
       signal,
       sender,
       sessionId,
@@ -1868,6 +1883,7 @@ async function runAgent(options: {
     }
     if (result.toolCalls.length === 0) {
       messages.push({ role: 'assistant', content: result.text })
+      emitStats(undefined, { value: result.usage })
       if (!result.text.trim()) {
         send({
           sessionId,
@@ -1887,6 +1903,7 @@ async function runAgent(options: {
       toolCalls: result.toolCalls,
       thinkingBlocks: result.thinkingBlocks
     })
+    emitStats(undefined, { value: result.usage })
     for (const call of result.toolCalls) {
       signal.throwIfAborted()
       const outcome = await executeTool(
@@ -1920,11 +1937,7 @@ async function runAgent(options: {
         isError: !outcome.ok,
         image: model.vision ? outcome.image : undefined
       })
-      send({
-        sessionId,
-        type: 'context-stats',
-        stats: contextStatsForMessages(messages, model.contextWindow)
-      })
+      emitStats()
     }
   }
   messages.push({
@@ -1932,12 +1945,23 @@ async function runAgent(options: {
     content:
       '已达到本轮工具调用次数上限，不要再调用任何工具，直接基于以上已获得的工具结果给出完整、连贯的总结回答，未能完成的操作向用户说明。'
   })
+  if (trimStart === null) {
+    trimStart = historyTrimStart(messages, model.contextWindow)
+  }
+  if (
+    contextStatsForMessages(messagesFromTrimStart(messages, trimStart), model.contextWindow)
+      .usagePercent >= 80
+  ) {
+    trimStart = historyTrimStart(messages, model.contextWindow)
+  }
   const finalResult = await runModelTurn({
     provider,
     model,
     apiKey,
-    messages: trimHistory(messages, model.contextWindow),
-    tools: [],
+    messages: messagesFromTrimStart(messages, trimStart),
+    tools: toolset,
+    toolChoice: 'none',
+    promptCacheKey,
     signal,
     sender,
     sessionId,
@@ -1949,6 +1973,7 @@ async function runAgent(options: {
     send({ sessionId, type: 'text-delta', text: finalResult.text })
   }
   messages.push({ role: 'assistant', content: finalResult.text })
+  emitStats(undefined, { value: finalResult.usage })
   if (!finalResult.text.trim()) {
     send({ sessionId, type: 'error', message: '工具调用轮次过多，已停止' })
     return

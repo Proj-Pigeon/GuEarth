@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url'
 import * as Cesium from 'cesium'
 import { test } from 'vite-plus/test'
 
+import { recordingGeometryScale } from '../src/common/recordingAnnotationScale.ts'
+
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier.startsWith('@renderer/')) {
@@ -77,6 +79,68 @@ test('point graphics match the in-app drawing style', () => {
   assert.ok(Cesium.Color.equals(graphics.outlineColor, Cesium.Color.WHITE))
   assert.equal(graphics.heightReference, Cesium.HeightReference.CLAMP_TO_GROUND)
   assert.equal(graphics.disableDepthTestDistance, Number.POSITIVE_INFINITY)
+})
+
+test('point markers grow with the recorded output scale', () => {
+  const color = Cesium.Color.fromCssColorString('#fa541c')
+  const scaled = pointGraphics(color, 2.1639)
+  assert.equal(scaled.pixelSize, 22)
+  assert.equal(scaled.outlineWidth, 4)
+  assert.equal(pointGraphics(color, 1).pixelSize, 10)
+})
+
+test('the in-app label keeps one outline, offset and padding whatever font size is authored', () => {
+  const cartesians = positions.map(position =>
+    Cesium.Cartesian3.fromDegrees(position.longitude, position.latitude)
+  )
+  const labelAt = fontSize =>
+    shapeLabelOptions(
+      { kind: 'point', positions, annotation: '珠峰', ...STYLE, fontSize },
+      cartesians
+    )
+  for (const fontSize of [13, 28, 56]) {
+    assert.equal(labelAt(fontSize).outlineWidth, 3)
+    assert.equal(labelAt(fontSize).pixelOffset.y, -12)
+    assert.equal(labelAt(fontSize).backgroundPadding.x, 8)
+    assert.equal(labelAt(fontSize).backgroundPadding.y, 4)
+  }
+  const overridden = shapeLabelOptions(
+    { kind: 'point', positions, annotation: '珠峰', ...STYLE },
+    cartesians,
+    '自定义文本'
+  )
+  assert.equal(overridden.text, '自定义文本')
+  assert.equal(overridden.outlineWidth, 3)
+  assert.equal(overridden.pixelOffset.y, -12)
+  assert.equal(overridden.backgroundPadding.x, 8)
+  assert.equal(overridden.backgroundPadding.y, 4)
+})
+
+test('only the recording scale inflates the label outline, offset and background padding', () => {
+  const cartesians = positions.map(position =>
+    Cesium.Cartesian3.fromDegrees(position.longitude, position.latitude)
+  )
+  const labelAt = scale =>
+    shapeLabelOptions(
+      { kind: 'point', positions, annotation: '珠峰', ...STYLE },
+      cartesians,
+      undefined,
+      scale
+    )
+  assert.equal(labelAt(1).pixelOffset.y, -12)
+  assert.equal(labelAt(1).outlineWidth, 3)
+  assert.equal(labelAt(1).backgroundPadding.x, 8)
+  assert.equal(labelAt(1).backgroundPadding.y, 4)
+  const hd = labelAt(recordingGeometryScale(1080))
+  assert.equal(hd.pixelOffset.y, -18)
+  assert.equal(hd.outlineWidth, 5)
+  assert.equal(hd.backgroundPadding.x, 12)
+  assert.equal(hd.backgroundPadding.y, 6)
+  const fourK = labelAt(recordingGeometryScale(2160))
+  assert.equal(fourK.pixelOffset.y, -36)
+  assert.equal(fourK.outlineWidth, 6)
+  assert.equal(fourK.backgroundPadding.x, 24)
+  assert.equal(fourK.backgroundPadding.y, 12)
 })
 
 test('polygon fill uses a quarter opacity of the shape colour', () => {

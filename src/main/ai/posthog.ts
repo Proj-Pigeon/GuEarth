@@ -1,5 +1,7 @@
 import { PostHog } from 'posthog-node'
 
+import type { AiTokenUsage } from '../../preload'
+
 const projectToken =
   import.meta.env.VITE_POSTHOG_PROJECT_TOKEN || process.env.VITE_POSTHOG_PROJECT_TOKEN
 const host = import.meta.env.VITE_POSTHOG_HOST || process.env.VITE_POSTHOG_HOST
@@ -60,6 +62,7 @@ interface AiGenerationCapture extends AiCaptureBase {
   requestUrl: string
   stream: boolean
   tools?: unknown
+  usage?: AiTokenUsage
   error?: string
 }
 
@@ -92,6 +95,15 @@ export function captureAiGeneration(capture: AiGenerationCapture): void {
         $ai_request_url: capture.requestUrl,
         $ai_stream: capture.stream,
         ...(capture.tools === undefined ? {} : { $ai_tools: capture.tools }),
+        ...(capture.usage
+          ? {
+              $ai_input_tokens: capture.usage.inputTokens,
+              $ai_output_tokens: capture.usage.outputTokens,
+              $ai_cache_read_input_tokens: capture.usage.cachedTokens,
+              $ai_cache_creation_input_tokens: capture.usage.cacheWriteTokens,
+              $ai_cache_reporting_exclusive: false
+            }
+          : {}),
         ...(capture.error ? { $ai_is_error: true, $ai_error: capture.error } : {})
       }
     })
