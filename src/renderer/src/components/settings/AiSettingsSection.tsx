@@ -56,6 +56,7 @@ import type {
 } from '../../../../preload'
 import { anthropicPromptCachingEnabled } from '../../../../shared/aiSettings'
 import MemorySettings from '../MemorySettings'
+import ModelIcon from '../ModelIcon'
 import SearchProviderSettings from '../SearchProviderSettings'
 
 import styles from './AiSettingsSection.module.css'
@@ -1064,12 +1065,25 @@ export function AiSettingsSection({
           label: provider.name,
           options: provider.models
             .filter(model => model.enabled)
-            .map(model => ({
-              value: `${provider.id}:${model.id}`,
-              label: model.label || model.id
-            }))
+            .map(model => {
+              const value = `${provider.id}:${model.id}`
+              return {
+                value,
+                label: (
+                  <span className='flex max-w-full min-w-0 items-center gap-1.5'>
+                    <ModelIcon
+                      model={model.id}
+                      label={model.label}
+                      colored={activeChoice === value}
+                      className='size-4'
+                    />
+                    <span className='min-w-0 truncate'>{model.label || model.id}</span>
+                  </span>
+                )
+              }
+            })
         })),
-    [draftProviders]
+    [activeChoice, draftProviders]
   )
 
   const handleModelRowKeyDown = (

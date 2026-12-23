@@ -7,6 +7,7 @@ License texts are located in `resources/licenses/`.
 - [HawDB](https://github.com/nowledge-co/hawdb) — Apache-2.0
 - [CesiumJS](https://github.com/CesiumGS/cesium) — Apache-2.0
 - [Apache ECharts](https://github.com/apache/echarts) — Apache-2.0
+- [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT
 - [d3.js](https://github.com/d3/d3) — BSD-3-Clause
 - [Vue.js](https://github.com/vuejs/core) — MIT
 - [Pinia](https://github.com/vuejs/pinia) — MIT

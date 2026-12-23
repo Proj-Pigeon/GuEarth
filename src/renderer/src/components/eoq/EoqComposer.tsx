@@ -10,6 +10,7 @@ import type { KeyboardEvent } from 'react'
 
 import type { AiModelConfig, AiProviderConfig } from '../../../../preload'
 import ContextMeter from '../ContextMeter'
+import ModelIcon from '../ModelIcon'
 import EoqIconButton from './EoqIconButton'
 
 import styles from '../EoqAssistant.module.css'
@@ -134,6 +135,7 @@ export function EoqComposer({ commands }: EoqComposerProps) {
   )
 
   const activeModelLabel = activeModel?.label || activeModel?.id || '选择模型'
+  const activeModelKey = `${settings.activeProviderId}:${settings.activeModelId}`
 
   const handleModelSelect = useCallback(
     (choice: string) => {
@@ -161,19 +163,28 @@ export function EoqComposer({ commands }: EoqComposerProps) {
       type: 'group' as const,
       key: provider.id,
       label: provider.name,
-      children: provider.models.map(model => ({
-        key: modelKey(provider, model),
-        label: (
-          <span className={styles.modelMenuItem}>
-            <span className={styles.modelMenuName}>{model.label || model.id}</span>
-            {model.label && model.label !== model.id && (
-              <span className={styles.modelMenuId}>{model.id}</span>
-            )}
-          </span>
-        )
-      }))
+      children: provider.models.map(model => {
+        const key = modelKey(provider, model)
+        return {
+          key,
+          label: (
+            <span className={styles.modelMenuItem}>
+              <ModelIcon
+                model={model.id}
+                label={model.label}
+                colored={key === activeModelKey}
+                className='size-4'
+              />
+              <span className={styles.modelMenuName}>{model.label || model.id}</span>
+              {model.label && model.label !== model.id && (
+                <span className={styles.modelMenuId}>{model.id}</span>
+              )}
+            </span>
+          )
+        }
+      })
     }))
-  }, [modelProviders])
+  }, [activeModelKey, modelProviders])
 
   return (
     <div className='relative flex flex-col'>
@@ -254,7 +265,7 @@ export function EoqComposer({ commands }: EoqComposerProps) {
                 onOpenChange={setModelMenuOpen}
                 placement='topLeft'
                 menuClassName={styles.modelMenu}
-                selectedKeys={[`${settings.activeProviderId}:${settings.activeModelId}`]}
+                selectedKeys={[activeModelKey]}
                 items={modelMenuItems}
                 onSelect={handleModelSelect}
               >
@@ -264,8 +275,16 @@ export function EoqComposer({ commands }: EoqComposerProps) {
                   aria-label='选择模型'
                   aria-haspopup='menu'
                   aria-expanded={modelMenuOpen}
-                  className='text-ink-secondary hover:bg-hover-fill hover:text-ink focus-visible:ring-ring/30 inline-flex h-7 max-w-[168px] min-w-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 text-[12px] leading-5 transition-colors duration-100 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40'
+                  className='text-ink-secondary hover:bg-hover-fill hover:text-ink focus-visible:ring-ring/30 inline-flex h-7 max-w-[196px] min-w-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-transparent px-2 text-[12px] leading-5 transition-colors duration-100 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40'
                 >
+                  {activeModel && (
+                    <ModelIcon
+                      model={activeModel.id}
+                      label={activeModel.label}
+                      colored
+                      className='size-3.5'
+                    />
+                  )}
                   <span className='truncate'>{activeModelLabel}</span>
                   <ChevronUpIcon
                     className={cn(
