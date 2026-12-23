@@ -50,9 +50,9 @@ const MODEL_ICON_RULES: readonly ModelIconRule[] = [
   { family: 'perplexity', pattern: /perplexity|pplx|sonar/i },
   { family: 'baichuan', pattern: /baichuan|百川/i },
   { family: 'internlm', pattern: /internlm|internvl/i },
-  { family: 'yi', pattern: /(?:^|[/\s])yi(?:$|[-_\s])/i },
-  { family: 'spark', pattern: /spark|星火/i },
-  { family: 'openai', pattern: /openai|gpt|chatgpt|codex|(?:^|[/_-])o[134](?:[-_]|$)/i }
+  { family: 'openai', pattern: /openai|gpt|chatgpt|codex|(?:^|[/_-])o[134](?:[-_]|$)/i },
+  { family: 'yi', pattern: /(?:^|[\s/_-])yi(?:$|[-_\s])/i },
+  { family: 'spark', pattern: /spark|星火/i }
 ]
 
 function matchModelIconFamily(value: string): ModelIconFamily | null {
