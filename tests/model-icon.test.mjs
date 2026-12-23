@@ -112,6 +112,7 @@ test('model family rules cover common custom model ids', () => {
     ['Baichuan4', 'baichuan'],
     ['internlm2.5-latest', 'internlm'],
     ['yi-large', 'yi'],
+    ['yi', 'yi'],
     ['spark-max', 'spark'],
     ['chatglm3-6b', 'zhipu'],
     ['my-local-model', null]
@@ -124,6 +125,7 @@ test('model family rules cover common custom model ids', () => {
 test('label acts as a fallback while the model id takes precedence', () => {
   assert.equal(resolveModelIconFamily('custom-model', 'Claude Sonnet 5.5'), 'claude')
   assert.equal(resolveModelIconFamily('gpt-6.2-sol', 'Claude Sonnet 5.5'), 'openai')
+  assert.equal(resolveModelIconFamily('custom-model', 'Yi'), 'yi')
   assert.equal(resolveModelIconFamily('custom-model', '未知模型'), null)
 })
 
