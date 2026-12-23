@@ -1112,33 +1112,33 @@ function SparkColorIcon({ className }: ModelIconSvgProps) {
   )
 }
 
-const MODEL_ICON_ARTWORK: Record<
+const MODEL_ICON_ARTWORK = new Map<
   ModelIconFamily,
   { mono: ComponentType<ModelIconSvgProps>; color?: ComponentType<ModelIconSvgProps> }
-> = {
-  openai: { mono: OpenaiMonoIcon },
-  claude: { mono: ClaudeMonoIcon, color: ClaudeColorIcon },
-  deepseek: { mono: DeepseekMonoIcon, color: DeepseekColorIcon },
-  gemini: { mono: GeminiMonoIcon, color: GeminiColorIcon },
-  gemma: { mono: GemmaMonoIcon, color: GemmaColorIcon },
-  grok: { mono: GrokMonoIcon },
-  kimi: { mono: KimiMonoIcon, color: KimiColorIcon },
-  qwen: { mono: QwenMonoIcon, color: QwenColorIcon },
-  zhipu: { mono: ZhipuMonoIcon, color: ZhipuColorIcon },
-  doubao: { mono: DoubaoMonoIcon, color: DoubaoColorIcon },
-  hunyuan: { mono: HunyuanMonoIcon, color: HunyuanColorIcon },
-  wenxin: { mono: WenxinMonoIcon, color: WenxinColorIcon },
-  minimax: { mono: MinimaxMonoIcon, color: MinimaxColorIcon },
-  stepfun: { mono: StepfunMonoIcon, color: StepfunColorIcon },
-  mistral: { mono: MistralMonoIcon, color: MistralColorIcon },
-  meta: { mono: MetaMonoIcon, color: MetaColorIcon },
-  cohere: { mono: CohereMonoIcon, color: CohereColorIcon },
-  perplexity: { mono: PerplexityMonoIcon, color: PerplexityColorIcon },
-  baichuan: { mono: BaichuanMonoIcon, color: BaichuanColorIcon },
-  internlm: { mono: InternlmMonoIcon, color: InternlmColorIcon },
-  yi: { mono: YiMonoIcon, color: YiColorIcon },
-  spark: { mono: SparkMonoIcon, color: SparkColorIcon }
-}
+>([
+  ['openai', { mono: OpenaiMonoIcon }],
+  ['claude', { mono: ClaudeMonoIcon, color: ClaudeColorIcon }],
+  ['deepseek', { mono: DeepseekMonoIcon, color: DeepseekColorIcon }],
+  ['gemini', { mono: GeminiMonoIcon, color: GeminiColorIcon }],
+  ['gemma', { mono: GemmaMonoIcon, color: GemmaColorIcon }],
+  ['grok', { mono: GrokMonoIcon }],
+  ['kimi', { mono: KimiMonoIcon, color: KimiColorIcon }],
+  ['qwen', { mono: QwenMonoIcon, color: QwenColorIcon }],
+  ['zhipu', { mono: ZhipuMonoIcon, color: ZhipuColorIcon }],
+  ['doubao', { mono: DoubaoMonoIcon, color: DoubaoColorIcon }],
+  ['hunyuan', { mono: HunyuanMonoIcon, color: HunyuanColorIcon }],
+  ['wenxin', { mono: WenxinMonoIcon, color: WenxinColorIcon }],
+  ['minimax', { mono: MinimaxMonoIcon, color: MinimaxColorIcon }],
+  ['stepfun', { mono: StepfunMonoIcon, color: StepfunColorIcon }],
+  ['mistral', { mono: MistralMonoIcon, color: MistralColorIcon }],
+  ['meta', { mono: MetaMonoIcon, color: MetaColorIcon }],
+  ['cohere', { mono: CohereMonoIcon, color: CohereColorIcon }],
+  ['perplexity', { mono: PerplexityMonoIcon, color: PerplexityColorIcon }],
+  ['baichuan', { mono: BaichuanMonoIcon, color: BaichuanColorIcon }],
+  ['internlm', { mono: InternlmMonoIcon, color: InternlmColorIcon }],
+  ['yi', { mono: YiMonoIcon, color: YiColorIcon }],
+  ['spark', { mono: SparkMonoIcon, color: SparkColorIcon }]
+])
 
 export interface ModelIconProps {
   model: string
@@ -1149,7 +1149,7 @@ export interface ModelIconProps {
 
 export function ModelIcon({ model, label, colored = false, className }: ModelIconProps) {
   const family = resolveModelIconFamily(model, label)
-  const artwork = family ? MODEL_ICON_ARTWORK[family] : undefined
+  const artwork = family ? MODEL_ICON_ARTWORK.get(family) : undefined
   const toneClass = colored ? 'text-ink' : 'text-ink-tertiary'
   if (!artwork) {
     return <BotIcon aria-hidden='true' className={cn('shrink-0', toneClass, className)} />
