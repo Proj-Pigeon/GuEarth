@@ -148,7 +148,7 @@ test('offscreen recording gates capture without stalling the paint stream and re
   assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_FRAMES = 24/)
   assert.match(
     mainSource,
-    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
+    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const size = image\.getSize\(\)\r?\n\s+if \(\r?\n\s+captureLogged &&\r?\n\s+\(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\)\r?\n\s+\) \{\r?\n\s+captureSizeVaried = true\r?\n\s+\}\r?\n\s+droppedFrames \+= 1\r?\n\s+deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
   )
   assert.doesNotMatch(mainSource, /droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG/)
   assert.match(mainSource, /import type \{ NativeImage \} from 'electron'/)

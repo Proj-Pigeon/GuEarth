@@ -3145,6 +3145,13 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           return
         }
         if (pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES) {
+          const size = image.getSize()
+          if (
+            captureLogged &&
+            (size.width !== capturedWidth || size.height !== capturedHeight)
+          ) {
+            captureSizeVaried = true
+          }
           droppedFrames += 1
           deferredFrame = {
             image,
