@@ -31,6 +31,10 @@ const thematicLayersSource = await readFile(
   'utf8'
 )
 const ffmpegSource = await readFile(new URL('../src/main/ffmpeg.ts', import.meta.url), 'utf8')
+const offscreenFramesSource = await readFile(
+  new URL('../src/main/offscreenFrames.ts', import.meta.url),
+  'utf8'
+)
 
 test('offscreen recording has an isolated Cesium entry', () => {
   assert.match(viteSource, /offscreen: resolve\('src\/renderer\/offscreen\.html'\)/)
@@ -89,7 +93,7 @@ test('the visible window keeps the ordinary render policy during recording', () 
   assert.doesNotMatch(recordVideoBody, /disableRecordingRender\(\)/)
 })
 
-test('offscreen recording captures at the output size instead of the screen work area', () => {
+test('offscreen recording captures at the output size and pipes raw frames into the encoder', () => {
   assert.doesNotMatch(mainSource, /offscreenCaptureSize/)
   assert.doesNotMatch(mainSource, /workAreaSize/)
   assert.match(
@@ -103,52 +107,65 @@ test('offscreen recording captures at the output size instead of the screen work
   assert.match(mainSource, /window\.setContentSize\(width, height\)/)
   assert.match(mainSource, /createRecorderWindowSizedForOutput\(script\.width, script\.height\)/)
   assert.doesNotMatch(mainSource, /image\.resize\(/)
-  assert.match(mainSource, /const frame = image\.toJPEG\(95\)/)
-  assert.match(mainSource, /captureSizeVaried/)
+  assert.match(mainSource, /const bitmap = image\.toBitmap\(\)/)
+  assert.match(mainSource, /bitmap\.length !== size\.width \* size\.height \* 4/)
+  assert.match(mainSource, /'-f',\r?\n\s+'rawvideo',\r?\n\s+'-pixel_format',\r?\n\s+'bgra',/)
+  assert.match(mainSource, /'-video_size',\r?\n\s+`\$\{width\}x\$\{height\}`,/)
+  assert.match(mainSource, /'-i',\r?\n\s+'pipe:0',/)
   assert.match(
     mainSource,
-    /\} else if \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\) \{\r?\n\s+captureSizeVaried = true\r?\n\s+\}/
+    /const resamplesToOutput = width !== script\.width \|\| height !== script\.height/
   )
   assert.match(
     mainSource,
-    /Boolean\(captureSizeVaried\) \|\|\r?\n\s+capturedWidth !== script\.width \|\|\r?\n\s+capturedHeight !== script\.height/
-  )
-  assert.match(mainSource, /resamplesToOutput/)
-  assert.match(
-    mainSource,
-    /scale=\$\{script\.width\}:\$\{script\.height\}:force_original_aspect_ratio=decrease:flags=lanczos/
+    /\.\.\.\(videoFilters\.length > 0 \? \['-vf', videoFilters\.join\(','\)\] : \[\]\)/
   )
   assert.match(
     mainSource,
-    /pad=\$\{script\.width\}:\$\{script\.height\}:\(ow-iw\)\/2:\(oh-ih\)\/2:color=black/
+    /`scale=\$\{script\.width\}:\$\{script\.height\}:force_original_aspect_ratio=decrease:flags=lanczos`,/
   )
   assert.match(
     mainSource,
-    /offscreenVideoEncoderArgs\(normalizePerformanceMode\(script\.performanceMode\), outputFps\)/
+    /`pad=\$\{script\.width\}:\$\{script\.height\}:\(ow-iw\)\/2:\(oh-ih\)\/2:color=black`/
+  )
+  assert.match(
+    mainSource,
+    /if \(captureLogged && \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\)\) \{\r?\n\s+sizeVariedFrames \+= 1\r?\n\s+return\r?\n\s+\}/
+  )
+  assert.match(mainSource, /离屏采集尺寸在录制中发生变化，已丢弃尺寸不一致的帧/)
+  assert.match(
+    mainSource,
+    /offscreenVideoEncoderArgs\(\s*normalizePerformanceMode\(script\.performanceMode\),\s*outputFps\s*\)/
   )
   assert.match(mainSource, /logger\.info\(\r?\n\s+'recording',\r?\n\s+`离屏采集/)
+  assert.doesNotMatch(mainSource, /toJPEG/)
+  assert.doesNotMatch(mainSource, /frames\.txt/)
+  assert.doesNotMatch(mainSource, /image2pipe/)
 })
 
-test('offscreen recording encodes the captured frames through ffmpeg', () => {
+test('offscreen recording writes every frame to the encoder stdin with backpressure', () => {
   assert.match(
     mainSource,
     /function encodeOffscreenRecording\(script: OffscreenRecordingScript\): Promise<RecordingSaveResult>/
   )
   assert.match(mainSource, /await frameWrite/)
   assert.match(mainSource, /image\.isEmpty\(\)/)
+  assert.match(mainSource, /import \{ writeRawVideoFrame \} from '\.\/offscreenFrames'/)
+  assert.match(offscreenFramesSource, /export function writeRawVideoFrame\(/)
+  assert.match(offscreenFramesSource, /stdin\.write\(frame, error => \{\r?\n\s+if \(error\) \{/)
+  assert.match(mainSource, /activeEncoder\(\)\?\.stdin\?\.end\(\)/)
   assert.match(
     mainSource,
-    /'-f',\r?\n\s+'concat',\r?\n\s+'-safe',\r?\n\s+'0',\r?\n\s+'-i',\r?\n\s+'frames\.txt'/
+    /const code = await \(\s*\(encoderExit as Promise<number \| null> \| null\) \?\? Promise\.resolve\(null\)\s*\)/
   )
-  assert.match(mainSource, /cwd: frameDirectory/)
-  assert.doesNotMatch(mainSource, /image2pipe/)
+  assert.doesNotMatch(mainSource, /writeFile\(join\(frameDirectory/)
 })
 
-test('offscreen recording gates capture without stalling the paint stream and reports the measured FPS', () => {
-  assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_FRAMES = 24/)
+test('offscreen recording gates capture without stalling the paint stream and keeps the timeline', () => {
+  assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_RAW_FRAMES = 6/)
   assert.match(
     mainSource,
-    /if \(pendingFrames >= OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const size = image\.getSize\(\)\r?\n\s+if \(captureLogged && \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\)\) \{\r?\n\s+captureSizeVaried = true\r?\n\s+\}\r?\n\s+droppedFrames \+= 1\r?\n\s+deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
+    /if \(settled \|\| !capturing \|\| image\.isEmpty\(\)\) \{\r?\n\s+return\r?\n\s+\}\r?\n\s+const captureTimeMs = Date\.now\(\) - recordingStartedAt\r?\n\s+const movingAtCapture = motionTracker\.isMoving\(\)\r?\n\s+if \(pendingFrames >= OFFSCREEN_MAX_PENDING_RAW_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs,\r?\n\s+moving: movingAtCapture\r?\n\s+\}/
   )
   assert.doesNotMatch(mainSource, /droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG/)
   assert.match(mainSource, /import type \{ NativeImage \} from 'electron'/)
@@ -158,31 +175,34 @@ test('offscreen recording gates capture without stalling the paint stream and re
   )
   assert.match(
     mainSource,
-    /const queueFrame = \(frame: Buffer, captureTimeMs: number, movingAtCapture: boolean\): void => \{/
+    /const queueRawFrame = \(\r?\n\s+image: NativeImage,\r?\n\s+captureTimeMs: number,\r?\n\s+movingAtCapture: boolean\r?\n\s+\): void => \{/
   )
   assert.match(mainSource, /motionTracker\.recordFrame\(movingAtCapture\)/)
-  assert.match(
-    mainSource,
-    /queueFrame\(frame, Date\.now\(\) - recordingStartedAt, motionTracker\.isMoving\(\)\)/
-  )
+  assert.match(mainSource, /queueRawFrame\(image, captureTimeMs, movingAtCapture\)/)
   assert.match(mainSource, /pendingFrames \+= 1/)
   assert.match(
     mainSource,
-    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(settled\) \{\r?\n\s+deferredFrame = null\r?\n\s+return\r?\n\s+\}\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const frame = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(frame\.length > 0\) \{\r?\n\s+queueFrame\(frame, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\r?\n\s+\}\)/
+    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(settled\) \{\r?\n\s+deferredFrame = null\r?\n\s+return\r?\n\s+\}\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_RAW_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueRawFrame\(waiting\.image, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\)/
   )
   assert.match(
     mainSource,
-    /window\.webContents\.stopPainting\(\)\r?\n\s+await frameWrite\r?\n\s+let pending = pendingFrames\r?\n\s+while \(pending > 0\) \{\r?\n\s+await frameWrite\r?\n\s+pending = pendingFrames\r?\n\s+\}/
+    /window\.webContents\.stopPainting\(\)\r?\n\s+await frameWrite\r?\n\s+let pending = pendingFrames\r?\n\s+while \(pending > 0\) \{\r?\n\s+await frameWrite\r?\n\s+pending = pendingFrames\r?\n\s+\}\r?\n\s+if \(settled\) \{\r?\n\s+return\r?\n\s+\}\r?\n\s+const tailFrame = lastFrame as Buffer \| null\r?\n\s+const tailSlots = offscreenTailSlots\(recordingElapsedMs, emittedSlots, outputFps\)/
   )
   assert.doesNotMatch(mainSource, /oxlint-disable-next-line eslint\/no-unmodified-loop-condition/)
   assert.doesNotMatch(offscreenSource, /function requestRender\(\): void/)
   assert.doesNotMatch(mainSource, /frameWriting/)
-  assert.match(mainSource, /frameTimes\.push\(captureTimeMs\)/)
+  assert.match(mainSource, /丢弃 \$\{droppedFrames\} 帧并以重复帧补齐时长/)
   assert.match(
     mainSource,
-    /const durations = offscreenFrameDurations\(frameTimes, recordingElapsedMs\)/
+    /const gapSlots = offscreenFrameSlots\(captureTimeMs, emittedSlots, outputFps\)/
   )
-  assert.match(mainSource, /offscreenConcatPlaylist\(frameNames, durations\)/)
+  assert.match(mainSource, /const gapFrame = previousFrame \?\? bitmap/)
+  assert.match(mainSource, /await writeRawVideoFrame\(activeEncoder\(\), gapFrame, gapSlots\)/)
+  assert.match(mainSource, /emittedSlots \+= gapSlots \+ 1/)
+  assert.match(
+    mainSource,
+    /const tailSlots = offscreenTailSlots\(recordingElapsedMs, emittedSlots, outputFps\)/
+  )
   assert.match(
     mainSource,
     /const measuredFps = offscreenFrameRate\(frameIndex, recordingElapsedMs\)/
@@ -253,11 +273,7 @@ test('the bundled encoder encodes H.264 with libopenh264 and keeps libx264 out',
   assert.match(ffmpegSource, /'-b:v',\r?\n\s*String\(bitrate\),\r?\n\s*'-g',/)
   assert.match(
     mainSource,
-    /const recordingSeconds = durations\.reduce\(\(total, seconds\) => total \+ seconds, 0\)/
-  )
-  assert.match(
-    mainSource,
-    /'-t',\r?\n\s*recordingSeconds\.toFixed\(6\),\r?\n\s*'-an',\r?\n\s*\.\.\.offscreenVideoEncoderArgs\(normalizePerformanceMode\(script\.performanceMode\), outputFps\),\r?\n\s*'-pix_fmt',\r?\n\s*'yuv420p'/
+    /'-an',\s*\.\.\.offscreenVideoEncoderArgs\(\s*normalizePerformanceMode\(script\.performanceMode\),\s*outputFps\s*\),\s*'-pix_fmt',\s*'yuv420p',\s*'-movflags',\s*'\+faststart'/
   )
 })
 
