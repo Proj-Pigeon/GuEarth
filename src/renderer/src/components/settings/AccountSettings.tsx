@@ -26,7 +26,6 @@ export function AccountSettings(_props: AccountSettingsProps) {
   const openLoginPage = useAccountStore(state => state.openLoginPage)
   const copyLoginUrl = useAccountStore(state => state.copyLoginUrl)
   const openAccountCenter = useAccountStore(state => state.openAccountCenter)
-  const openAkarinAccount = useAccountStore(state => state.openAkarinAccount)
   const clearError = useAccountStore(state => state.clearError)
 
   const [now, setNow] = useState(() => Date.now())
@@ -133,23 +132,29 @@ export function AccountSettings(_props: AccountSettingsProps) {
 
       <div className={styles.settingsBlock}>
         {signedIn ? (
-          <div className={styles.signedInBlock}>
-            <div className={`${styles.settingRow} ${styles.settingRowCenter}`}>
-              <div className={styles.accountIdentity}>
-                <Avatar
-                  className={styles.identityAvatar}
-                  size={40}
-                  src={profile?.picture || undefined}
-                  alt={displayName}
-                  fallback={avatarInitial}
-                />
-                <div className={styles.identityCopy}>
-                  <div className={styles.identityName}>{displayName}</div>
-                  {secondaryIdentity && (
-                    <div className={styles.identityEmail}>{secondaryIdentity}</div>
-                  )}
-                </div>
+          <div className={`${styles.settingRow} ${styles.settingRowCenter}`}>
+            <div className={styles.accountIdentity}>
+              <Avatar
+                className={styles.identityAvatar}
+                size={40}
+                src={profile?.picture || undefined}
+                alt={displayName}
+                fallback={avatarInitial}
+              />
+              <div className={styles.identityCopy}>
+                <div className={styles.identityName}>{displayName}</div>
+                {secondaryIdentity && (
+                  <div className={styles.identityEmail}>{secondaryIdentity}</div>
+                )}
               </div>
+            </div>
+            <div className={styles.signedInActions}>
+              <Button
+                icon={<ExternalLinkIcon className='size-3.5' />}
+                onClick={() => void openAccountCenter()}
+              >
+                管理账号
+              </Button>
               <Button
                 danger
                 loading={phase === 'signing-out'}
@@ -158,23 +163,6 @@ export function AccountSettings(_props: AccountSettingsProps) {
                 onClick={confirmSignOut}
               >
                 退出登录
-              </Button>
-            </div>
-            <div className={styles.signedInActions}>
-              <Button
-                size='sm'
-                icon={<ExternalLinkIcon className='size-3.5' />}
-                onClick={() => void openAccountCenter()}
-              >
-                管理账号
-              </Button>
-              <Button
-                size='sm'
-                variant='ghost'
-                icon={<ExternalLinkIcon className='size-3.5' />}
-                onClick={() => void openAkarinAccount()}
-              >
-                Akarin ID
               </Button>
             </div>
           </div>

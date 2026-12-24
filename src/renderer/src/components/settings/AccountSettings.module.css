@@ -62,12 +62,6 @@
   line-height: 20px;
 }
 
-.signedInBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .accountIdentity {
   display: flex;
   align-items: center;
@@ -110,10 +104,9 @@
 
 .signedInActions {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: 8px;
-  padding-left: 52px;
 }
 
 .browserActions {
