@@ -22,6 +22,14 @@ const scenePlayerSource = await readFile(
   new URL('../src/renderer/src/composables/useScenePlayer.ts', import.meta.url),
   'utf8'
 )
+const windSource = await readFile(
+  new URL('../src/renderer/src/components/WindParticles.tsx', import.meta.url),
+  'utf8'
+)
+const thematicLayersSource = await readFile(
+  new URL('../src/renderer/src/composables/useThematicLayers.ts', import.meta.url),
+  'utf8'
+)
 const ffmpegSource = await readFile(new URL('../src/main/ffmpeg.ts', import.meta.url), 'utf8')
 const offscreenFramesSource = await readFile(
   new URL('../src/main/offscreenFrames.ts', import.meta.url),
@@ -31,7 +39,7 @@ const offscreenFramesSource = await readFile(
 test('offscreen recording has an isolated Cesium entry', () => {
   assert.match(viteSource, /offscreen: resolve\('src\/renderer\/offscreen\.html'\)/)
   assert.match(offscreenHtml, /src="\/src\/offscreen\.tsx"/)
-  assert.match(offscreenSource, /requestRenderMode: false/)
+  assert.match(offscreenSource, /requestRenderMode: true/)
   assert.match(offscreenSource, /async function play\(script: OffscreenRecordingScript\)/)
   assert.match(offscreenSource, /viewer\.camera\.flyTo/)
   assert.match(
@@ -122,7 +130,7 @@ test('offscreen recording captures at the output size and pipes raw frames into 
   )
   assert.match(
     mainSource,
-    /\} else if \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\) \{\r?\n\s+sizeVariedFrames \+= 1\r?\n\s+return\r?\n\s+\}/
+    /if \(captureLogged && \(size\.width !== capturedWidth \|\| size\.height !== capturedHeight\)\) \{\r?\n\s+sizeVariedFrames \+= 1\r?\n\s+return\r?\n\s+\}/
   )
   assert.match(mainSource, /离屏采集尺寸在录制中发生变化，已丢弃尺寸不一致的帧/)
   assert.match(
@@ -157,10 +165,31 @@ test('offscreen recording gates capture without stalling the paint stream and ke
   assert.match(mainSource, /const OFFSCREEN_MAX_PENDING_RAW_FRAMES = 6/)
   assert.match(
     mainSource,
-    /if \(settled \|\| !capturing \|\| image\.isEmpty\(\)\) \{\r?\n\s+return\r?\n\s+\}\r?\n\s+if \(pendingFrames >= OFFSCREEN_MAX_PENDING_RAW_FRAMES\) \{\r?\n\s+droppedFrames \+= 1/
+    /if \(settled \|\| !capturing \|\| image\.isEmpty\(\)\) \{\r?\n\s+return\r?\n\s+\}\r?\n\s+const captureTimeMs = Date\.now\(\) - recordingStartedAt\r?\n\s+const movingAtCapture = motionTracker\.isMoving\(\)\r?\n\s+if \(pendingFrames >= OFFSCREEN_MAX_PENDING_RAW_FRAMES\) \{\r?\n\s+droppedFrames \+= 1\r?\n\s+deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs,\r?\n\s+moving: movingAtCapture\r?\n\s+\}/
   )
+  assert.doesNotMatch(mainSource, /droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG/)
+  assert.match(mainSource, /import type \{ NativeImage \} from 'electron'/)
+  assert.match(
+    mainSource,
+    /let deferredFrame: \{ image: NativeImage; captureTimeMs: number; moving: boolean \} \| null =\r?\n\s+null/
+  )
+  assert.match(
+    mainSource,
+    /const queueRawFrame = \(\r?\n\s+image: NativeImage,\r?\n\s+captureTimeMs: number,\r?\n\s+movingAtCapture: boolean\r?\n\s+\): void => \{/
+  )
+  assert.match(mainSource, /motionTracker\.recordFrame\(movingAtCapture\)/)
+  assert.match(mainSource, /queueRawFrame\(image, captureTimeMs, movingAtCapture\)/)
   assert.match(mainSource, /pendingFrames \+= 1/)
-  assert.match(mainSource, /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+\}\)/)
+  assert.match(
+    mainSource,
+    /\.finally\(\(\) => \{\r?\n\s+pendingFrames -= 1\r?\n\s+if \(settled\) \{\r?\n\s+deferredFrame = null\r?\n\s+return\r?\n\s+\}\r?\n\s+if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_RAW_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+queueRawFrame\(waiting\.image, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\)/
+  )
+  assert.match(
+    mainSource,
+    /window\.webContents\.stopPainting\(\)\r?\n\s+await frameWrite\r?\n\s+let pending = pendingFrames\r?\n\s+while \(pending > 0\) \{\r?\n\s+await frameWrite\r?\n\s+pending = pendingFrames\r?\n\s+\}\r?\n\s+if \(settled\) \{\r?\n\s+return\r?\n\s+\}\r?\n\s+const tailFrame = lastFrame as Buffer \| null\r?\n\s+const tailSlots = offscreenTailSlots\(recordingElapsedMs, emittedSlots, outputFps\)/
+  )
+  assert.doesNotMatch(mainSource, /oxlint-disable-next-line eslint\/no-unmodified-loop-condition/)
+  assert.doesNotMatch(offscreenSource, /function requestRender\(\): void/)
   assert.doesNotMatch(mainSource, /frameWriting/)
   assert.match(mainSource, /丢弃 \$\{droppedFrames\} 帧并以重复帧补齐时长/)
   assert.match(
@@ -447,9 +476,39 @@ test('offscreen annotations reuse the in-app shape styling', () => {
 test('offscreen capture renders without multisampling', () => {
   assert.match(
     offscreenSource,
-    /contextOptions: \{ webgl: \{ preserveDrawingBuffer: true, antialias: false \} \}/
+    /contextOptions: \{ webgl: \{ preserveDrawingBuffer: false, antialias: false \} \}/
   )
   assert.match(offscreenSource, /viewer\.scene\.msaaSamples = 1/)
+})
+
+test('the offscreen recorder renders on demand and freezes overlays while static', () => {
+  assert.match(offscreenSource, /requestRenderMode: true/)
+  assert.match(offscreenSource, /maximumRenderTimeChange: Number\.POSITIVE_INFINITY/)
+  assert.match(offscreenSource, /paused=\{overlaysPaused\}/)
+  assert.match(
+    offscreenSource,
+    /const \[overlaysPaused, setOverlaysPaused\] = useState\(recordingOverlaysPaused\)/
+  )
+  assert.match(
+    offscreenSource,
+    /useThematicLayers\(cesiumViewer, \{ autoFocus: false, animationPaused: overlaysPaused \}\)/
+  )
+  assert.match(thematicLayersSource, /animationPaused\?: boolean/)
+  assert.match(
+    thematicLayersSource,
+    /useVisibleAnimation\(coriolisEnabled && Boolean\(viewer\) && !animationPaused/
+  )
+  assert.match(offscreenSource, /applyRecordingOverlaysPaused\(true\)/)
+  assert.match(offscreenSource, /applyRecordingOverlaysPaused\(false\)/)
+  assert.match(offscreenSource, /function reportMotion\(/)
+  assert.match(offscreenHtml, /#recording-overlays\.overlays-paused/)
+  assert.match(offscreenHtml, /animation-play-state: paused !important/)
+  assert.match(mainSource, /createOffscreenMotionTracker/)
+  assert.match(mainSource, /payload\.phase === 'motion'/)
+  assert.match(windSource, /paused\?: boolean/)
+  assert.match(windSource, /const PAUSE_SETTLE_FRAMES = 2/)
+  assert.match(windSource, /settleFramesRemaining <= 0/)
+  assert.match(windSource, /syncAnimationRef\.current = syncAnimation/)
 })
 
 test('the visible mirror keeps the device pixel ratio during recording', () => {

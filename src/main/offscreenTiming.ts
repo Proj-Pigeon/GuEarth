@@ -14,6 +14,54 @@ export function offscreenScriptDurationMs(scenes: OffscreenSceneTiming[]): numbe
   )
 }
 
+export interface OffscreenMotionWindowStats {
+  frames: number
+  elapsedMs: number
+}
+
+export interface OffscreenMotionTracker {
+  setMoving(moving: boolean, nowMs?: number): void
+  recordFrame(movingAtCapture?: boolean): void
+  isMoving(): boolean
+  finish(nowMs?: number): OffscreenMotionWindowStats
+}
+
+export function createOffscreenMotionTracker(): OffscreenMotionTracker {
+  let moving = false
+  let segmentStartedAt = 0
+  let elapsedMs = 0
+  let frames = 0
+  return {
+    setMoving(nextMoving: boolean, nowMs = Date.now()): void {
+      if (nextMoving === moving) {
+        return
+      }
+      if (nextMoving) {
+        moving = true
+        segmentStartedAt = nowMs
+        return
+      }
+      moving = false
+      elapsedMs += Math.max(0, nowMs - segmentStartedAt)
+    },
+    recordFrame(movingAtCapture = moving): void {
+      if (movingAtCapture) {
+        frames += 1
+      }
+    },
+    isMoving(): boolean {
+      return moving
+    },
+    finish(nowMs = Date.now()): OffscreenMotionWindowStats {
+      if (moving) {
+        moving = false
+        elapsedMs += Math.max(0, nowMs - segmentStartedAt)
+      }
+      return { frames, elapsedMs }
+    }
+  }
+}
+
 export function offscreenFrameRate(frameCount: number, elapsedMs: number): number {
   if (!Number.isFinite(frameCount) || frameCount <= 0) {
     return 1
@@ -22,6 +70,13 @@ export function offscreenFrameRate(frameCount: number, elapsedMs: number): numbe
     return 1
   }
   return Math.max(1, (frameCount * 1000) / elapsedMs)
+}
+
+export function offscreenMotionFrameRate(stats: OffscreenMotionWindowStats): number | null {
+  if (!Number.isFinite(stats.elapsedMs) || stats.elapsedMs <= 0) {
+    return null
+  }
+  return offscreenFrameRate(stats.frames, stats.elapsedMs)
 }
 
 function slotAt(elapsedMs: number, fps: number): number {

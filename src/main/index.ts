@@ -31,6 +31,7 @@ import {
   protocol,
   session
 } from 'electron'
+import type { NativeImage } from 'electron'
 
 import icon from '../../resources/icon.png?asset'
 import { attachConsoleLogTee, logger } from '../common/logger'
@@ -181,8 +182,10 @@ import {
 import type { OffscreenMacSessionHost } from './offscreenMac'
 import { resolveOffscreenEntry } from './offscreenPaths'
 import {
+  createOffscreenMotionTracker,
   offscreenFrameRate,
   offscreenFrameSlots,
+  offscreenMotionFrameRate,
   offscreenScriptDurationMs,
   offscreenTailSlots
 } from './offscreenTiming'
@@ -324,6 +327,7 @@ let offscreenRecordRequester: Electron.WebContents | null = null
 let offscreenPrewarmWarned = false
 let cancelOffscreenRecording: (() => void) | null = null
 let teardownOffscreenRecording: (() => void) | null = null
+let offscreenMotionListener: ((moving: boolean) => void) | null = null
 let offscreenPaintStartedAt = 0
 let offscreenPaintFrames = 0
 let settings: PersistedSettings = { ...defaultSettings, providerCredentials: {} }
@@ -1853,6 +1857,14 @@ const macRecordingHost: OffscreenMacSessionHost = {
       teardownOffscreenRecording = null
     }
   },
+  setMotionListener: listener => {
+    offscreenMotionListener = listener
+  },
+  clearMotionListener: listener => {
+    if (offscreenMotionListener === listener) {
+      offscreenMotionListener = null
+    }
+  },
   setSessionPerformanceMode: mode => {
     offscreenRecordingPerformanceMode = mode ?? null
   },
@@ -2551,6 +2563,10 @@ function registerIpcHandlers(): void {
     if (!isRecord(payload)) {
       return
     }
+    if (payload.phase === 'motion') {
+      offscreenMotionListener?.(payload.moving === true)
+      return
+    }
     const sceneIndex = normalizeNumber(payload.sceneIndex, 0, 1000, 0)
     const totalScenes = normalizeNumber(payload.totalScenes, 0, 1000, 0)
     const preparing = payload.phase === 'preparing'
@@ -2958,6 +2974,10 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
     let tempDir: string | null = null
     let ffmpeg: ReturnType<typeof spawn> | null = null
     let recorderWindow: BrowserWindow | null = null
+    const motionTracker = createOffscreenMotionTracker()
+    const onMotion = (moving: boolean): void => {
+      motionTracker.setMoving(moving)
+    }
     const release = (): void => {
       if (cancelOffscreenRecording === cancel) {
         cancelOffscreenRecording = null
@@ -2966,6 +2986,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         teardownOffscreenRecording = null
       }
       stopOffscreenRecordingWindow()
+      if (offscreenMotionListener === onMotion) {
+        offscreenMotionListener = null
+      }
       terminateOffscreenEncoder(ffmpeg)
       ffmpeg = null
       if (tempDir) {
@@ -2982,6 +3005,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         teardownOffscreenRecording = null
       }
       stopOffscreenRecordingWindow()
+      if (offscreenMotionListener === onMotion) {
+        offscreenMotionListener = null
+      }
       terminateOffscreenEncoder(ffmpeg)
       ffmpeg = null
       const directory = tempDir
@@ -3017,6 +3043,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
     }
     offscreenPrewarmWarned = false
     cancelOffscreenRecording = cancel
+    offscreenMotionListener = onMotion
     void (async () => {
       stopOffscreenRecordingWindow()
       offscreenRecordingPerformanceMode = script.performanceMode ?? null
@@ -3079,6 +3106,8 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       const stderr: Buffer[] = []
       let frameWrite: Promise<void> = Promise.resolve()
       let pendingFrames = 0
+      let deferredFrame: { image: NativeImage; captureTimeMs: number; moving: boolean } | null =
+        null
       let droppedFrames = 0
       const startRawVideoEncoder = (width: number, height: number): void => {
         const resamplesToOutput = width !== script.width || height !== script.height
@@ -3137,29 +3166,13 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           fail(error)
         })
       }
-      window.webContents.on('paint', (_event, _dirty, image) => {
-        offscreenPaintFrames += 1
-        if (settled || !capturing || image.isEmpty()) {
-          return
-        }
-        if (pendingFrames >= OFFSCREEN_MAX_PENDING_RAW_FRAMES) {
-          droppedFrames += 1
-          return
-        }
+      const queueRawFrame = (
+        image: NativeImage,
+        captureTimeMs: number,
+        movingAtCapture: boolean
+      ): void => {
         const size = image.getSize()
-        if (!captureLogged) {
-          captureLogged = true
-          capturedWidth = size.width
-          capturedHeight = size.height
-          logger.info(
-            'recording',
-            `离屏采集 ${size.width}x${size.height}，输出 ${script.width}x${script.height}`
-          )
-          if (Math.abs(size.width / size.height - script.width / script.height) > 0.02) {
-            logger.warn('recording', '离屏采集比例与输出比例不一致，将以补边方式适配')
-          }
-          startRawVideoEncoder(size.width, size.height)
-        } else if (size.width !== capturedWidth || size.height !== capturedHeight) {
+        if (captureLogged && (size.width !== capturedWidth || size.height !== capturedHeight)) {
           sizeVariedFrames += 1
           return
         }
@@ -3172,13 +3185,26 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           )
           return
         }
-        const captureTimeMs = Date.now() - recordingStartedAt
+        if (!captureLogged) {
+          captureLogged = true
+          capturedWidth = size.width
+          capturedHeight = size.height
+          logger.info(
+            'recording',
+            `离屏采集 ${size.width}x${size.height}，输出 ${script.width}x${script.height}`
+          )
+          if (Math.abs(size.width / size.height - script.width / script.height) > 0.02) {
+            logger.warn('recording', '离屏采集比例与输出比例不一致，将以补边方式适配')
+          }
+          startRawVideoEncoder(size.width, size.height)
+        }
         const gapSlots = offscreenFrameSlots(captureTimeMs, emittedSlots, outputFps)
         const previousFrame = lastFrame
         emittedSlots += gapSlots + 1
         frameIndex += 1
         lastFrame = bitmap
         pendingFrames += 1
+        motionTracker.recordFrame(movingAtCapture)
         const gapFrame = previousFrame ?? bitmap
         frameWrite = frameWrite
           .then(async () => {
@@ -3192,7 +3218,34 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
           })
           .finally(() => {
             pendingFrames -= 1
+            if (settled) {
+              deferredFrame = null
+              return
+            }
+            if (deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_RAW_FRAMES) {
+              const waiting = deferredFrame
+              deferredFrame = null
+              queueRawFrame(waiting.image, waiting.captureTimeMs, waiting.moving)
+            }
           })
+      }
+      window.webContents.on('paint', (_event, _dirty, image) => {
+        offscreenPaintFrames += 1
+        if (settled || !capturing || image.isEmpty()) {
+          return
+        }
+        const captureTimeMs = Date.now() - recordingStartedAt
+        const movingAtCapture = motionTracker.isMoving()
+        if (pendingFrames >= OFFSCREEN_MAX_PENDING_RAW_FRAMES) {
+          droppedFrames += 1
+          deferredFrame = {
+            image,
+            captureTimeMs,
+            moving: movingAtCapture
+          }
+          return
+        }
+        queueRawFrame(image, captureTimeMs, movingAtCapture)
       })
       const ready = new Promise<void>((resolveReady, rejectReady) => {
         window.webContents.once('did-finish-load', () => resolveReady())
@@ -3242,14 +3295,23 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         return
       }
       window.webContents.stopPainting()
+      await frameWrite
+      let pending = pendingFrames
+      while (pending > 0) {
+        await frameWrite
+        pending = pendingFrames
+      }
+      if (settled) {
+        return
+      }
       const tailFrame = lastFrame as Buffer | null
       const tailSlots = offscreenTailSlots(recordingElapsedMs, emittedSlots, outputFps)
       if (tailFrame && tailSlots > 0) {
         frameWrite = frameWrite.then(() =>
           writeRawVideoFrame(activeEncoder(), tailFrame, tailSlots)
         )
+        await frameWrite
       }
-      await frameWrite
       if (settled) {
         return
       }
@@ -3262,10 +3324,12 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         'recording',
         `离屏录制 ${frameIndex} 帧 / ${(recordingElapsedMs / 1000).toFixed(1)} 秒，实测约 ${measuredFps.toFixed(1)} FPS`
       )
-      if (measuredFps < OFFSCREEN_MIN_FLUENT_FPS) {
+      const motionStats = motionTracker.finish()
+      const motionFps = offscreenMotionFrameRate(motionStats)
+      if (motionFps !== null && motionFps < OFFSCREEN_MIN_FLUENT_FPS) {
         logger.warn(
           'recording',
-          `离屏采集帧率偏低（${measuredFps.toFixed(1)} FPS），画面可能不够流畅`
+          `离屏运动段帧率偏低（${motionFps.toFixed(1)} FPS），画面可能不够流畅`
         )
       }
       if (droppedFrames > 0) {
@@ -3315,6 +3379,9 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
       if (teardownOffscreenRecording === teardown) {
         teardownOffscreenRecording = null
       }
+      if (offscreenMotionListener === onMotion) {
+        offscreenMotionListener = null
+      }
       ffmpeg = null
       tempDir = null
       stopOffscreenRecordingWindow()
@@ -3324,7 +3391,7 @@ function encodeOffscreenRecording(script: OffscreenRecordingScript): Promise<Rec
         `${(bytes / 1024 / 1024).toFixed(1)} MB`
       )
       shell.showItemInFolder(outputPath)
-      resolve({ path: outputPath, bytes, fps: measuredFps })
+      resolve({ path: outputPath, bytes, fps: motionFps ?? undefined })
     })().catch(error => fail(error))
   })
 }

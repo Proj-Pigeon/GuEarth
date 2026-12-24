@@ -128,12 +128,43 @@ test('the macOS capture window skips the work-area clamp and waits for the page-
   assert.doesNotMatch(macSource, /offscreenCaptureSize/)
   assert.doesNotMatch(macSource, /workArea/)
   assert.match(macSource, /width: script\.width,\r?\n\s*height: script\.height,/)
+  assert.match(macSource, /createOffscreenMotionTracker/)
   assert.match(macSource, /window\.guEarthOffscreenMacEncoder\.begin\(\$\{encoderConfig\}\)/)
-  assert.match(macSource, /window\.guEarthOffscreenMacEncoder\.finish\(\)/)
   assert.match(
     macSource,
-    /webContents\.send\('recordings:offscreen-frame', frameIndex, captureTimeMs, frame\)/
+    /window\.guEarthOffscreenMacEncoder\.finish\(\$\{Math\.round\(recordingElapsedMs\)\}\)/
   )
+  assert.match(
+    macSource,
+    /window\.webContents\.send\('recordings:offscreen-frame', frameIndex, captureTimeMs, jpeg\)/
+  )
+})
+
+test('a dropped macOS frame is sent from the deferred slot once acks free capacity', () => {
+  const ackStart = macSource.indexOf('noteFrameAck: count =>')
+  const ackBody = macSource.slice(ackStart, macSource.indexOf('appendVideoChunk:', ackStart))
+  assert.match(
+    ackBody,
+    /if \(deferredFrame && pendingFrames < OFFSCREEN_MAX_PENDING_FRAMES\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const jpeg = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(jpeg\.length > 0\) \{\r?\n\s+queueMacFrame\(jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+\}\r?\n\s+if \(pendingFrames === 0\) \{/
+  )
+  assert.match(
+    macSource,
+    /let deferredFrame: \{ image: NativeImage; captureTimeMs: number; moving: boolean \} \| null = null/
+  )
+  assert.match(
+    macSource,
+    /queueMacFrame = \(jpeg: Uint8Array, captureTimeMs: number, movingAtCapture: boolean\): void => \{\r?\n\s+pendingFrames \+= 1\r?\n\s+window\.webContents\.send\('recordings:offscreen-frame', frameIndex, captureTimeMs, jpeg\)\r?\n\s+frameIndex \+= 1\r?\n\s+motionTracker\.recordFrame\(movingAtCapture\)\r?\n\s+\}/
+  )
+  assert.match(
+    macSource,
+    /deferredFrame = \{\r?\n\s+image,\r?\n\s+captureTimeMs: Date\.now\(\) - recordingStartedAt,\r?\n\s+moving: motionTracker\.isMoving\(\)\r?\n\s+\}/
+  )
+  assert.doesNotMatch(macSource, /droppedFrames \+= 1\r?\n\s+const frame = image\.toJPEG/)
+  assert.match(
+    macSource,
+    /queueMacFrame\(frame, Date\.now\(\) - recordingStartedAt, motionTracker\.isMoving\(\)\)/
+  )
+  assert.doesNotMatch(macSource, /motionTracker\.recordFrame\(\)/)
 })
 
 test('the macOS encode deadline scales with the captured frame count', () => {
@@ -144,13 +175,17 @@ test('the macOS encode deadline scales with the captured frame count', () => {
   )
 })
 
-test('the macOS frame-drain wait clears its timer once acks settle the queue', () => {
+test('the macOS drain timeout flushes the deferred frame before it gives up', () => {
   assert.match(macSource, /clearTimeout\(timer\)/)
   assert.match(
     macSource,
-    /if \(!settled\) \{\r?\n\s+logger\.warn\('recording', '部分离屏帧尚未送达编码页，已按已到达帧继续编码'\)\r?\n\s+\}/
+    /if \(deferredFrame\) \{\r?\n\s+const waiting = deferredFrame\r?\n\s+deferredFrame = null\r?\n\s+const jpeg = waiting\.image\.toJPEG\(95\)\r?\n\s+if \(jpeg\.length > 0\) \{\r?\n\s+queueMacFrame\(jpeg, waiting\.captureTimeMs, waiting\.moving\)\r?\n\s+\}\r?\n\s+armDrainTimeout\(\)\r?\n\s+return\r?\n\s+\}/
   )
-  assert.match(macSource, /frameDrainResolve = \(\): void => \{/)
+  assert.match(
+    macSource,
+    /logger\.warn\('recording', '部分离屏帧尚未送达编码页，已按已到达帧继续编码'\)\r?\n\s+finishDrain\(\)\r?\n\s+\}, OFFSCREEN_ACK_DRAIN_TIMEOUT_MS\)/
+  )
+  assert.match(macSource, /frameDrainResolve = finishDrain/)
   assert.match(macSource, /frameDrainResolve = null/)
 })
 
@@ -176,6 +211,9 @@ test('the macOS encoder streams frames through a serial queue and acks after enc
     encoderSource.indexOf('function stats')
   )
   assert.match(finishBody, /await whenDrained\(active\)/)
+  assert.match(finishBody, /closingFrame/)
+  assert.match(finishBody, /closingFrameTimings\(/)
+  assert.match(finishBody, /duration: closing\.durationUs/)
   assert.doesNotMatch(encoderSource, /frames: Map/)
 })
 

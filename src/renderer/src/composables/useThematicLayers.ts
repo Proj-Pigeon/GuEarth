@@ -387,6 +387,7 @@ function migrationLabelAt(path: [number, number][], offset: number): [number, nu
 
 export interface ThematicLayerOptions {
   autoFocus?: boolean
+  animationPaused?: boolean
 }
 
 function attachThematicLayers(
@@ -2205,11 +2206,12 @@ export function useThematicLayers(
   const coriolisProgressRef = useRef(0)
   const viewerRef = useRef<Cesium.Viewer | undefined>(viewer)
   const autoFocusRef = useRef(options?.autoFocus !== false)
+  const animationPaused = options?.animationPaused === true
 
   viewerRef.current = viewer
   autoFocusRef.current = options?.autoFocus !== false
 
-  useVisibleAnimation(coriolisEnabled && Boolean(viewer), dt => {
+  useVisibleAnimation(coriolisEnabled && Boolean(viewer) && !animationPaused, dt => {
     if (dt > 0) {
       coriolisProgressRef.current = (coriolisProgressRef.current + dt / 10) % 1
     }

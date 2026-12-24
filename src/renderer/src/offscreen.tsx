@@ -84,32 +84,49 @@ const viewer = new Cesium.Viewer(container, {
   homeButton: false,
   infoBox: false,
   selectionIndicator: false,
-  requestRenderMode: false,
+  requestRenderMode: true,
+  maximumRenderTimeChange: Number.POSITIVE_INFINITY,
   useBrowserRecommendedResolution: true,
-  contextOptions: { webgl: { preserveDrawingBuffer: true, antialias: false } }
+  contextOptions: { webgl: { preserveDrawingBuffer: false, antialias: false } }
 })
 viewer.scene.msaaSamples = 1
 
 let recordingPerformanceMode: PerformanceMode = 'balanced'
+let recordingOverlaysPaused = false
 let setRecordingPerformanceMode: (mode: PerformanceMode) => void = () => {}
+let setRecordingOverlaysPaused: (paused: boolean) => void = () => {}
+
+function applyRecordingOverlaysPaused(paused: boolean): void {
+  recordingOverlaysPaused = paused
+  setRecordingOverlaysPaused(paused)
+  overlayLayer?.classList.toggle('overlays-paused', paused)
+}
 
 function OffscreenOverlays({ viewer: cesiumViewer }: { viewer: Cesium.Viewer }) {
-  useThematicLayers(cesiumViewer, { autoFocus: false })
   const overlays = useClimateStore(state => state.overlays)
   const ensoPhase = useClimateStore(state => state.ensoPhase)
   const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(recordingPerformanceMode)
+  const [overlaysPaused, setOverlaysPaused] = useState(recordingOverlaysPaused)
+  useThematicLayers(cesiumViewer, { autoFocus: false, animationPaused: overlaysPaused })
   useEffect(() => {
     setRecordingPerformanceMode = setPerformanceMode
+    setRecordingOverlaysPaused = setOverlaysPaused
     setPerformanceMode(recordingPerformanceMode)
+    setOverlaysPaused(recordingOverlaysPaused)
     return () => {
       setRecordingPerformanceMode = () => {}
+      setRecordingOverlaysPaused = () => {}
     }
   }, [])
 
   return (
     <>
       {overlays['wind-particles'] && (
-        <WindParticles viewer={cesiumViewer} performanceMode={performanceMode} />
+        <WindParticles
+          viewer={cesiumViewer}
+          performanceMode={performanceMode}
+          paused={overlaysPaused}
+        />
       )}
       {overlays['frontal-cyclone'] && <FrontalCyclone viewer={cesiumViewer} />}
       {overlays.typhoon && <TyphoonOverlay viewer={cesiumViewer} />}
@@ -310,6 +327,7 @@ function scheduleDrapeRefresh(): void {
         polyline.positions = new Cesium.ConstantProperty(terrainSurfacePositions(viewer, path))
       }
     }
+    viewer.scene.requestRender()
   }, OFFSCREEN_DRAPE_REFRESH_MS)
 }
 
@@ -457,6 +475,7 @@ function setCamera(camera: SceneCamera): void {
   reportCameraClamp(view)
   viewer.camera.cancelFlight()
   viewer.camera.setView({ destination: view.destination, orientation: view.orientation })
+  viewer.scene.requestRender()
 }
 
 function flyCamera(camera: SceneCamera, durationMs: number): Promise<void> {
@@ -493,6 +512,15 @@ function reportProgress(
   timedOut = false
 ): void {
   window.guEarth?.recordings?.offscreenProgress?.({ phase, sceneIndex, totalScenes, timedOut })
+}
+
+function reportMotion(sceneIndex: number, totalScenes: number, moving: boolean): void {
+  window.guEarth.recordings.offscreenProgress({
+    phase: 'motion',
+    sceneIndex,
+    totalScenes,
+    moving
+  })
 }
 
 async function waitTilesLoaded(timeoutMs: number): Promise<boolean> {
@@ -585,6 +613,7 @@ async function prepareSeaLevel(script: OffscreenRecordingScript): Promise<void> 
 async function prepare(script: OffscreenRecordingScript): Promise<void> {
   document.title = script.title || 'GuEarth Offscreen Recorder'
   viewer.resize()
+  applyRecordingOverlaysPaused(false)
   applyRecordingBudget(script)
   applyRecordingAnnotationScale(script.height)
   if (typeof window.guEarth?.settings?.get === 'function') {
@@ -627,26 +656,36 @@ async function play(script: OffscreenRecordingScript): Promise<void> {
   advancePending = false
   viewer.resize()
   applyRecordingAnnotationScale(script.height)
-  for (let index = 0; index < script.scenes.length; index += 1) {
-    const scene = script.scenes[index]
-    reportProgress('recording', index, script.scenes.length)
-    currentTitle = script.title
-    currentNarration = scene.narration
-    await applySnapshot(scene.snapshot)
-    applySceneState(scene.snapshot)
-    addAnnotations(script, scene.id)
-    drawOverlay()
-    viewer.scene.requestRender()
-    if (index === 0) {
-      setCamera(scene.snapshot.camera)
-    } else {
-      await flyCamera(scene.snapshot.camera, scene.flyDurationMs)
+  try {
+    for (const [index, scene] of script.scenes.entries()) {
+      reportProgress('recording', index, script.scenes.length)
+      currentTitle = script.title
+      currentNarration = scene.narration
+      applyRecordingOverlaysPaused(false)
+      await applySnapshot(scene.snapshot)
+      applySceneState(scene.snapshot)
+      addAnnotations(script, scene.id)
+      drawOverlay()
+      viewer.scene.requestRender()
+      if (index === 0) {
+        setCamera(scene.snapshot.camera)
+      } else {
+        reportMotion(index, script.scenes.length, true)
+        try {
+          await flyCamera(scene.snapshot.camera, scene.flyDurationMs)
+        } finally {
+          reportMotion(index, script.scenes.length, false)
+        }
+      }
+      applyRecordingOverlaysPaused(true)
+      drawOverlay()
+      await holdScene(Math.max(0, scene.dwellMs))
     }
+    currentNarration = ''
     drawOverlay()
-    await holdScene(Math.max(0, scene.dwellMs))
+  } finally {
+    applyRecordingOverlaysPaused(false)
   }
-  currentNarration = ''
-  drawOverlay()
 }
 
 viewer.scene.backgroundColor = Cesium.Color.BLACK

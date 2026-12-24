@@ -1,5 +1,7 @@
 import type { Muxer, StreamTarget } from 'mp4-muxer'
 
+import { closingFrameTimings } from '../../common/closingFrames'
+
 export interface OffscreenMacEncoderConfig {
   width: number
   height: number
@@ -30,6 +32,7 @@ interface OffscreenMacEncoderSession {
   received: number
   encoded: number
   lastTimestampUs: number
+  firstTimestampUs: number | null
   failure: string
   finished: boolean
 }
@@ -113,6 +116,7 @@ async function begin(config: OffscreenMacEncoderConfig): Promise<void> {
     received: 0,
     encoded: 0,
     lastTimestampUs: -OFFSCREEN_MAC_MIN_FRAME_GAP_US,
+    firstTimestampUs: null,
     failure: '',
     finished: false
   }
@@ -207,6 +211,9 @@ async function encodeFrame(
     capturedUs > active.lastTimestampUs + OFFSCREEN_MAC_MIN_FRAME_GAP_US
       ? capturedUs
       : active.lastTimestampUs + OFFSCREEN_MAC_MIN_FRAME_GAP_US
+  if (active.firstTimestampUs === null) {
+    active.firstTimestampUs = timestampUs
+  }
   active.lastTimestampUs = timestampUs
   const frame = new VideoFrame(canvas, { timestamp: timestampUs })
   encoder.encode(frame, { keyFrame: active.encoded % OFFSCREEN_MAC_KEYFRAME_INTERVAL === 0 })
@@ -223,7 +230,7 @@ function whenDrained(active: OffscreenMacEncoderSession): Promise<void> {
   })
 }
 
-async function finish(): Promise<{ frames: number }> {
+async function finish(totalDurationMs?: number): Promise<{ frames: number }> {
   const active = session
   if (!active) {
     throw new Error('macOS 编码会话尚未开始')
@@ -235,6 +242,25 @@ async function finish(): Promise<{ frames: number }> {
   await whenDrained(active)
   if (active.failure) {
     throw new Error(active.failure)
+  }
+  if (active.encoded > 0) {
+    const closingFrames = closingFrameTimings(
+      active.lastTimestampUs,
+      totalDurationMs,
+      active.config.framerate,
+      OFFSCREEN_MAC_MIN_FRAME_GAP_US,
+      active.firstTimestampUs ?? 0
+    )
+    for (const closing of closingFrames) {
+      const closingFrame = new VideoFrame(active.canvas, {
+        timestamp: closing.timestampUs,
+        duration: closing.durationUs
+      })
+      active.encoder.encode(closingFrame, { keyFrame: false })
+      closingFrame.close()
+      active.lastTimestampUs = closing.timestampUs
+      active.encoded += 1
+    }
   }
   const { encoder, muxer } = active
   await encoder.flush()

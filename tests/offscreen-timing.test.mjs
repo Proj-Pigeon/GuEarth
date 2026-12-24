@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import { test } from 'vite-plus/test'
 
 import {
+  createOffscreenMotionTracker,
   offscreenFrameRate,
   offscreenFrameSlots,
+  offscreenMotionFrameRate,
   offscreenScriptDurationMs,
   offscreenTailSlots
 } from '../src/main/offscreenTiming.ts'
@@ -21,6 +23,43 @@ test('script duration excludes the first scene flight and clamps negative timing
 test('script duration keeps a one second floor', () => {
   assert.equal(offscreenScriptDurationMs([]), 1000)
   assert.equal(offscreenScriptDurationMs([{ dwellMs: 0, flyDurationMs: 0 }]), 1000)
+})
+
+test('motion tracker counts only frames and elapsed time inside flight windows', () => {
+  const tracker = createOffscreenMotionTracker()
+  tracker.recordFrame()
+  tracker.setMoving(true, 1000)
+  tracker.recordFrame()
+  tracker.recordFrame()
+  tracker.setMoving(false, 2500)
+  tracker.recordFrame()
+  tracker.setMoving(true, 5000)
+  tracker.recordFrame()
+  assert.deepEqual(tracker.finish(5500), { frames: 3, elapsedMs: 2000 })
+
+  const idleTracker = createOffscreenMotionTracker()
+  idleTracker.recordFrame()
+  assert.deepEqual(idleTracker.finish(3000), { frames: 0, elapsedMs: 0 })
+})
+
+test('motion tracker attributes a deferred frame to the state at capture time', () => {
+  const tracker = createOffscreenMotionTracker()
+  assert.equal(tracker.isMoving(), false)
+  tracker.setMoving(true, 1000)
+  assert.equal(tracker.isMoving(), true)
+  tracker.recordFrame(false)
+  tracker.setMoving(false, 2000)
+  tracker.recordFrame(true)
+  tracker.recordFrame()
+  assert.equal(tracker.isMoving(), false)
+  assert.deepEqual(tracker.finish(3000), { frames: 1, elapsedMs: 1000 })
+})
+
+test('a flight window that captured no frames still reports a low frame rate', () => {
+  assert.equal(offscreenMotionFrameRate({ frames: 0, elapsedMs: 1500 }), 1)
+  assert.equal(offscreenMotionFrameRate({ frames: 0, elapsedMs: 0 }), null)
+  assert.equal(offscreenMotionFrameRate({ frames: 45, elapsedMs: 0 }), null)
+  assert.equal(Math.round(offscreenMotionFrameRate({ frames: 90, elapsedMs: 3000 })), 30)
 })
 
 test('encoded frame rate preserves wall clock duration when capture drops frames', () => {

@@ -14,7 +14,10 @@ const layersSource = await readFile(
 const appSource = await readFile(new URL('../src/renderer/src/App.tsx', import.meta.url), 'utf8')
 
 test('the offscreen recorder suppresses thematic layer auto focus', () => {
-  assert.match(offscreenSource, /useThematicLayers\(cesiumViewer, \{ autoFocus: false \}\)/)
+  assert.match(
+    offscreenSource,
+    /useThematicLayers\(cesiumViewer, \{ autoFocus: false, animationPaused: overlaysPaused \}\)/
+  )
   assert.match(layersSource, /const autoFocusRef = useRef\(options\?\.autoFocus !== false\)/)
   assert.match(
     layersSource,
