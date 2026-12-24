@@ -517,14 +517,16 @@ function renderCallbackPage(title: string, message: string, ok: boolean): string
 }
 
 function sendHtml(response: ServerResponse, status: number, html: string): void {
+  const body = Buffer.from(html, 'utf8')
   response.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': body.byteLength,
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'"
   })
-  response.end(html)
+  response.end(body)
 }
 
 function focusMainWindow(): void {
@@ -1007,10 +1009,7 @@ async function endSessionLocally(
   setPhase('signed-out', error)
 }
 
-async function discardAdoptedSession(
-  refreshTokenToRevoke: string,
-  issuer: string
-): Promise<void> {
+async function discardAdoptedSession(refreshTokenToRevoke: string, issuer: string): Promise<void> {
   let revokedRemotely = true
   if (refreshTokenToRevoke) {
     revokedRemotely = await revokeRemote(

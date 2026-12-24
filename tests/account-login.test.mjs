@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { get as httpGet } from 'node:http'
 import { createRequire } from 'node:module'
 import { compileFunction } from 'node:vm'
 
@@ -16,6 +17,33 @@ const { outputText } = transpileModule(source, {
 })
 const nodeRequire = createRequire(import.meta.url)
 const json = (payload, status = 200, headers) => Response.json(payload, { status, headers })
+
+function syntheticSecret(prefix) {
+  return `${prefix}-${randomBytes(8).toString('hex')}`
+}
+
+function requestLoopbackCallback(redirectUri, query) {
+  const target = new URL(redirectUri)
+  assert.equal(target.protocol, 'http:')
+  assert.equal(target.hostname, pigeonCloudAuth.PIGEONCLOUD_LOOPBACK_HOST)
+  const port = Number.parseInt(target.port, 10)
+  assert.ok(Number.isInteger(port) && port > 0 && port <= 65_535)
+  const path = `${target.pathname}?${new URLSearchParams(query).toString()}`
+  return new Promise((resolve, reject) => {
+    const req = httpGet({ host: '127.0.0.1', port, path }, res => {
+      const chunks = []
+      res.on('data', chunk => chunks.push(chunk))
+      res.on('end', () => {
+        resolve({
+          status: res.statusCode ?? 0,
+          headers: res.headers,
+          text: () => Promise.resolve(Buffer.concat(chunks).toString('utf8'))
+        })
+      })
+    })
+    req.on('error', reject)
+  })
+}
 
 function fixture(options = {}) {
   const { respond, initialSecrets = {}, initialAccount = null, onOpenExternal } = options
@@ -226,19 +254,23 @@ test('full loopback OAuth 2.1 + PKCE login ignores mismatched state and exchange
     pigeonCloudAuth.PIGEONCLOUD_DEFAULT_API_AUDIENCE
   )
 
-  const wrongState = await fetch(
-    `${redirectUri}?code=wrong&state=invalid-state&iss=${encodeURIComponent(issuer)}`
-  )
+  const wrongState = await requestLoopbackCallback(redirectUri, {
+    code: 'wrong',
+    state: 'invalid-state',
+    iss: issuer
+  })
   assert.equal(wrongState.status, 400)
 
-  const okCallback = await fetch(
-    `${redirectUri}?code=good_code&state=${encodeURIComponent(state)}&iss=${encodeURIComponent(issuer)}`
-  )
+  const okCallback = await requestLoopbackCallback(redirectUri, {
+    code: 'good_code',
+    state,
+    iss: issuer
+  })
   assert.equal(okCallback.status, 200)
   const html = await okCallback.text()
   assert.ok(html.includes('已收到登录回调'))
   assert.ok(!html.includes('登录成功'))
-  assert.equal(okCallback.headers.get('cache-control'), 'no-store')
+  assert.equal(okCallback.headers['cache-control'], 'no-store')
 
   const result = await loginPromise
   assert.equal(result.phase, 'signed-in')
@@ -274,15 +306,19 @@ test('callback with mismatched issuer is rejected only when state matches', asyn
   const redirectUri = authUrl.searchParams.get('redirect_uri')
   const state = authUrl.searchParams.get('state')
 
-  const spoofedRes = await fetch(
-    `${redirectUri}?code=abc&state=wrong-state&iss=${encodeURIComponent('https://evil.example/api/auth')}`
-  )
+  const spoofedRes = await requestLoopbackCallback(redirectUri, {
+    code: 'abc',
+    state: 'wrong-state',
+    iss: 'https://evil.example/api/auth'
+  })
   assert.equal(spoofedRes.status, 400)
   assert.equal(account.getAccountState().phase, 'awaiting-browser')
 
-  const res = await fetch(
-    `${redirectUri}?code=abc&state=${encodeURIComponent(state)}&iss=${encodeURIComponent('https://evil.example/api/auth')}`
-  )
+  const res = await requestLoopbackCallback(redirectUri, {
+    code: 'abc',
+    state,
+    iss: 'https://evil.example/api/auth'
+  })
   assert.equal(res.status, 400)
   const result = await loginPromise
   assert.equal(result.phase, 'signed-out')
@@ -319,9 +355,11 @@ test('authorization_code response without refresh_token does not commit or inher
   const authUrl = await waitForUrl(account)
   const redirectUri = authUrl.searchParams.get('redirect_uri')
   const state = authUrl.searchParams.get('state')
-  const callbackRes = await fetch(
-    `${redirectUri}?code=code_b&state=${encodeURIComponent(state)}&iss=${encodeURIComponent(issuer)}`
-  )
+  const callbackRes = await requestLoopbackCallback(redirectUri, {
+    code: 'code_b',
+    state,
+    iss: issuer
+  })
   assert.equal(callbackRes.status, 200)
   const result = await loginPromise
   assert.equal(result.phase, 'signed-out')
@@ -362,9 +400,10 @@ test('access_denied callback and cancelLogin both close cleanly to signed-out', 
   })
   const deniedPromise = deniedAccount.startLogin()
   const deniedUrl = await waitForUrl(deniedAccount)
-  const deniedRes = await fetch(
-    `${deniedUrl.searchParams.get('redirect_uri')}?error=access_denied&state=${encodeURIComponent(deniedUrl.searchParams.get('state'))}`
-  )
+  const deniedRes = await requestLoopbackCallback(deniedUrl.searchParams.get('redirect_uri'), {
+    error: 'access_denied',
+    state: deniedUrl.searchParams.get('state')
+  })
   assert.equal(deniedRes.status, 400)
   const deniedState = await deniedPromise
   assert.equal(deniedState.phase, 'signed-out')
@@ -384,9 +423,12 @@ test('access_denied callback and cancelLogin both close cleanly to signed-out', 
 test('getAccountAccessToken deduplicates refreshes, rotates refresh_token, and handles invalid_grant vs network error', async () => {
   const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
   let tokenCalls = 0
+  const initialRefresh = syntheticSecret('rt_old')
+  const issuedAccess = []
+  const issuedRefresh = []
   const account = fixture({
     initialSecrets: {
-      'pigeoncloud-refresh-token': 'rt_old',
+      'pigeoncloud-refresh-token': initialRefresh,
       'pigeoncloud-refresh-issuer': issuer
     },
     respond: url => {
@@ -395,9 +437,13 @@ test('getAccountAccessToken deduplicates refreshes, rotates refresh_token, and h
       }
       if (url.endsWith('/oauth2/token')) {
         tokenCalls += 1
+        const nextAccess = syntheticSecret(`at_${tokenCalls}`)
+        const nextRefresh = syntheticSecret(`rt_new_${tokenCalls}`)
+        issuedAccess.push(nextAccess)
+        issuedRefresh.push(nextRefresh)
         return json({
-          access_token: `at_${tokenCalls}`,
-          refresh_token: `rt_new_${tokenCalls}`,
+          access_token: nextAccess,
+          refresh_token: nextRefresh,
           expires_in: 900
         })
       }
@@ -409,17 +455,19 @@ test('getAccountAccessToken deduplicates refreshes, rotates refresh_token, and h
     account.getAccountAccessToken(),
     account.getAccountAccessToken()
   ])
-  assert.equal(t1, 'at_1')
-  assert.equal(t2, 'at_1')
+  assert.equal(t1, issuedAccess[0])
+  assert.equal(t2, issuedAccess[0])
   assert.equal(tokenCalls, 1)
-  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), 'rt_new_1')
+  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), issuedRefresh[0])
 
-  assert.equal(await account.getAccountAccessToken(), 'at_1')
+  assert.equal(await account.getAccountAccessToken(), issuedAccess[0])
   assert.equal(tokenCalls, 1)
 
+  const keepRefresh = syntheticSecret('rt_keep')
+  const noRotateAccess = syntheticSecret('at_no_rotate')
   const noRotateAccount = fixture({
     initialSecrets: {
-      'pigeoncloud-refresh-token': 'rt_keep_on_refresh',
+      'pigeoncloud-refresh-token': keepRefresh,
       'pigeoncloud-refresh-issuer': issuer
     },
     respond: url => {
@@ -427,13 +475,13 @@ test('getAccountAccessToken deduplicates refreshes, rotates refresh_token, and h
         return json(discoveryPayload(issuer))
       }
       if (url.endsWith('/oauth2/token')) {
-        return json({ access_token: 'at_no_rotate', expires_in: 900 })
+        return json({ access_token: noRotateAccess, expires_in: 900 })
       }
       assert.fail(`Unexpected URL: ${url}`)
     }
   })
-  assert.equal(await noRotateAccount.getAccountAccessToken(), 'at_no_rotate')
-  assert.equal(noRotateAccount.secrets.get('pigeoncloud-refresh-token'), 'rt_keep_on_refresh')
+  assert.equal(await noRotateAccount.getAccountAccessToken(), noRotateAccess)
+  assert.equal(noRotateAccount.secrets.get('pigeoncloud-refresh-token'), keepRefresh)
   assert.equal(noRotateAccount.secrets.get('pigeoncloud-refresh-issuer'), issuer)
 
   const netAccount = fixture({
