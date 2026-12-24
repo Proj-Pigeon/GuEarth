@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 
-import { accountPhaseLabel } from '../../../common/passport'
+import { accountPhaseLabel } from '../../../common/pigeonCloudAuth'
 import type { AccountPhase, AccountProfile, AccountState } from '../../../preload'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { isTelemetryEnabled, onPrivacySettingsChange } from '../lib/privacyRuntime'
@@ -14,13 +14,12 @@ import {
 export interface AccountStoreState {
   phase: AccountPhase
   profile: AccountProfile | null
-  userCode: string
-  verificationUri: string
-  challengeExpiresAt: number
+  loginExpiresAt: number
   signedInAt: number
   error: string
   pendingRemoteRevocation: boolean
-  deviceListUrl: string
+  accountCenterUrl: string
+  akarinAccountUrl: string
   hydrated: boolean
   busy: boolean
   canceling: boolean
@@ -37,8 +36,10 @@ export interface AccountStoreActions {
   cancelLogin: () => Promise<void>
   signOut: () => Promise<void>
   dismissRevocationWarning: () => Promise<void>
-  openDeviceList: () => Promise<void>
-  openVerification: () => Promise<void>
+  openLoginPage: () => Promise<void>
+  copyLoginUrl: () => Promise<boolean>
+  openAccountCenter: () => Promise<void>
+  openAkarinAccount: () => Promise<void>
   clearError: () => void
 }
 
@@ -52,19 +53,19 @@ export function selectAccountSignedIn(
 
 export function selectAccountLoginInProgress(state: Pick<AccountStoreState, 'phase'>): boolean {
   return (
-    state.phase === 'creating' ||
-    state.phase === 'awaiting-approval' ||
-    state.phase === 'finalizing'
+    state.phase === 'preparing' ||
+    state.phase === 'awaiting-browser' ||
+    state.phase === 'exchanging'
   )
 }
 
 export function selectAccountRemainingSeconds(
-  state: Pick<AccountStoreState, 'challengeExpiresAt'>
+  state: Pick<AccountStoreState, 'loginExpiresAt'>
 ): number {
-  if (!state.challengeExpiresAt) {
+  if (!state.loginExpiresAt) {
     return 0
   }
-  return Math.max(0, Math.ceil((state.challengeExpiresAt - Date.now()) / 1000))
+  return Math.max(0, Math.ceil((state.loginExpiresAt - Date.now()) / 1000))
 }
 
 export function selectAccountDisplayName(state: Pick<AccountStoreState, 'profile'>): string {
@@ -82,7 +83,7 @@ export function selectAccountPhaseLabel(state: Pick<AccountStoreState, 'phase'>)
 function deriveAccountFields(
   phase: AccountPhase,
   profile: AccountProfile | null,
-  challengeExpiresAt: number
+  loginExpiresAt: number
 ): Pick<
   AccountStoreState,
   'signedIn' | 'loginInProgress' | 'remainingSeconds' | 'displayName' | 'phaseLabel'
@@ -90,7 +91,7 @@ function deriveAccountFields(
   return {
     signedIn: selectAccountSignedIn({ phase, profile }),
     loginInProgress: selectAccountLoginInProgress({ phase }),
-    remainingSeconds: selectAccountRemainingSeconds({ challengeExpiresAt }),
+    remainingSeconds: selectAccountRemainingSeconds({ loginExpiresAt }),
     displayName: selectAccountDisplayName({ profile }),
     phaseLabel: selectAccountPhaseLabel({ phase })
   }
@@ -99,21 +100,20 @@ function deriveAccountFields(
 export function createInitialAccountState(): AccountStoreState {
   const phase: AccountPhase = 'signed-out'
   const profile: AccountProfile | null = null
-  const challengeExpiresAt = 0
+  const loginExpiresAt = 0
   return {
     phase,
     profile,
-    userCode: '',
-    verificationUri: '',
-    challengeExpiresAt,
+    loginExpiresAt,
     signedInAt: 0,
     error: '',
     pendingRemoteRevocation: false,
-    deviceListUrl: '',
+    accountCenterUrl: '',
+    akarinAccountUrl: '',
     hydrated: false,
     busy: false,
     canceling: false,
-    ...deriveAccountFields(phase, profile, challengeExpiresAt)
+    ...deriveAccountFields(phase, profile, loginExpiresAt)
   }
 }
 
@@ -159,19 +159,17 @@ function syncIdentity(currentPhase: AccountPhase, currentProfile: AccountProfile
 
 function applyAccountSnapshot(state: AccountState): void {
   syncIdentity(state.phase, state.profile)
-  const challengeExpiresAt = state.challenge?.expiresAt ?? 0
   useAccountStore.setState({
     phase: state.phase,
     profile: state.profile,
-    userCode: state.challenge?.userCode ?? '',
-    verificationUri: state.challenge?.verificationUri ?? '',
-    challengeExpiresAt,
+    loginExpiresAt: state.loginExpiresAt,
     signedInAt: state.signedInAt,
     error: state.error,
     pendingRemoteRevocation: state.pendingRemoteRevocation,
-    deviceListUrl: state.deviceListUrl,
+    accountCenterUrl: state.accountCenterUrl,
+    akarinAccountUrl: state.akarinAccountUrl,
     hydrated: true,
-    ...deriveAccountFields(state.phase, state.profile, challengeExpiresAt)
+    ...deriveAccountFields(state.phase, state.profile, state.loginExpiresAt)
   })
 }
 
@@ -234,18 +232,34 @@ export const useAccountStore = create<AccountStore>()(
       async dismissRevocationWarning(): Promise<void> {
         await run(() => window.guEarth.account.dismissRevocationWarning())
       },
-      async openDeviceList(): Promise<void> {
+      async openLoginPage(): Promise<void> {
         try {
-          await window.guEarth.account.openDeviceList()
+          await window.guEarth.account.openLoginPage()
         } catch {
-          set({ error: '无法打开账号页设备列表' })
+          set({ error: '无法打开登录页面，请重新发起登录' })
         }
       },
-      async openVerification(): Promise<void> {
+      async copyLoginUrl(): Promise<boolean> {
         try {
-          await window.guEarth.account.openVerification()
+          await window.guEarth.account.copyLoginUrl()
+          return true
         } catch {
-          set({ error: '无法打开登录确认页，请重新发起登录' })
+          set({ error: '无法复制登录链接，请重新发起登录' })
+          return false
+        }
+      },
+      async openAccountCenter(): Promise<void> {
+        try {
+          await window.guEarth.account.openAccountCenter()
+        } catch {
+          set({ error: '无法打开鸽云控制台' })
+        }
+      },
+      async openAkarinAccount(): Promise<void> {
+        try {
+          await window.guEarth.account.openAkarinAccount()
+        } catch {
+          set({ error: '无法打开 Akarin ID 账号中心' })
         }
       },
       clearError(): void {

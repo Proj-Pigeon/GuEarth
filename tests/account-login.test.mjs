@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { setImmediate as nextTurn } from 'node:timers/promises'
 import { compileFunction } from 'node:vm'
 
 import { ModuleKind, ScriptTarget, transpileModule } from '@typescript/typescript6'
-import { test, vi } from 'vite-plus/test'
+import { test } from 'vite-plus/test'
 
-import * as passport from '../src/common/passport.ts'
+import * as pigeonCloudAuth from '../src/common/pigeonCloudAuth.ts'
 import { serialQueue } from '../src/main/jsonStore.ts'
 
 const source = readFileSync(new URL('../src/main/account.ts', import.meta.url), 'utf8')
@@ -15,35 +15,63 @@ const { outputText } = transpileModule(source, {
   compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 }
 })
 const nodeRequire = createRequire(import.meta.url)
-const tokenPayload = {
-  access_token: 'local-access',
-  refresh_token: 'local-refresh',
-  expires_in: 600
-}
 const json = (payload, status = 200, headers) => Response.json(payload, { status, headers })
 
-function fixture(t, respond, refreshToken = '') {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: 1000 })
-  t.onTestFinished(() => vi.useRealTimers())
-  const secrets = new Map(refreshToken ? [['passport-refresh-token', refreshToken]] : [])
+function fixture(options = {}) {
+  const { respond, initialSecrets = {}, initialAccount = null, onOpenExternal } = options
+  const secrets = new Map(Object.entries(initialSecrets))
   const requests = []
-  const timeoutDurations = []
+  const openedUrls = []
+  const emitted = []
+  const ipcHandlers = new Map()
+  let savedAccount = initialAccount
+  let copiedText = ''
+
   const dependencies = new Map([
     [
       'electron',
       {
-        net: {
-          fetch: async (url, options) => {
-            requests.push({ url, ...options })
-            return respond(url, options)
+        app: { getPath: () => '/tmp/guearth-test' },
+        ipcMain: {
+          handle: (channel, handler) => ipcHandlers.set(channel, handler)
+        },
+        clipboard: {
+          writeText: text => {
+            copiedText = text
           }
         },
-        BrowserWindow: { getAllWindows: () => [] },
-        shell: { openExternal: async () => {} }
+        net: {
+          fetch: async (url, init) => {
+            requests.push({ url, ...init })
+            return respond(url, init)
+          }
+        },
+        BrowserWindow: {
+          getAllWindows: () => [
+            {
+              isDestroyed: () => false,
+              isMinimized: () => false,
+              restore() {},
+              show() {},
+              focus() {},
+              webContents: {
+                send: (_channel, payload) => emitted.push(payload)
+              }
+            }
+          ]
+        },
+        shell: {
+          openExternal: async url => {
+            openedUrls.push(url)
+            if (onOpenExternal) {
+              await onOpenExternal(url)
+            }
+          }
+        }
       }
     ],
     ['../common/logger', { logger: { info() {}, warn() {}, error() {} } }],
-    ['../common/passport', passport],
+    ['../common/pigeonCloudAuth', pigeonCloudAuth],
     [
       './keyVault',
       {
@@ -52,304 +80,343 @@ function fixture(t, respond, refreshToken = '') {
         clearProviderKey: id => secrets.delete(id)
       }
     ],
-    ['./jsonStore', { serialQueue, writeJson: async () => {} }],
+    [
+      './jsonStore',
+      {
+        serialQueue,
+        readJson: async () => savedAccount,
+        writeJson: async (_path, payload) => {
+          savedAccount = payload
+        }
+      }
+    ],
     ['node:crypto', nodeRequire('node:crypto')],
-    ['node:os', nodeRequire('node:os')],
+    ['node:http', nodeRequire('node:http')],
     ['node:path', nodeRequire('node:path')]
   ])
-  const signals = {
-    any: AbortSignal.any.bind(AbortSignal),
-    timeout: ms => {
-      timeoutDurations.push(ms)
-      const controller = new AbortController()
-      setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), ms)
-      return controller.signal
-    }
-  }
+
   const loadAccountModule = compileFunction(
     `${outputText}
-    return { postForm, resolveEndpoints, exchangeDeviceCode, startLogin, refreshAccessToken, snapshot }
+    return {
+      initAccount,
+      shutdownAccount,
+      resolveEndpoints,
+      startLogin,
+      cancelLogin,
+      signOut,
+      getAccountAccessToken,
+      getAccountState,
+      loadAndMigrateAccountState,
+      copyLoginUrl,
+      openLoginPage
+    }
   `,
-    ['require', 'exports', 'AbortSignal']
+    ['require', 'exports']
   )
-  const api = loadAccountModule(
-    id => {
-      const dependency = dependencies.get(id)
-      if (!dependency) {
-        throw new Error(`Unexpected module dependency: ${id}`)
-      }
-      return dependency
-    },
-    {},
-    signals
-  )
-  const tick = async ms => {
-    vi.advanceTimersByTime(ms)
-    await nextTurn()
+
+  const api = loadAccountModule(id => {
+    const dependency = dependencies.get(id)
+    if (!dependency) {
+      throw new Error(`Unexpected module dependency: ${id}`)
+    }
+    return dependency
+  }, {})
+
+  return {
+    ...api,
+    secrets,
+    requests,
+    openedUrls,
+    emitted,
+    ipcHandlers,
+    getSavedAccount: () => savedAccount,
+    getCopiedText: () => copiedText
   }
-  return { ...api, requests, secrets, timeoutDurations, tick }
 }
 
-function stalledResponse(_url, { signal }) {
-  return new Promise((_resolve, reject) => {
-    if (signal.aborted) {
-      reject(signal.reason)
-    } else {
-      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-    }
-  })
-}
-
-for (const endpoint of ['device_authorization', 'token']) {
-  test(`${endpoint} POST times out with a caller signal and still supports cancellation`, async t => {
-    const account = fixture(t, stalledResponse)
-    const controller = new AbortController()
-    const url = `https://passport.project-pigeon.com/oauth2/${endpoint}`
-    const timedOut = assert.rejects(
-      account.postForm(url, new URLSearchParams(), controller.signal),
-      { name: 'TimeoutError' }
-    )
-    await account.tick(14_999)
-    assert.equal(account.requests[0].signal.aborted, false)
-    await account.tick(1)
-    await timedOut
-    assert.equal(controller.signal.aborted, false)
-    const cancelled = assert.rejects(
-      account.postForm(url, new URLSearchParams(), controller.signal),
-      { name: 'AbortError' }
-    )
-    controller.abort()
-    await cancelled
-    assert.deepEqual(account.timeoutDurations, [15_000, 15_000])
-  })
-}
-
-test('discovery times out with a caller signal and falls back to standard endpoints', async t => {
-  const account = fixture(t, stalledResponse)
-  const controller = new AbortController()
-  const resolving = account.resolveEndpoints(controller.signal)
-  await account.tick(15_000)
-  const endpoints = await resolving
-  assert.equal(account.requests[0].signal.aborted, true)
-  assert.equal(controller.signal.aborted, false)
-  assert.equal(endpoints.tokenEndpoint, `${passport.PASSPORT_DEFAULT_ISSUER}/oauth2/token`)
-})
-
-test('discovery still respects caller cancellation', async t => {
-  const account = fixture(t, stalledResponse)
-  const controller = new AbortController()
-  const resolving = account.resolveEndpoints(controller.signal)
-  controller.abort()
-  await resolving
-  assert.equal(account.requests[0].signal.reason, controller.signal.reason)
-})
-
-test('polling retries network failures and timed out token requests at the current interval', async t => {
-  let polls = 0
-  const account = fixture(t, (url, options) => {
-    if (url.endsWith(passport.PASSPORT_DISCOVERY_PATH)) {
-      return json({}, 404)
-    }
-    polls += 1
-    if (polls === 1) {
-      throw new TypeError('Network unavailable')
-    }
-    if (polls === 2) {
-      return stalledResponse(url, options)
-    }
-    return json(tokenPayload)
-  })
-  const controller = new AbortController()
-  const polling = account.exchangeDeviceCode(
-    'local-device-code',
-    2,
-    Date.now() + 60_000,
-    controller.signal
-  )
-  await account.tick(2000)
-  assert.equal(polls, 1)
-  await account.tick(1999)
-  assert.equal(polls, 1)
-  await account.tick(1)
-  assert.equal(polls, 2)
-  await account.tick(15_000)
-  assert.equal(polls, 2)
-  assert.equal(controller.signal.aborted, false)
-  await account.tick(1999)
-  assert.equal(polls, 2)
-  await account.tick(1)
-  assert.equal((await polling).refreshToken, tokenPayload.refresh_token)
-  assert.equal(polls, 3)
-  assert.ok(account.timeoutDurations.every(ms => ms === 15_000))
-})
-
-test('polling keeps slow_down and Retry-After intervals for retryable responses', async t => {
-  let polls = 0
-  const account = fixture(t, url => {
-    if (url.endsWith(passport.PASSPORT_DISCOVERY_PATH)) {
-      return json({}, 404)
-    }
-    polls += 1
-    if (polls === 1) {
-      return json({ error: 'slow_down' }, 400)
-    }
-    if (polls === 2) {
-      return json({ error: 'authorization_pending' }, 400)
-    }
-    if (polls === 3) {
-      return json({}, 429, { 'Retry-After': '20' })
-    }
-    return json(tokenPayload)
-  })
-  const polling = account.exchangeDeviceCode(
-    'local-device-code',
-    2,
-    Date.now() + 60_000,
-    new AbortController().signal
-  )
-  for (const [count, wait] of [
-    [1, 2000],
-    [2, 7000],
-    [3, 7000],
-    [4, 20_000]
-  ]) {
-    await account.tick(wait - 1)
-    assert.equal(polls, count - 1)
-    await account.tick(1)
-    assert.equal(polls, count)
+function discoveryPayload(issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER) {
+  return {
+    issuer,
+    authorization_endpoint: `${issuer}/oauth2/authorize`,
+    token_endpoint: `${issuer}/oauth2/token`,
+    userinfo_endpoint: `${issuer}/oauth2/userinfo`,
+    revocation_endpoint: `${issuer}/oauth2/revoke`
   }
-  assert.equal((await polling).accessToken, tokenPayload.access_token)
-})
+}
 
-test('polling stops immediately on caller cancellation during a token request', async t => {
-  const account = fixture(t, (url, options) =>
-    url.endsWith(passport.PASSPORT_DISCOVERY_PATH) ? json({}, 404) : stalledResponse(url, options)
-  )
-  const controller = new AbortController()
-  const cancelled = assert.rejects(
-    account.exchangeDeviceCode('local-device-code', 1, Date.now() + 60_000, controller.signal),
-    { name: 'LoginCancelledError' }
-  )
-  await account.tick(1000)
-  controller.abort()
-  await cancelled
-  assert.equal(account.requests.length, 2)
-})
-
-test('polling stops for terminal authorization errors', async t => {
-  const account = fixture(t, url =>
-    url.endsWith(passport.PASSPORT_DISCOVERY_PATH)
-      ? json({}, 404)
-      : json({ error: 'access_denied' }, 400)
-  )
-  const rejected = assert.rejects(
-    account.exchangeDeviceCode(
-      'local-device-code',
-      1,
-      Date.now() + 60_000,
-      new AbortController().signal
-    ),
-    { terminal: true }
-  )
-  await account.tick(1000)
-  await rejected
-  assert.equal(account.requests.length, 2)
-})
-
-test('polling does not retry a network failure after the challenge expires', async t => {
-  const failure = new TypeError('Network unavailable')
-  const account = fixture(t, async url => {
-    if (url.endsWith(passport.PASSPORT_DISCOVERY_PATH)) {
-      return json({}, 404)
+async function waitForUrl(account) {
+  for (let i = 0; i < 100; i += 1) {
+    if (account.openedUrls.length > 0) {
+      return new URL(account.openedUrls[0])
     }
-    await account.tick(1000)
-    throw failure
-  })
-  const rejected = assert.rejects(
-    account.exchangeDeviceCode(
-      'local-device-code',
-      1,
-      Date.now() + 2000,
-      new AbortController().signal
-    ),
-    error => error === failure
-  )
-  await account.tick(1000)
-  await rejected
-  assert.equal(account.requests.length, 2)
-})
+    await new Promise(resolve => {
+      setTimeout(resolve, 10)
+    })
+  }
+  assert.fail('Timed out waiting for browser authorization URL')
+}
 
-test('login restores an existing refresh token before creating device authorization', async t => {
-  const account = fixture(
-    t,
-    url => {
-      if (url.endsWith(passport.PASSPORT_DISCOVERY_PATH)) {
+test('resolveEndpoints tries OIDC discovery, falls back to RFC 8414, then standard paths', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  const rfcAccount = fixture({
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
         return json({}, 404)
       }
+      if (url.includes('/.well-known/oauth-authorization-server/api/auth')) {
+        return json(discoveryPayload(issuer))
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+  const endpoints = await rfcAccount.resolveEndpoints()
+  assert.equal(endpoints.authorizationEndpoint, `${issuer}/oauth2/authorize`)
+  assert.equal(rfcAccount.requests.length, 2)
+
+  const fallbackAccount = fixture({ respond: () => json({}, 500) })
+  const fallback = await fallbackAccount.resolveEndpoints()
+  assert.equal(fallback.tokenEndpoint, `${issuer}/oauth2/token`)
+  assert.equal(fallbackAccount.requests.length, 2)
+})
+
+test('full loopback OAuth 2.1 + PKCE login ignores mismatched state and exchanges valid code', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  let tokenForm = null
+  const account = fixture({
+    respond: (url, init) => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
       if (url.endsWith('/oauth2/token')) {
-        return json(tokenPayload)
+        tokenForm = new URLSearchParams(init.body)
+        return json({
+          access_token: 'jwt_access_1',
+          refresh_token: 'rt_1',
+          token_type: 'Bearer',
+          expires_in: 900,
+          scope: 'openid profile email offline_access api.access'
+        })
       }
       if (url.endsWith('/oauth2/userinfo')) {
-        return json({ sub: 'local-user' })
+        return json({
+          sub: 'usr_akarin_1',
+          preferred_username: 'akari',
+          name: 'Akari',
+          email: 'akari@example.com',
+          email_verified: true,
+          picture: 'https://account.akarin.us/avatar.png',
+          role: 'user'
+        })
       }
       assert.fail(`Unexpected request: ${url}`)
-    },
-    'existing-local-refresh'
-  )
-  const state = await account.startLogin()
-  assert.equal(state.phase, 'signed-in')
-  assert.equal(state.profile.sub, 'local-user')
-  const tokenRequest = account.requests.find(({ url }) => url.endsWith('/oauth2/token'))
+    }
+  })
+
+  const loginPromise = account.startLogin()
+  const authUrl = await waitForUrl(account)
+  const redirectUri = authUrl.searchParams.get('redirect_uri')
+  const state = authUrl.searchParams.get('state')
+  const challenge = authUrl.searchParams.get('code_challenge')
+
+  await account.copyLoginUrl()
+  assert.equal(account.getCopiedText(), authUrl.toString())
+  assert.equal(authUrl.searchParams.get('code_challenge_method'), 'S256')
   assert.equal(
-    new URLSearchParams(tokenRequest.body).get('grant_type'),
-    passport.PASSPORT_REFRESH_GRANT_TYPE
+    authUrl.searchParams.get('resource'),
+    pigeonCloudAuth.PIGEONCLOUD_DEFAULT_API_AUDIENCE
   )
-  assert.equal(
-    new URLSearchParams(tokenRequest.body).get('refresh_token'),
-    'existing-local-refresh'
+
+  const wrongState = await fetch(
+    `${redirectUri}?code=wrong&state=invalid-state&iss=${encodeURIComponent(issuer)}`
   )
-  assert.equal(account.secrets.get('passport-refresh-token'), tokenPayload.refresh_token)
+  assert.equal(wrongState.status, 400)
+
+  const okCallback = await fetch(
+    `${redirectUri}?code=good_code&state=${encodeURIComponent(state)}&iss=${encodeURIComponent(issuer)}`
+  )
+  assert.equal(okCallback.status, 200)
+  const html = await okCallback.text()
+  assert.ok(html.includes('登录成功'))
+  assert.equal(okCallback.headers.get('cache-control'), 'no-store')
+
+  const result = await loginPromise
+  assert.equal(result.phase, 'signed-in')
+  assert.equal(result.profile.sub, 'usr_akarin_1')
+  assert.equal(result.profile.username, 'akari')
+  assert.equal(result.profile.picture, 'https://account.akarin.us/avatar.png')
+  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), 'rt_1')
+
+  const verifier = tokenForm.get('code_verifier')
+  const computedChallenge = pigeonCloudAuth.encodeBase64Url(
+    createHash('sha256').update(verifier).digest()
+  )
+  assert.equal(computedChallenge, challenge)
+  assert.equal(tokenForm.get('grant_type'), 'authorization_code')
+  assert.equal(tokenForm.get('code'), 'good_code')
+  assert.equal(tokenForm.get('redirect_uri'), redirectUri)
+  assert.equal(tokenForm.get('resource'), pigeonCloudAuth.PIGEONCLOUD_DEFAULT_API_AUDIENCE)
+  assert.equal(account.getSavedAccount().schemaVersion, 2)
+  assert.equal(account.getSavedAccount().issuer, issuer)
 })
 
-test('login continues device authorization after a temporary restore failure while retaining the refresh token', async t => {
-  const account = fixture(
-    t,
-    url => {
-      if (url.endsWith(passport.PASSPORT_DISCOVERY_PATH)) {
-        return json({}, 404)
+test('callback with mismatched issuer is rejected', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  const account = fixture({
+    respond: url =>
+      url.endsWith('/.well-known/openid-configuration')
+        ? json(discoveryPayload(issuer))
+        : json({}, 404)
+  })
+  const loginPromise = account.startLogin()
+  const authUrl = await waitForUrl(account)
+  const redirectUri = authUrl.searchParams.get('redirect_uri')
+  const state = authUrl.searchParams.get('state')
+
+  const res = await fetch(
+    `${redirectUri}?code=abc&state=${encodeURIComponent(state)}&iss=${encodeURIComponent('https://evil.example/api/auth')}`
+  )
+  assert.equal(res.status, 400)
+  const result = await loginPromise
+  assert.equal(result.phase, 'signed-out')
+  assert.ok(result.error.includes('来源校验失败'))
+})
+
+test('access_denied callback and cancelLogin both close cleanly to signed-out', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  const deniedAccount = fixture({
+    respond: () => json(discoveryPayload(issuer))
+  })
+  const deniedPromise = deniedAccount.startLogin()
+  const deniedUrl = await waitForUrl(deniedAccount)
+  const deniedRes = await fetch(
+    `${deniedUrl.searchParams.get('redirect_uri')}?error=access_denied&state=${encodeURIComponent(deniedUrl.searchParams.get('state'))}`
+  )
+  assert.equal(deniedRes.status, 400)
+  const deniedState = await deniedPromise
+  assert.equal(deniedState.phase, 'signed-out')
+  assert.ok(deniedState.error.includes('Akarin ID'))
+
+  const cancelAccount = fixture({
+    respond: () => json(discoveryPayload(issuer))
+  })
+  const cancelPromise = cancelAccount.startLogin()
+  await waitForUrl(cancelAccount)
+  cancelAccount.cancelLogin()
+  const cancelledState = await cancelPromise
+  assert.equal(cancelledState.phase, 'signed-out')
+  assert.equal(cancelledState.error, '')
+})
+
+test('getAccountAccessToken deduplicates refreshes, rotates refresh_token, and handles invalid_grant vs network error', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  let tokenCalls = 0
+  const account = fixture({
+    initialSecrets: { 'pigeoncloud-refresh-token': 'rt_old' },
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
       }
       if (url.endsWith('/oauth2/token')) {
-        throw new TypeError('Network unavailable')
+        tokenCalls += 1
+        return json({
+          access_token: `at_${tokenCalls}`,
+          refresh_token: `rt_new_${tokenCalls}`,
+          expires_in: 900
+        })
       }
-      if (url.endsWith('/oauth2/device_authorization')) {
-        return json({ error: 'access_denied' }, 400)
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+
+  const [t1, t2] = await Promise.all([
+    account.getAccountAccessToken(),
+    account.getAccountAccessToken()
+  ])
+  assert.equal(t1, 'at_1')
+  assert.equal(t2, 'at_1')
+  assert.equal(tokenCalls, 1)
+  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), 'rt_new_1')
+
+  assert.equal(await account.getAccountAccessToken(), 'at_1')
+  assert.equal(tokenCalls, 1)
+
+  const netAccount = fixture({
+    initialSecrets: { 'pigeoncloud-refresh-token': 'rt_keep' },
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
       }
-      assert.fail(`Unexpected request: ${url}`)
+      throw new TypeError('offline')
+    }
+  })
+  await assert.rejects(netAccount.getAccountAccessToken(), TypeError)
+  assert.equal(netAccount.secrets.get('pigeoncloud-refresh-token'), 'rt_keep')
+
+  const invalidAccount = fixture({
+    initialSecrets: { 'pigeoncloud-refresh-token': 'rt_bad' },
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      return json({ error: 'invalid_grant' }, 400)
+    }
+  })
+  await assert.rejects(invalidAccount.getAccountAccessToken())
+  assert.equal(invalidAccount.secrets.get('pigeoncloud-refresh-token'), undefined)
+  assert.equal(invalidAccount.getAccountState().phase, 'signed-out')
+})
+
+test('signOut revokes the refresh token remotely and clears local state', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  let revokedBody = null
+  const account = fixture({
+    initialSecrets: { 'pigeoncloud-refresh-token': 'rt_active' },
+    respond: (url, init) => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      if (url.endsWith('/oauth2/revoke')) {
+        revokedBody = new URLSearchParams(init.body)
+        return json({})
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+  const state = await account.signOut()
+  assert.equal(state.phase, 'signed-out')
+  assert.equal(state.pendingRemoteRevocation, false)
+  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), undefined)
+  assert.equal(revokedBody.get('token'), 'rt_active')
+  assert.equal(revokedBody.get('token_type_hint'), 'refresh_token')
+  assert.equal(revokedBody.get('client_id'), pigeonCloudAuth.PIGEONCLOUD_DEFAULT_CLIENT_ID)
+})
+
+test('legacy Passport storage and secrets are cleared during migration', async () => {
+  const account = fixture({
+    initialSecrets: {
+      'passport-refresh-token': 'legacy-rt',
+      'passport-installation': 'legacy-install',
+      'pigeoncloud-refresh-token': 'should-be-cleared-on-mismatch'
     },
-    'existing-local-refresh'
-  )
-  assert.equal((await account.startLogin()).phase, 'signed-out')
-  assert.ok(account.requests.at(-1).url.endsWith('/oauth2/device_authorization'))
-  assert.equal(account.secrets.get('passport-refresh-token'), 'existing-local-refresh')
-})
-
-test('login without a refresh token starts device authorization directly', async t => {
-  const account = fixture(t, url =>
-    url.endsWith(passport.PASSPORT_DISCOVERY_PATH)
-      ? json({}, 404)
-      : json({ error: 'access_denied' }, 400)
-  )
-  await account.startLogin()
-  assert.equal(account.requests.length, 2)
-  assert.ok(account.requests[1].url.endsWith('/oauth2/device_authorization'))
-})
-
-test('refresh retains its overall timeout and preserves a token after a network timeout', async t => {
-  const account = fixture(t, stalledResponse, 'existing-local-refresh')
-  const rejected = assert.rejects(account.refreshAccessToken(), { name: 'AbortError' })
-  await account.tick(15_000)
-  await rejected
-  assert.equal(account.requests.length, 2)
-  assert.equal(account.requests[1].signal.aborted, true)
-  assert.equal(account.secrets.get('passport-refresh-token'), 'existing-local-refresh')
+    initialAccount: {
+      profile: {
+        sub: 'old_usr',
+        username: 'old',
+        name: 'Old',
+        email: '',
+        emailVerified: false,
+        scopes: []
+      },
+      signedInAt: 12_345,
+      pendingRemoteRevocation: false
+    },
+    respond: () => json({}, 404)
+  })
+  await account.loadAndMigrateAccountState()
+  assert.equal(account.secrets.get('passport-refresh-token'), undefined)
+  assert.equal(account.secrets.get('passport-installation'), undefined)
+  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), undefined)
+  assert.equal(account.getSavedAccount().schemaVersion, 2)
+  assert.equal(account.getSavedAccount().issuer, pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER)
+  assert.equal(account.getSavedAccount().profile, null)
 })
