@@ -98,6 +98,10 @@ globalThis.window = {
         calls.push('openAccountCenter')
         return bridgeResult(handlers.openAccountCenter)
       },
+      openRevocationPage: () => {
+        calls.push('openRevocationPage')
+        return bridgeResult(handlers.openRevocationPage)
+      },
       openAkarinAccount: () => {
         calls.push('openAkarinAccount')
         return bridgeResult(handlers.openAkarinAccount)
@@ -277,6 +281,11 @@ test('external account actions report errors and copyLoginUrl returns boolean st
   handlers.openAccountCenter = () => Promise.reject(new Error('fail'))
   await store().openAccountCenter()
   assert.equal(store().error, '无法打开鸽云控制台')
+  store().clearError()
+
+  handlers.openRevocationPage = () => Promise.reject(new Error('fail'))
+  await store().openRevocationPage()
+  assert.equal(store().error, '无法打开授权撤销页面')
   store().clearError()
 
   handlers.openAkarinAccount = () => Promise.reject(new Error('fail'))

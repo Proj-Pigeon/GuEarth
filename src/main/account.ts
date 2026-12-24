@@ -48,12 +48,17 @@ import { readJson, serialQueue, writeJson } from './jsonStore'
 import { clearProviderKey, readProviderKey, writeProviderKey } from './keyVault'
 
 const REQUEST_TIMEOUT_MS = 15_000
+const LEGACY_REVOKE_TIMEOUT_MS = 5000
 const DISCOVERY_TTL_MS = 5 * 60_000
 const ACCESS_TOKEN_MARGIN_MS = 60_000
 const ACCOUNT_SCHEMA_VERSION = 2
 const REFRESH_TOKEN_SECRET_ID = 'pigeoncloud-refresh-token'
+const REFRESH_TOKEN_ISSUER_SECRET_ID = 'pigeoncloud-refresh-issuer'
 const LEGACY_REFRESH_TOKEN_SECRET_ID = 'passport-refresh-token'
 const LEGACY_INSTALLATION_SECRET_ID = 'passport-installation'
+const LEGACY_PASSPORT_REVOKE_URL = 'https://passport.project-pigeon.com/oauth2/revoke'
+const LEGACY_PASSPORT_CLIENT_ID = 'cli_TZ4_-PaJDbmX2wlKY-fpsQ'
+const LEGACY_PASSPORT_DEVICE_LIST_URL = 'https://account.project-pigeon.com/account/security'
 
 interface PersistedAccount {
   schemaVersion: number
@@ -61,6 +66,7 @@ interface PersistedAccount {
   profile: AccountProfile | null
   signedInAt: number
   pendingRemoteRevocation: boolean
+  pendingRevocationUrl: string
 }
 
 class LoginCancelledError extends Error {
@@ -72,6 +78,7 @@ class LoginCancelledError extends Error {
 
 interface LoopbackCallbackSession {
   redirectUri: string
+  expiresAt: number
   waitForCallback: () => Promise<{ code: string }>
   close: () => void
 }
@@ -84,6 +91,7 @@ let accessTokenExpiresAt = 0
 let profile: AccountProfile | null = null
 let signedInAt = 0
 let pendingRemoteRevocation = false
+let pendingRevocationUrl = ''
 let phase: AccountPhase = 'signed-out'
 let statusError = ''
 let loginExpiresAt = 0
@@ -139,7 +147,8 @@ function snapshot(): AccountState {
       configuredAccountCenterUrl(),
       configuredAkarinAccountUrl(),
       statusError,
-      pendingRemoteRevocation
+      pendingRemoteRevocation,
+      pendingRevocationUrl
     ),
     phase,
     profile: profile ? { ...profile, scopes: [...profile.scopes] } : null,
@@ -246,19 +255,43 @@ async function resolveEndpoints(signal?: AbortSignal): Promise<OAuthEndpoints> {
   return fallback
 }
 
-function readRefreshToken(): string {
+function readRefreshToken(expectedIssuer = authIssuer()): string {
   const value = readProviderKey(REFRESH_TOKEN_SECRET_ID)
-  return typeof value === 'string' && value !== '' ? value : ''
+  if (typeof value !== 'string' || value === '') {
+    clearProviderKey(REFRESH_TOKEN_ISSUER_SECRET_ID)
+    return ''
+  }
+  const normalizedExpected = normalizeIssuer(expectedIssuer)
+  const storedIssuer = normalizeIssuer(readProviderKey(REFRESH_TOKEN_ISSUER_SECRET_ID))
+  if (!normalizedExpected || !storedIssuer || storedIssuer !== normalizedExpected) {
+    logger.warn('account', '检测到刷新令牌签发方缺失或不匹配，已清理本机凭据')
+    clearProviderKey(REFRESH_TOKEN_SECRET_ID)
+    clearProviderKey(REFRESH_TOKEN_ISSUER_SECRET_ID)
+    return ''
+  }
+  return value
 }
 
-function writeRefreshToken(value: string): void {
-  writeProviderKey(REFRESH_TOKEN_SECRET_ID, value)
+function writeRefreshToken(value: string, issuer = authIssuer()): void {
+  const normalizedIssuer = normalizeIssuer(issuer)
+  if (!normalizedIssuer) {
+    throw new Error('无效的登录签发方')
+  }
+  try {
+    writeProviderKey(REFRESH_TOKEN_ISSUER_SECRET_ID, normalizedIssuer)
+    writeProviderKey(REFRESH_TOKEN_SECRET_ID, value)
+  } catch (error) {
+    clearProviderKey(REFRESH_TOKEN_SECRET_ID)
+    clearProviderKey(REFRESH_TOKEN_ISSUER_SECRET_ID)
+    throw error
+  }
 }
 
 function forgetTokens(): void {
   accessToken = ''
   accessTokenExpiresAt = 0
   clearProviderKey(REFRESH_TOKEN_SECRET_ID)
+  clearProviderKey(REFRESH_TOKEN_ISSUER_SECRET_ID)
 }
 
 function clearLegacySecrets(): void {
@@ -305,9 +338,24 @@ function readProfileCache(value: unknown): AccountProfile | null {
   }
 }
 
+function parsePendingRevocationUrl(value: unknown, fallback = ''): string {
+  const parsed = parseAbsoluteUrl(value)
+  if (parsed) {
+    parsed.hash = ''
+    return parsed.toString()
+  }
+  const fallbackParsed = parseAbsoluteUrl(fallback)
+  if (fallbackParsed) {
+    fallbackParsed.hash = ''
+    return fallbackParsed.toString()
+  }
+  return ''
+}
+
 function readPersistedAccount(value: unknown): {
   persisted: PersistedAccount
   migrated: boolean
+  isLegacyPassport: boolean
 } {
   const currentIssuer = authIssuer()
   const record =
@@ -321,23 +369,34 @@ function readPersistedAccount(value: unknown): {
         issuer: currentIssuer,
         profile: null,
         signedInAt: 0,
-        pendingRemoteRevocation: false
+        pendingRemoteRevocation: false,
+        pendingRevocationUrl: ''
       },
-      migrated: false
+      migrated: false,
+      isLegacyPassport: false
     }
   }
   const storedVersion = typeof record.schemaVersion === 'number' ? record.schemaVersion : 0
   const storedIssuer = normalizeIssuer(record.issuer)
+  const storedPending = record.pendingRemoteRevocation === true
+  const isLegacyPassport = storedVersion < ACCOUNT_SCHEMA_VERSION
   if (storedVersion !== ACCOUNT_SCHEMA_VERSION || storedIssuer !== currentIssuer) {
+    const fallbackRevocationUrl = isLegacyPassport
+      ? LEGACY_PASSPORT_DEVICE_LIST_URL
+      : accountCenterUrl(storedIssuer)
     return {
       persisted: {
         schemaVersion: ACCOUNT_SCHEMA_VERSION,
         issuer: currentIssuer,
         profile: null,
         signedInAt: 0,
-        pendingRemoteRevocation: false
+        pendingRemoteRevocation: storedPending,
+        pendingRevocationUrl: storedPending
+          ? parsePendingRevocationUrl(record.pendingRevocationUrl, fallbackRevocationUrl)
+          : ''
       },
-      migrated: true
+      migrated: true,
+      isLegacyPassport
     }
   }
   const signedIn =
@@ -350,19 +409,24 @@ function readPersistedAccount(value: unknown): {
       issuer: currentIssuer,
       profile: readProfileCache(value),
       signedInAt: signedIn,
-      pendingRemoteRevocation: record.pendingRemoteRevocation === true
+      pendingRemoteRevocation: storedPending,
+      pendingRevocationUrl: storedPending
+        ? parsePendingRevocationUrl(record.pendingRevocationUrl, configuredAccountCenterUrl())
+        : ''
     },
-    migrated: false
+    migrated: false,
+    isLegacyPassport: false
   }
 }
 
-function persistAccount(): Promise<void> {
+function persistAccount(issuer = authIssuer()): Promise<void> {
   const payload: PersistedAccount = {
     schemaVersion: ACCOUNT_SCHEMA_VERSION,
-    issuer: authIssuer(),
+    issuer,
     profile: profile ? { ...profile, scopes: [...profile.scopes] } : null,
     signedInAt,
-    pendingRemoteRevocation
+    pendingRemoteRevocation,
+    pendingRevocationUrl: pendingRemoteRevocation ? pendingRevocationUrl : ''
   }
   return enqueueAccount(() => writeJson(accountPath, payload))
 }
@@ -517,11 +581,6 @@ async function startLoopbackCallbackServer(
       return
     }
     const callback = parseCallbackQuery(parsed.searchParams, expectedIssuer)
-    if (!callback.ok && callback.error === 'invalid_issuer') {
-      sendHtml(res, 400, renderCallbackPage('登录校验失败', callback.description, false))
-      settleReject(new Error(callback.description))
-      return
-    }
     if (!statesEqual(callback.state, expectedState)) {
       sendHtml(
         res,
@@ -535,6 +594,11 @@ async function startLoopbackCallbackServer(
       return
     }
     if (!callback.ok) {
+      if (callback.error === 'invalid_issuer') {
+        sendHtml(res, 400, renderCallbackPage('登录校验失败', callback.description, false))
+        settleReject(new Error(callback.description))
+        return
+      }
       const failure = describeOAuthFailure(
         400,
         {
@@ -550,7 +614,11 @@ async function startLoopbackCallbackServer(
     sendHtml(
       res,
       200,
-      renderCallbackPage('登录成功', '你可以关闭此浏览器页面并返回咕咕地球。', true)
+      renderCallbackPage(
+        '已收到登录回调',
+        '请返回咕咕地球查看最终登录结果，此页面可稍后关闭。',
+        true
+      )
     )
     focusMainWindow()
     settleResolve({ code: callback.code })
@@ -622,12 +690,14 @@ async function startLoopbackCallbackServer(
   }
 
   signal.addEventListener('abort', onAbort, { once: true })
+  const expiresAt = Date.now() + timeoutMs
   timer = setTimeout(() => {
     settleReject(new Error('登录确认已超时，请重新发起登录'))
   }, timeoutMs)
 
   return {
     redirectUri: `http://${PIGEONCLOUD_LOOPBACK_HOST}:${address.port}${PIGEONCLOUD_LOOPBACK_CALLBACK_PATH}`,
+    expiresAt,
     waitForCallback: () => callbackPromise,
     close: () => {
       if (settled) {
@@ -704,10 +774,11 @@ function defaultScopes(): string[] {
   return scopeParameter(PIGEONCLOUD_SCOPES).split(' ').filter(Boolean)
 }
 
-async function adoptTokens(tokens: OAuthTokenResponse): Promise<AccountProfile> {
-  if (tokens.refreshToken) {
-    writeRefreshToken(tokens.refreshToken)
+async function adoptTokens(tokens: OAuthTokenResponse, issuer: string): Promise<AccountProfile> {
+  if (!tokens.refreshToken) {
+    throw new Error('登录服务未返回刷新令牌，请重新发起登录')
   }
+  writeRefreshToken(tokens.refreshToken, issuer)
   accessToken = tokens.accessToken
   accessTokenExpiresAt = Date.now() + tokens.expiresIn * 1000
   const scopes = tokens.scope ? tokens.scope.split(/\s+/).filter(Boolean) : defaultScopes()
@@ -731,7 +802,8 @@ async function adoptTokens(tokens: OAuthTokenResponse): Promise<AccountProfile> 
   profile = nextProfile
   signedInAt = Date.now()
   pendingRemoteRevocation = false
-  await persistAccount()
+  pendingRevocationUrl = ''
+  await persistAccount(issuer)
   return nextProfile
 }
 
@@ -753,10 +825,13 @@ async function startLogin(): Promise<AccountState> {
   loginExpiresAt = 0
   activeAuthorizationUrl = ''
   let adopted = false
+  let adoptedRefreshToken = ''
+  let loginIssuer = authIssuer()
   let callbackSession: LoopbackCallbackSession | null = null
   try {
     setPhase('preparing')
     const issuer = authIssuer()
+    loginIssuer = issuer
     const codeVerifier = encodeBase64Url(randomBytes(32))
     const codeChallenge = encodeBase64Url(createHash('sha256').update(codeVerifier).digest())
     const state = encodeBase64Url(randomBytes(32))
@@ -780,7 +855,7 @@ async function startLogin(): Promise<AccountState> {
       resource: resource || undefined
     })
     activeAuthorizationUrl = authorizationUrl
-    loginExpiresAt = Date.now() + PIGEONCLOUD_LOGIN_TIMEOUT_MS
+    loginExpiresAt = callback.expiresAt
     setPhase('awaiting-browser')
     void shell.openExternal(authorizationUrl).catch(() => {})
     const { code } = await callback.waitForCallback()
@@ -804,7 +879,8 @@ async function startLogin(): Promise<AccountState> {
     if (controller.signal.aborted) {
       throw new LoginCancelledError()
     }
-    await adoptTokens(tokens)
+    await adoptTokens(tokens, issuer)
+    adoptedRefreshToken = tokens.refreshToken
     adopted = true
     if (controller.signal.aborted) {
       throw new LoginCancelledError()
@@ -816,7 +892,7 @@ async function startLogin(): Promise<AccountState> {
     loginExpiresAt = 0
     if (error instanceof LoginCancelledError || controller.signal.aborted) {
       if (adopted) {
-        await discardAdoptedSession()
+        await discardAdoptedSession(adoptedRefreshToken, loginIssuer)
       } else {
         setPhase('signed-out')
       }
@@ -868,7 +944,8 @@ async function refreshAccessToken(): Promise<string> {
   if (refreshInFlight) {
     return refreshInFlight
   }
-  const refreshToken = readRefreshToken()
+  const issuer = authIssuer()
+  const refreshToken = readRefreshToken(issuer)
   if (!refreshToken) {
     throw new Error('登录状态已失效，请重新登录')
   }
@@ -888,7 +965,7 @@ async function refreshAccessToken(): Promise<string> {
       accessToken = tokens.accessToken
       accessTokenExpiresAt = Date.now() + tokens.expiresIn * 1000
       if (tokens.refreshToken) {
-        writeRefreshToken(tokens.refreshToken)
+        writeRefreshToken(tokens.refreshToken, issuer)
       }
       return accessToken
     } finally {
@@ -913,7 +990,11 @@ export function getAccountAccessToken(): Promise<string> {
   return refreshAccessToken()
 }
 
-async function endSessionLocally(error: string, pendingRevocation = false): Promise<void> {
+async function endSessionLocally(
+  error: string,
+  pendingRevocation = false,
+  revocationUrl = ''
+): Promise<void> {
   cancelLogin()
   forgetTokens()
   profile = null
@@ -921,17 +1002,51 @@ async function endSessionLocally(error: string, pendingRevocation = false): Prom
   loginExpiresAt = 0
   activeAuthorizationUrl = ''
   pendingRemoteRevocation = pendingRevocation
+  pendingRevocationUrl = pendingRevocation ? revocationUrl : ''
   await persistAccount()
   setPhase('signed-out', error)
 }
 
-async function discardAdoptedSession(): Promise<void> {
-  const refreshToken = readRefreshToken()
+async function discardAdoptedSession(
+  refreshTokenToRevoke: string,
+  issuer: string
+): Promise<void> {
   let revokedRemotely = true
-  if (refreshToken) {
-    revokedRemotely = await revokeRemote(refreshToken, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+  if (refreshTokenToRevoke) {
+    revokedRemotely = await revokeRemote(
+      refreshTokenToRevoke,
+      AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    )
   }
-  await endSessionLocally('', refreshToken !== '' && !revokedRemotely)
+  const pending = refreshTokenToRevoke !== '' && !revokedRemotely
+  await endSessionLocally('', pending, pending ? accountCenterUrl(issuer) : '')
+}
+
+async function revokeLegacyPassportToken(refreshToken: string): Promise<boolean> {
+  try {
+    const body = new URLSearchParams()
+    body.set('client_id', LEGACY_PASSPORT_CLIENT_ID)
+    body.set('token', refreshToken)
+    body.set('token_type_hint', 'refresh_token')
+    const response = await net.fetch(LEGACY_PASSPORT_REVOKE_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json'
+      },
+      body: body.toString(),
+      signal: AbortSignal.timeout(LEGACY_REVOKE_TIMEOUT_MS),
+      redirect: 'error'
+    })
+    if (response.ok) {
+      return true
+    }
+    logger.warn('account', `旧版通行证撤销请求返回 HTTP ${response.status}`)
+    return false
+  } catch (error) {
+    logger.warn('account', '旧版通行证撤销请求失败', error)
+    return false
+  }
 }
 
 async function revokeRemote(refreshToken: string, signal: AbortSignal): Promise<boolean> {
@@ -971,6 +1086,7 @@ async function signOut(): Promise<AccountState> {
   loginExpiresAt = 0
   activeAuthorizationUrl = ''
   pendingRemoteRevocation = refreshToken !== '' && !revokedRemotely
+  pendingRevocationUrl = pendingRemoteRevocation ? configuredAccountCenterUrl() : ''
   await persistAccount()
   if (pendingRemoteRevocation) {
     setPhase('signed-out', '本机已退出登录，但鸽云端授权未能撤销，请前往控制台手动撤销此应用')
@@ -1012,6 +1128,7 @@ async function restoreSession(): Promise<void> {
     }
     signedInAt ||= Date.now()
     pendingRemoteRevocation = false
+    pendingRevocationUrl = ''
     await persistAccount()
     setPhase('signed-in')
   } catch (error) {
@@ -1032,6 +1149,7 @@ async function dismissRevocationWarning(): Promise<AccountState> {
     return snapshot()
   }
   pendingRemoteRevocation = false
+  pendingRevocationUrl = ''
   await persistAccount()
   setPhase('signed-out')
   return snapshot()
@@ -1061,6 +1179,14 @@ async function openAccountCenter(): Promise<void> {
   await shell.openExternal(url)
 }
 
+async function openRevocationPage(): Promise<void> {
+  const target = parsePendingRevocationUrl(pendingRevocationUrl, configuredAccountCenterUrl())
+  if (!target) {
+    throw new Error('授权撤销页面地址不可用')
+  }
+  await shell.openExternal(target)
+}
+
 async function openAkarinAccount(): Promise<void> {
   const url = configuredAkarinAccountUrl()
   if (!url) {
@@ -1074,21 +1200,58 @@ export function shutdownAccount(): void {
 }
 
 async function loadAndMigrateAccountState(): Promise<void> {
-  clearLegacySecrets()
+  let rawAccount: unknown = null
+  let readFailed = false
   try {
-    const { persisted, migrated } = readPersistedAccount(await readJson(accountPath))
-    profile = persisted.profile
-    signedInAt = persisted.signedInAt
-    pendingRemoteRevocation = persisted.pendingRemoteRevocation
-    if (migrated) {
-      forgetTokens()
-      await persistAccount()
-      logger.info('account', '检测到旧版账号存储，已清理并切换至鸽云 OAuth 2.1')
-    } else if (profile) {
+    rawAccount = await readJson(accountPath)
+  } catch {
+    readFailed = true
+  }
+  const legacyToken = readProviderKey(LEGACY_REFRESH_TOKEN_SECRET_ID)
+  const hasLegacyToken = typeof legacyToken === 'string' && legacyToken !== ''
+  const { persisted, migrated, isLegacyPassport } = readPersistedAccount(rawAccount)
+  profile = persisted.profile
+  signedInAt = persisted.signedInAt
+  pendingRemoteRevocation = persisted.pendingRemoteRevocation
+  pendingRevocationUrl = persisted.pendingRevocationUrl
+
+  let legacyNeedsReminder = false
+  if (hasLegacyToken) {
+    const revoked = await revokeLegacyPassportToken(legacyToken)
+    legacyNeedsReminder = !revoked
+  }
+  clearLegacySecrets()
+
+  if (legacyNeedsReminder) {
+    pendingRemoteRevocation = true
+    pendingRevocationUrl = LEGACY_PASSPORT_DEVICE_LIST_URL
+  }
+
+  if (migrated) {
+    forgetTokens()
+    await persistAccount()
+    logger.info(
+      'account',
+      isLegacyPassport
+        ? '检测到旧版通行证账号存储，已清理并切换至鸽云 OAuth 2.1'
+        : '检测到签发方变更，已清理旧账号状态'
+    )
+    if (pendingRemoteRevocation) {
       emitState()
     }
-  } catch {
+    return
+  }
+
+  if (legacyNeedsReminder) {
+    await persistAccount()
+    emitState()
+    return
+  }
+
+  if (readFailed) {
     profile = null
+  } else if (profile) {
+    emitState()
   }
 }
 
@@ -1108,6 +1271,7 @@ export function initAccount(): void {
   ipcMain.handle('account:open-login-page', (): Promise<void> => openLoginPage())
   ipcMain.handle('account:copy-login-url', (): Promise<void> => copyLoginUrl())
   ipcMain.handle('account:open-account-center', (): Promise<void> => openAccountCenter())
+  ipcMain.handle('account:open-revocation-page', (): Promise<void> => openRevocationPage())
   ipcMain.handle('account:open-akarin-account', (): Promise<void> => openAkarinAccount())
 
   void (async () => {

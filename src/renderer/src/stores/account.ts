@@ -18,6 +18,7 @@ export interface AccountStoreState {
   signedInAt: number
   error: string
   pendingRemoteRevocation: boolean
+  pendingRevocationUrl: string
   accountCenterUrl: string
   akarinAccountUrl: string
   hydrated: boolean
@@ -39,6 +40,7 @@ export interface AccountStoreActions {
   openLoginPage: () => Promise<void>
   copyLoginUrl: () => Promise<boolean>
   openAccountCenter: () => Promise<void>
+  openRevocationPage: () => Promise<void>
   openAkarinAccount: () => Promise<void>
   clearError: () => void
 }
@@ -108,6 +110,7 @@ export function createInitialAccountState(): AccountStoreState {
     signedInAt: 0,
     error: '',
     pendingRemoteRevocation: false,
+    pendingRevocationUrl: '',
     accountCenterUrl: '',
     akarinAccountUrl: '',
     hydrated: false,
@@ -166,6 +169,7 @@ function applyAccountSnapshot(state: AccountState): void {
     signedInAt: state.signedInAt,
     error: state.error,
     pendingRemoteRevocation: state.pendingRemoteRevocation,
+    pendingRevocationUrl: state.pendingRevocationUrl,
     accountCenterUrl: state.accountCenterUrl,
     akarinAccountUrl: state.akarinAccountUrl,
     hydrated: true,
@@ -253,6 +257,13 @@ export const useAccountStore = create<AccountStore>()(
           await window.guEarth.account.openAccountCenter()
         } catch {
           set({ error: '无法打开鸽云控制台' })
+        }
+      },
+      async openRevocationPage(): Promise<void> {
+        try {
+          await window.guEarth.account.openRevocationPage()
+        } catch {
+          set({ error: '无法打开授权撤销页面' })
         }
       },
       async openAkarinAccount(): Promise<void> {

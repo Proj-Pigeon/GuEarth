@@ -566,6 +566,7 @@ export interface AccountState {
   signedInAt: number
   error: string
   pendingRemoteRevocation: boolean
+  pendingRevocationUrl: string
   accountCenterUrl: string
   akarinAccountUrl: string
 }
@@ -574,7 +575,8 @@ export function signedOutAccountState(
   accountCenterUrlValue: string,
   akarinAccountUrlValue: string,
   error = '',
-  pendingRemoteRevocation = false
+  pendingRemoteRevocation = false,
+  pendingRevocationUrl = ''
 ): AccountState {
   return {
     phase: 'signed-out',
@@ -583,6 +585,7 @@ export function signedOutAccountState(
     signedInAt: 0,
     error,
     pendingRemoteRevocation,
+    pendingRevocationUrl,
     accountCenterUrl: accountCenterUrlValue,
     akarinAccountUrl: akarinAccountUrlValue
   }

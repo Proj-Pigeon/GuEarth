@@ -15,6 +15,8 @@ export function AccountSettings(_props: AccountSettingsProps) {
   const loginExpiresAt = useAccountStore(state => state.loginExpiresAt)
   const error = useAccountStore(state => state.error)
   const pendingRemoteRevocation = useAccountStore(state => state.pendingRemoteRevocation)
+  const pendingRevocationUrl = useAccountStore(state => state.pendingRevocationUrl)
+  const accountCenterUrl = useAccountStore(state => state.accountCenterUrl)
   const busy = useAccountStore(state => state.busy)
   const canceling = useAccountStore(state => state.canceling)
   const signedIn = useAccountStore(state => state.signedIn)
@@ -26,16 +28,20 @@ export function AccountSettings(_props: AccountSettingsProps) {
   const openLoginPage = useAccountStore(state => state.openLoginPage)
   const copyLoginUrl = useAccountStore(state => state.copyLoginUrl)
   const openAccountCenter = useAccountStore(state => state.openAccountCenter)
+  const openRevocationPage = useAccountStore(state => state.openRevocationPage)
   const clearError = useAccountStore(state => state.clearError)
 
   const [now, setNow] = useState(() => Date.now())
   const [copied, setCopied] = useState(false)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  const awaitingBrowser = phase === 'awaiting-browser' || phase === 'exchanging'
+  const waitingInBrowser = phase === 'awaiting-browser'
+  const loginInFlight = waitingInBrowser || phase === 'exchanging'
+  const externalRevocation =
+    pendingRevocationUrl !== '' && pendingRevocationUrl !== accountCenterUrl
 
   useEffect(() => {
-    if (!awaitingBrowser) {
+    if (!waitingInBrowser) {
       return
     }
     setNow(Date.now())
@@ -43,7 +49,7 @@ export function AccountSettings(_props: AccountSettingsProps) {
       setNow(Date.now())
     }, 1000)
     return () => clearInterval(ticker)
-  }, [awaitingBrowser])
+  }, [waitingInBrowser])
 
   useEffect(
     () => () => {
@@ -112,15 +118,19 @@ export function AccountSettings(_props: AccountSettingsProps) {
           className={styles.accountAlert}
           type='warning'
           showIcon
-          title='本机已退出，请到鸽云控制台撤销此应用授权'
+          title={
+            externalRevocation
+              ? '本机已退出，请到原服务控制台撤销旧设备授权'
+              : '本机已退出，请到鸽云控制台撤销此应用授权'
+          }
           action={
             <div className='flex flex-col gap-1'>
               <Button
                 size='sm'
                 icon={<ExternalLinkIcon className='size-3.5' />}
-                onClick={() => void openAccountCenter()}
+                onClick={() => void openRevocationPage()}
               >
-                前往控制台撤销
+                {externalRevocation ? '前往原控制台撤销' : '前往控制台撤销'}
               </Button>
               <Button size='sm' variant='ghost' onClick={() => void dismissRevocationWarning()}>
                 我知道了
@@ -166,7 +176,7 @@ export function AccountSettings(_props: AccountSettingsProps) {
               </Button>
             </div>
           </div>
-        ) : awaitingBrowser ? (
+        ) : loginInFlight ? (
           <>
             <div className={styles.settingRow}>
               <div className={styles.settingCopy}>
@@ -174,14 +184,18 @@ export function AccountSettings(_props: AccountSettingsProps) {
                   <span className={styles.settingTitle}>
                     {phase === 'exchanging' ? '正在完成登录' : '等待浏览器完成登录'}
                   </span>
-                  <Tag tone={loginExpired ? 'error' : 'info'}>
-                    {loginExpired ? '已超时' : `剩余 ${remainingText}`}
-                  </Tag>
+                  {waitingInBrowser && (
+                    <Tag tone={loginExpired ? 'error' : 'info'}>
+                      {loginExpired ? '已超时' : `剩余 ${remainingText}`}
+                    </Tag>
+                  )}
                 </div>
                 <p className={styles.settingDesc}>
-                  {loginExpired
-                    ? '登录已超时，请取消后重试'
-                    : '请在浏览器中使用 Akarin ID 登录并确认授权，完成后将自动返回应用'}
+                  {phase === 'exchanging'
+                    ? '正在向鸽云确认登录状态，请稍候'
+                    : loginExpired
+                      ? '登录已超时，请取消后重试'
+                      : '请在浏览器中使用 Akarin ID 登录并确认授权，完成后将自动返回应用'}
                 </p>
               </div>
               <Button loading={canceling} onClick={() => void cancelLogin()}>

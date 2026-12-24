@@ -755,6 +755,7 @@ const api = {
     openLoginPage: (): Promise<void> => ipcRenderer.invoke('account:open-login-page'),
     copyLoginUrl: (): Promise<void> => ipcRenderer.invoke('account:copy-login-url'),
     openAccountCenter: (): Promise<void> => ipcRenderer.invoke('account:open-account-center'),
+    openRevocationPage: (): Promise<void> => ipcRenderer.invoke('account:open-revocation-page'),
     openAkarinAccount: (): Promise<void> => ipcRenderer.invoke('account:open-akarin-account'),
     onState: (listener: (state: AccountState) => void): (() => void) => {
       const wrapped = (_event: Electron.IpcRendererEvent, payload: AccountState): void =>

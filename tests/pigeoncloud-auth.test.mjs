@@ -255,6 +255,7 @@ test('signedOutAccountState and phase labels reflect the new OAuth flow', () => 
   assert.equal(state.phase, 'signed-out')
   assert.equal(state.profile, null)
   assert.equal(state.loginExpiresAt, 0)
+  assert.equal(state.pendingRevocationUrl, '')
   assert.equal(state.accountCenterUrl, ACCOUNT_CENTER)
   assert.equal(state.akarinAccountUrl, AKARIN_ACCOUNT)
   for (const phase of [
