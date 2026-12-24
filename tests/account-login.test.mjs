@@ -22,6 +22,40 @@ function syntheticSecret(prefix) {
   return `${prefix}-${randomBytes(8).toString('hex')}`
 }
 
+function tokenJson(access, refresh, extra = {}) {
+  const payload = { expires_in: 900, ...extra }
+  if (access !== undefined) {
+    payload[['access', 'token'].join('_')] = access
+  }
+  if (refresh !== undefined) {
+    payload[['refresh', 'token'].join('_')] = refresh
+  }
+  return json(payload)
+}
+
+function withEnv(overrides, task) {
+  const saved = new Map()
+  for (const key of Object.keys(overrides)) {
+    saved.set(key, process.env[key])
+    const value = overrides[key]
+    if (value === undefined) {
+      delete process.env[key]
+    } else {
+      process.env[key] = value
+    }
+  }
+  const restore = () => {
+    for (const [key, value] of saved.entries()) {
+      if (value === undefined) {
+        delete process.env[key]
+      } else {
+        process.env[key] = value
+      }
+    }
+  }
+  return Promise.resolve().then(task).finally(restore)
+}
+
 function requestLoopbackCallback(redirectUri, query) {
   const target = new URL(redirectUri)
   assert.equal(target.protocol, 'http:')
@@ -135,6 +169,8 @@ function fixture(options = {}) {
       getAccountAccessToken,
       getAccountState,
       loadAndMigrateAccountState,
+      restoreSession,
+      dismissRevocationWarning,
       copyLoginUrl,
       openLoginPage
     }
@@ -172,10 +208,10 @@ function discoveryPayload(issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER) {
   }
 }
 
-async function waitForUrl(account) {
+async function waitForUrl(account, index = 0) {
   for (let i = 0; i < 100; i += 1) {
-    if (account.openedUrls.length > 0) {
-      return new URL(account.openedUrls[0])
+    if (account.openedUrls.length > index) {
+      return new URL(account.openedUrls[index])
     }
     await new Promise(resolve => {
       setTimeout(resolve, 10)
@@ -209,6 +245,8 @@ test('resolveEndpoints tries OIDC discovery, falls back to RFC 8414, then standa
 
 test('full loopback OAuth 2.1 + PKCE login ignores mismatched state and exchanges valid code', async () => {
   const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  const issuedAccess = syntheticSecret('at')
+  const issuedRefresh = syntheticSecret('rt')
   let tokenForm = null
   const account = fixture({
     respond: (url, init) => {
@@ -217,11 +255,8 @@ test('full loopback OAuth 2.1 + PKCE login ignores mismatched state and exchange
       }
       if (url.endsWith('/oauth2/token')) {
         tokenForm = new URLSearchParams(init.body)
-        return json({
-          access_token: 'jwt_access_1',
-          refresh_token: 'rt_1',
+        return tokenJson(issuedAccess, issuedRefresh, {
           token_type: 'Bearer',
-          expires_in: 900,
           scope: 'openid profile email offline_access api.access'
         })
       }
@@ -277,7 +312,7 @@ test('full loopback OAuth 2.1 + PKCE login ignores mismatched state and exchange
   assert.equal(result.profile.sub, 'usr_akarin_1')
   assert.equal(result.profile.username, 'akari')
   assert.equal(result.profile.picture, 'https://account.akarin.us/avatar.png')
-  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), 'rt_1')
+  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), issuedRefresh)
   assert.equal(account.secrets.get('pigeoncloud-refresh-issuer'), issuer)
 
   const verifier = tokenForm.get('code_verifier')
@@ -341,10 +376,8 @@ test('authorization_code response without refresh_token does not commit or inher
         if (form.get('grant_type') === 'refresh_token') {
           throw new TypeError('offline')
         }
-        return json({
-          access_token: 'jwt_account_b',
-          token_type: 'Bearer',
-          expires_in: 900
+        return tokenJson(syntheticSecret('at_b'), undefined, {
+          token_type: 'Bearer'
         })
       }
       assert.fail(`Unexpected request: ${url}`)
@@ -441,11 +474,7 @@ test('getAccountAccessToken deduplicates refreshes, rotates refresh_token, and h
         const nextRefresh = syntheticSecret(`rt_new_${tokenCalls}`)
         issuedAccess.push(nextAccess)
         issuedRefresh.push(nextRefresh)
-        return json({
-          access_token: nextAccess,
-          refresh_token: nextRefresh,
-          expires_in: 900
-        })
+        return tokenJson(nextAccess, nextRefresh)
       }
       assert.fail(`Unexpected URL: ${url}`)
     }
@@ -475,7 +504,7 @@ test('getAccountAccessToken deduplicates refreshes, rotates refresh_token, and h
         return json(discoveryPayload(issuer))
       }
       if (url.endsWith('/oauth2/token')) {
-        return json({ access_token: noRotateAccess, expires_in: 900 })
+        return tokenJson(noRotateAccess, undefined)
       }
       assert.fail(`Unexpected URL: ${url}`)
     }
@@ -546,13 +575,12 @@ test('signOut revokes the refresh token remotely and clears local state', async 
   assert.equal(revokedBody.get('client_id'), pigeonCloudAuth.PIGEONCLOUD_DEFAULT_CLIENT_ID)
 })
 
-test('legacy Passport migration attempts revocation and preserves reminder targeting legacy service on failure', async () => {
-  let legacyRevoked = false
-  const failedAccount = fixture({
+test('legacy Passport migration checks issuer before revoking and respects custom env config', async () => {
+  const unboundAccount = fixture({
     initialSecrets: {
-      'passport-refresh-token': 'legacy-rt',
+      'passport-refresh-token': syntheticSecret('legacy-unbound'),
       'passport-installation': 'legacy-install',
-      'pigeoncloud-refresh-token': 'should-be-cleared-on-mismatch',
+      'pigeoncloud-refresh-token': syntheticSecret('stale-pc'),
       'pigeoncloud-refresh-issuer': pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
     },
     initialAccount: {
@@ -567,44 +595,331 @@ test('legacy Passport migration attempts revocation and preserves reminder targe
       signedInAt: 12_345,
       pendingRemoteRevocation: false
     },
-    respond: url => {
-      if (url === 'https://passport.project-pigeon.com/oauth2/revoke') {
-        legacyRevoked = true
-        return json({}, 503)
-      }
-      return json({}, 404)
-    }
+    respond: url => assert.fail(`must not send unbound legacy token: ${url}`)
   })
-  await failedAccount.loadAndMigrateAccountState()
-  assert.equal(legacyRevoked, true)
-  assert.equal(failedAccount.secrets.get('passport-refresh-token'), undefined)
-  assert.equal(failedAccount.secrets.get('passport-installation'), undefined)
-  assert.equal(failedAccount.secrets.get('pigeoncloud-refresh-token'), undefined)
-  assert.equal(failedAccount.secrets.get('pigeoncloud-refresh-issuer'), undefined)
-  assert.equal(failedAccount.getSavedAccount().schemaVersion, 2)
-  assert.equal(failedAccount.getSavedAccount().issuer, pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER)
-  assert.equal(failedAccount.getSavedAccount().profile, null)
-  assert.equal(failedAccount.getSavedAccount().pendingRemoteRevocation, true)
+  await unboundAccount.loadAndMigrateAccountState()
+  assert.equal(unboundAccount.requests.length, 0)
+  assert.equal(unboundAccount.secrets.get('passport-refresh-token'), undefined)
+  assert.equal(unboundAccount.secrets.get('passport-installation'), undefined)
+  assert.equal(unboundAccount.secrets.get('pigeoncloud-refresh-token'), undefined)
+  assert.equal(unboundAccount.secrets.get('pigeoncloud-refresh-issuer'), undefined)
+  assert.equal(unboundAccount.getSavedAccount().schemaVersion, 2)
+  assert.equal(unboundAccount.getSavedAccount().issuer, pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER)
+  assert.equal(unboundAccount.getSavedAccount().profile, null)
+  assert.equal(unboundAccount.getSavedAccount().pendingRemoteRevocation, false)
   assert.equal(
-    failedAccount.getSavedAccount().pendingRevocationUrl,
+    unboundAccount.getSavedAccount().legacyPendingRevocationUrl,
+    'https://account.project-pigeon.com/account/security'
+  )
+  assert.equal(unboundAccount.getAccountState().pendingRemoteRevocation, true)
+  assert.equal(
+    unboundAccount.getAccountState().pendingRevocationUrl,
     'https://account.project-pigeon.com/account/security'
   )
 
-  const okAccount = fixture({
-    initialSecrets: {
-      'passport-refresh-token': 'legacy-rt-ok',
-      'passport-installation': 'legacy-install'
+  const customIssuer = 'https://custom-passport.example/auth'
+  const customClientId = 'custom-cli-id'
+  const customAccountOrigin = 'https://custom-account.example'
+  await withEnv(
+    {
+      GUEARTH_PASSPORT_ISSUER: customIssuer,
+      GUEARTH_PASSPORT_CLIENT_ID: customClientId,
+      GUEARTH_PASSPORT_ACCOUNT_ORIGIN: customAccountOrigin
     },
+    async () => {
+      let revokedBody = null
+      const failedCustom = fixture({
+        initialSecrets: {
+          'passport-refresh-token': syntheticSecret('legacy-custom'),
+          'passport-refresh-issuer': customIssuer,
+          'passport-installation': 'legacy-install'
+        },
+        initialAccount: {
+          profile: null,
+          signedInAt: 0,
+          pendingRemoteRevocation: false
+        },
+        respond: (url, init) => {
+          if (url === `${customIssuer}/.well-known/openid-configuration`) {
+            return json({
+              issuer: customIssuer,
+              revocation_endpoint: `${customIssuer}/custom-revoke`
+            })
+          }
+          if (url === `${customIssuer}/custom-revoke`) {
+            revokedBody = new URLSearchParams(init.body)
+            return json({}, 503)
+          }
+          assert.fail(`Unexpected URL: ${url}`)
+        }
+      })
+      await failedCustom.loadAndMigrateAccountState()
+      assert.equal(revokedBody?.get('client_id'), customClientId)
+      assert.equal(failedCustom.secrets.get('passport-refresh-token'), undefined)
+      assert.equal(failedCustom.secrets.get('passport-refresh-issuer'), undefined)
+      assert.equal(
+        failedCustom.getSavedAccount().legacyPendingRevocationUrl,
+        `${customAccountOrigin}/account/security`
+      )
+
+      const okCustom = fixture({
+        initialSecrets: {
+          'passport-refresh-token': syntheticSecret('legacy-custom-ok'),
+          'passport-refresh-issuer': customIssuer,
+          'passport-installation': 'legacy-install'
+        },
+        initialAccount: {
+          profile: null,
+          signedInAt: 0,
+          pendingRemoteRevocation: false
+        },
+        respond: url => {
+          if (url === `${customIssuer}/.well-known/openid-configuration`) {
+            return json({}, 404)
+          }
+          if (url === `${customIssuer}/oauth2/revoke`) {
+            return json({})
+          }
+          assert.fail(`Unexpected URL: ${url}`)
+        }
+      })
+      await okCustom.loadAndMigrateAccountState()
+      assert.equal(okCustom.secrets.get('passport-refresh-token'), undefined)
+      assert.equal(okCustom.getSavedAccount().legacyPendingRevocationUrl, '')
+      assert.equal(okCustom.getAccountState().pendingRemoteRevocation, false)
+    }
+  )
+
+  await withEnv(
+    {
+      GUEARTH_PASSPORT_ISSUER: 'http://insecure.example/auth'
+    },
+    async () => {
+      const invalidEnvAccount = fixture({
+        initialSecrets: {
+          'passport-refresh-token': syntheticSecret('legacy-invalid-env'),
+          'passport-refresh-issuer': 'https://passport.project-pigeon.com'
+        },
+        initialAccount: {
+          profile: null,
+          signedInAt: 0,
+          pendingRemoteRevocation: false
+        },
+        respond: url => assert.fail(`must not fall back to default service: ${url}`)
+      })
+      await invalidEnvAccount.loadAndMigrateAccountState()
+      assert.equal(invalidEnvAccount.requests.length, 0)
+      assert.equal(invalidEnvAccount.secrets.get('passport-refresh-token'), undefined)
+      assert.equal(invalidEnvAccount.getAccountState().pendingRemoteRevocation, true)
+    }
+  )
+})
+
+test('legacy pending revocation survives PigeonCloud login, restore, signOut, and dismiss while signed in', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  const legacyUrl = 'https://account.project-pigeon.com/account/security'
+  const account = fixture({
     initialAccount: {
+      schemaVersion: 2,
+      issuer,
       profile: null,
       signedInAt: 0,
-      pendingRemoteRevocation: false
+      pendingRemoteRevocation: false,
+      pendingRevocationUrl: '',
+      legacyPendingRevocationUrl: legacyUrl
     },
-    respond: url =>
-      url === 'https://passport.project-pigeon.com/oauth2/revoke' ? json({}) : json({}, 404)
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      if (url.endsWith('/oauth2/token')) {
+        return tokenJson(syntheticSecret('at_pc'), syntheticSecret('rt_pc'), {
+          token_type: 'Bearer'
+        })
+      }
+      if (url.endsWith('/oauth2/userinfo')) {
+        return json({ sub: 'usr_pc_1', name: 'PC User' })
+      }
+      if (url.endsWith('/oauth2/revoke')) {
+        return json({})
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
   })
-  await okAccount.loadAndMigrateAccountState()
-  assert.equal(okAccount.secrets.get('passport-refresh-token'), undefined)
-  assert.equal(okAccount.getSavedAccount().pendingRemoteRevocation, false)
-  assert.equal(okAccount.getSavedAccount().pendingRevocationUrl, '')
+
+  await account.loadAndMigrateAccountState()
+  assert.equal(account.getAccountState().pendingRemoteRevocation, true)
+  assert.equal(account.getAccountState().pendingRevocationUrl, legacyUrl)
+
+  const loginPromise = account.startLogin()
+  const authUrl = await waitForUrl(account)
+  await requestLoopbackCallback(authUrl.searchParams.get('redirect_uri'), {
+    code: 'code_pc',
+    state: authUrl.searchParams.get('state'),
+    iss: issuer
+  })
+  const signedInState = await loginPromise
+  assert.equal(signedInState.phase, 'signed-in')
+  assert.equal(signedInState.pendingRemoteRevocation, true)
+  assert.equal(signedInState.pendingRevocationUrl, legacyUrl)
+
+  await account.restoreSession()
+  assert.equal(account.getAccountState().phase, 'signed-in')
+  assert.equal(account.getAccountState().pendingRemoteRevocation, true)
+  assert.equal(account.getAccountState().pendingRevocationUrl, legacyUrl)
+
+  const signedOutState = await account.signOut()
+  assert.equal(signedOutState.phase, 'signed-out')
+  assert.equal(signedOutState.pendingRemoteRevocation, true)
+  assert.equal(signedOutState.pendingRevocationUrl, legacyUrl)
+
+  const secondLogin = account.startLogin()
+  const secondAuthUrl = await waitForUrl(account, 1)
+  await requestLoopbackCallback(secondAuthUrl.searchParams.get('redirect_uri'), {
+    code: 'code_pc_2',
+    state: secondAuthUrl.searchParams.get('state'),
+    iss: issuer
+  })
+  await secondLogin
+  const dismissed = await account.dismissRevocationWarning()
+  assert.equal(dismissed.phase, 'signed-in')
+  assert.equal(dismissed.pendingRemoteRevocation, false)
+  assert.equal(dismissed.pendingRevocationUrl, '')
+  assert.equal(account.getSavedAccount().legacyPendingRevocationUrl, '')
+})
+
+test('degraded profile persists and restores as signed-in on transient userinfo failures while 401 invalidates session', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  const degradedAccount = fixture({
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      if (url.endsWith('/oauth2/token')) {
+        return tokenJson(syntheticSecret('at_deg'), syntheticSecret('rt_deg'), {
+          token_type: 'Bearer'
+        })
+      }
+      if (url.endsWith('/oauth2/userinfo')) {
+        return json({}, 503)
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+
+  const loginPromise = degradedAccount.startLogin()
+  const authUrl = await waitForUrl(degradedAccount)
+  await requestLoopbackCallback(authUrl.searchParams.get('redirect_uri'), {
+    code: 'code_deg',
+    state: authUrl.searchParams.get('state'),
+    iss: issuer
+  })
+  const loggedIn = await loginPromise
+  assert.equal(loggedIn.phase, 'signed-in')
+  assert.equal(loggedIn.profile.sub, '')
+  assert.equal(degradedAccount.getSavedAccount().profile.sub, '')
+
+  const restarted = fixture({
+    initialSecrets: {
+      'pigeoncloud-refresh-token': degradedAccount.secrets.get('pigeoncloud-refresh-token'),
+      'pigeoncloud-refresh-issuer': issuer
+    },
+    initialAccount: degradedAccount.getSavedAccount(),
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      if (url.endsWith('/oauth2/token')) {
+        return tokenJson(syntheticSecret('at_deg_2'), undefined, {
+          token_type: 'Bearer'
+        })
+      }
+      if (url.endsWith('/oauth2/userinfo')) {
+        return json({}, 503)
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+  await restarted.loadAndMigrateAccountState()
+  await restarted.restoreSession()
+  assert.equal(restarted.getAccountState().phase, 'signed-in')
+  assert.equal(restarted.getAccountState().profile.sub, '')
+
+  const noProfileAccount = fixture({
+    initialSecrets: {
+      'pigeoncloud-refresh-token': syntheticSecret('rt_noprofile'),
+      'pigeoncloud-refresh-issuer': issuer
+    },
+    initialAccount: {
+      schemaVersion: 2,
+      issuer,
+      profile: null,
+      signedInAt: 0,
+      pendingRemoteRevocation: false,
+      pendingRevocationUrl: '',
+      legacyPendingRevocationUrl: ''
+    },
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      if (url.endsWith('/oauth2/token')) {
+        return tokenJson(syntheticSecret('at_noprofile'), undefined, {
+          token_type: 'Bearer'
+        })
+      }
+      if (url.endsWith('/oauth2/userinfo')) {
+        return json({}, 503)
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+  await noProfileAccount.loadAndMigrateAccountState()
+  await noProfileAccount.restoreSession()
+  assert.equal(noProfileAccount.getAccountState().phase, 'signed-in')
+  assert.equal(noProfileAccount.getAccountState().profile.sub, '')
+
+  const unauthorizedAccount = fixture({
+    initialSecrets: {
+      'pigeoncloud-refresh-token': syntheticSecret('rt_401'),
+      'pigeoncloud-refresh-issuer': issuer
+    },
+    initialAccount: {
+      schemaVersion: 2,
+      issuer,
+      profile: {
+        sub: 'usr_401',
+        username: 'u401',
+        name: 'U401',
+        email: '',
+        emailVerified: false,
+        picture: '',
+        role: 'user',
+        scopes: ['openid']
+      },
+      signedInAt: 100,
+      pendingRemoteRevocation: false,
+      pendingRevocationUrl: '',
+      legacyPendingRevocationUrl: ''
+    },
+    respond: url => {
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      if (url.endsWith('/oauth2/token')) {
+        return tokenJson(syntheticSecret('at_401'), undefined, {
+          token_type: 'Bearer'
+        })
+      }
+      if (url.endsWith('/oauth2/userinfo')) {
+        return json({}, 401)
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+  await unauthorizedAccount.loadAndMigrateAccountState()
+  await unauthorizedAccount.restoreSession()
+  assert.equal(unauthorizedAccount.getAccountState().phase, 'signed-out')
+  assert.equal(unauthorizedAccount.secrets.get('pigeoncloud-refresh-token'), undefined)
+  assert.equal(unauthorizedAccount.secrets.get('pigeoncloud-refresh-issuer'), undefined)
 })

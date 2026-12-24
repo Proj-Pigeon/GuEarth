@@ -120,7 +120,7 @@ export function AccountSettings(_props: AccountSettingsProps) {
           showIcon
           title={
             externalRevocation
-              ? '本机已退出，请到原服务控制台撤销旧设备授权'
+              ? '旧版或原服务的设备授权尚未撤销，请到原服务控制台手动撤销'
               : '本机已退出，请到鸽云控制台撤销此应用授权'
           }
           action={
