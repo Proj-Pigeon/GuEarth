@@ -231,6 +231,10 @@ function invalidateSessionGeneration(): void {
   restoreController = null
 }
 
+function isSessionStale(generation: number, signal?: AbortSignal): boolean {
+  return generation !== sessionGeneration || signal?.aborted === true
+}
+
 function snapshot(): AccountState {
   const activeRevocationUrl = sessionPendingRevocation
     ? configuredAccountCenterUrl()
@@ -1124,13 +1128,17 @@ async function refreshAccessToken(signal?: AbortSignal): Promise<string> {
     throw new Error('登录状态已失效，请重新登录')
   }
   const controller = new AbortController()
-  const onAbort = (): void => controller.abort(signal?.reason)
+  const onAbort = (): void => {
+    controller.abort(signal?.reason)
+  }
   if (signal?.aborted) {
     controller.abort(signal.reason)
   } else {
     signal?.addEventListener('abort', onAbort, { once: true })
   }
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  const timer = setTimeout(() => {
+    controller.abort()
+  }, REQUEST_TIMEOUT_MS)
   const task = (async () => {
     try {
       const body = new URLSearchParams()
@@ -1142,7 +1150,7 @@ async function refreshAccessToken(signal?: AbortSignal): Promise<string> {
         body.set('resource', resource)
       }
       const tokens = await requestToken(body, controller.signal)
-      if (generation !== sessionGeneration || controller.signal.aborted) {
+      if (isSessionStale(generation, controller.signal)) {
         throw new Error('登录状态已变更')
       }
       accessToken = tokens.accessToken
@@ -1161,7 +1169,7 @@ async function refreshAccessToken(signal?: AbortSignal): Promise<string> {
     return await task
   } catch (error) {
     const failure = error as Error & { invalidatesSession?: boolean }
-    if (failure.invalidatesSession && generation === sessionGeneration) {
+    if (failure.invalidatesSession && !isSessionStale(generation)) {
       await endSessionLocally('登录状态已失效，请重新登录')
     }
     throw error
@@ -1322,17 +1330,17 @@ async function restoreSession(): Promise<void> {
   setPhase('restoring')
   try {
     await refreshAccessToken(controller.signal)
-    if (generation !== sessionGeneration || controller.signal.aborted) {
+    if (isSessionStale(generation, controller.signal)) {
       return
     }
     try {
       const info = await fetchUserInfo(accessToken, controller.signal)
-      if (generation !== sessionGeneration || controller.signal.aborted) {
+      if (isSessionStale(generation, controller.signal)) {
         return
       }
       profile = { ...info, scopes: profile?.scopes?.length ? profile.scopes : info.scopes }
     } catch (error) {
-      if (generation !== sessionGeneration || controller.signal.aborted) {
+      if (isSessionStale(generation, controller.signal)) {
         return
       }
       if ((error as Error & { invalidatesSession?: boolean }).invalidatesSession) {
@@ -1344,18 +1352,18 @@ async function restoreSession(): Promise<void> {
       profile ??= degradedProfile()
       logger.warn('account', '恢复登录状态时获取账户信息失败，已使用本机缓存或降级账户状态', error)
     }
-    if (generation !== sessionGeneration || controller.signal.aborted) {
+    if (isSessionStale(generation, controller.signal)) {
       return
     }
     signedInAt ||= Date.now()
     sessionPendingRevocation = false
     await persistAccount()
-    if (generation !== sessionGeneration || controller.signal.aborted) {
+    if (isSessionStale(generation, controller.signal)) {
       return
     }
     setPhase('signed-in')
   } catch (error) {
-    if (generation !== sessionGeneration || controller.signal.aborted) {
+    if (isSessionStale(generation, controller.signal)) {
       return
     }
     const message = error instanceof Error ? error.message : '恢复登录状态失败'
