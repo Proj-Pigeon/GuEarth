@@ -110,6 +110,7 @@ let loginController: AbortController | null = null
 let loginTask: Promise<AccountState> | null = null
 let refreshInFlight: Promise<string> | null = null
 let restoreController: AbortController | null = null
+let migrationTask: Promise<void> | null = null
 let sessionGeneration = 0
 let restoring = false
 
@@ -984,18 +985,41 @@ async function adoptTokens(tokens: OAuthTokenResponse, issuer: string): Promise<
   return nextProfile
 }
 
+function isAborted(signal: AbortSignal): boolean {
+  return signal.aborted
+}
+
+function waitForMigration(signal?: AbortSignal): Promise<void> {
+  const pending = migrationTask
+  if (!pending) {
+    return Promise.resolve()
+  }
+  if (!signal) {
+    return pending.catch(() => {})
+  }
+  if (signal.aborted) {
+    return Promise.reject(new LoginCancelledError())
+  }
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = (): void => {
+      reject(new LoginCancelledError())
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    void pending
+      .catch(() => {})
+      .finally(() => {
+        signal.removeEventListener('abort', onAbort)
+        resolve()
+      })
+  })
+}
+
 async function startLogin(): Promise<AccountState> {
   if (loginController) {
     throw new Error('已有登录流程正在进行')
   }
   if (phase === 'signed-in') {
     throw new Error('当前已登录，请先退出登录')
-  }
-  if (readRefreshToken()) {
-    await restoreSession()
-    if (snapshot().phase === 'signed-in') {
-      return snapshot()
-    }
   }
   const controller = new AbortController()
   loginController = controller
@@ -1007,6 +1031,20 @@ async function startLogin(): Promise<AccountState> {
   let callbackSession: LoopbackCallbackSession | null = null
   try {
     setPhase('preparing')
+    await waitForMigration(controller.signal)
+    if (isAborted(controller.signal)) {
+      throw new LoginCancelledError()
+    }
+    if (readRefreshToken()) {
+      await restoreSession(true)
+      if (snapshot().phase === 'signed-in') {
+        return snapshot()
+      }
+      if (isAborted(controller.signal)) {
+        throw new LoginCancelledError()
+      }
+      setPhase('preparing')
+    }
     const issuer = authIssuer()
     loginIssuer = issuer
     const codeVerifier = encodeBase64Url(randomBytes(32))
@@ -1115,6 +1153,7 @@ function beginLogin(): Promise<AccountState> {
 }
 
 async function refreshAccessToken(signal?: AbortSignal): Promise<string> {
+  await waitForMigration(signal)
   if (accessToken && Date.now() < accessTokenExpiresAt - ACCESS_TOKEN_MARGIN_MS) {
     return accessToken
   }
@@ -1287,6 +1326,7 @@ async function signOut(): Promise<AccountState> {
   }
   cancelLogin()
   await loginTask?.catch(() => {})
+  await waitForMigration()
   invalidateSessionGeneration()
   const refreshToken = readRefreshToken()
   setPhase('signing-out')
@@ -1309,8 +1349,8 @@ async function signOut(): Promise<AccountState> {
   return snapshot()
 }
 
-async function restoreSession(): Promise<void> {
-  if (restoring) {
+async function restoreSession(allowDuringLogin = false): Promise<void> {
+  if (restoring || (!allowDuringLogin && loginController)) {
     return
   }
   const refreshToken = readRefreshToken()
@@ -1382,6 +1422,7 @@ async function restoreSession(): Promise<void> {
 }
 
 async function dismissRevocationWarning(): Promise<AccountState> {
+  await waitForMigration()
   if (sessionPendingRevocation) {
     sessionPendingRevocation = false
     if (phase === 'signed-out') {
@@ -1444,7 +1485,7 @@ export function shutdownAccount(): void {
   cancelLogin()
 }
 
-async function loadAndMigrateAccountState(): Promise<void> {
+async function runLoadAndMigrateAccountState(): Promise<void> {
   let rawAccount: unknown = null
   let readFailed = false
   try {
@@ -1508,6 +1549,19 @@ async function loadAndMigrateAccountState(): Promise<void> {
   } else if (profile || legacyPendingRevocationUrls.length > 0) {
     emitState()
   }
+}
+
+function loadAndMigrateAccountState(): Promise<void> {
+  if (migrationTask) {
+    return migrationTask
+  }
+  const task = runLoadAndMigrateAccountState().finally(() => {
+    if (migrationTask === task) {
+      migrationTask = null
+    }
+  })
+  migrationTask = task
+  return task
 }
 
 export function initAccount(): void {

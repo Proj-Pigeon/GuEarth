@@ -1078,3 +1078,81 @@ test('degraded profile persists and restores as signed-in on transient userinfo 
   assert.equal(unauthorizedAccount.secrets.get('pigeoncloud-refresh-token'), undefined)
   assert.equal(unauthorizedAccount.secrets.get('pigeoncloud-refresh-issuer'), undefined)
 })
+
+test('startup migration barrier prevents concurrent login from losing newly adopted credentials', async () => {
+  const issuer = pigeonCloudAuth.PIGEONCLOUD_DEFAULT_ISSUER
+  const legacyIssuer = 'https://passport.project-pigeon.com'
+  const newAccess = syntheticSecret('at_after_mig')
+  const newRefresh = syntheticSecret('rt_after_mig')
+  let resolveLegacyRevoke
+  let notifyLegacyRevokeStarted
+  const legacyRevokeStarted = new Promise(resolve => {
+    notifyLegacyRevokeStarted = resolve
+  })
+  const account = fixture({
+    initialSecrets: {
+      'passport-refresh-token': syntheticSecret('legacy_rt_barrier'),
+      'passport-refresh-issuer': legacyIssuer,
+      'passport-installation': 'legacy-install'
+    },
+    initialAccount: {
+      profile: {
+        sub: 'old_usr',
+        username: 'old',
+        name: 'Old',
+        email: '',
+        emailVerified: false,
+        scopes: []
+      },
+      signedInAt: 1000,
+      pendingRemoteRevocation: false
+    },
+    respond: url => {
+      if (url === `${legacyIssuer}/.well-known/openid-configuration`) {
+        return json({}, 404)
+      }
+      if (url === `${legacyIssuer}/oauth2/revoke`) {
+        notifyLegacyRevokeStarted()
+        return new Promise(resolve => {
+          resolveLegacyRevoke = resolve
+        })
+      }
+      if (url.endsWith('/.well-known/openid-configuration')) {
+        return json(discoveryPayload(issuer))
+      }
+      if (url.endsWith('/oauth2/token')) {
+        return tokenJson(newAccess, newRefresh, { token_type: 'Bearer' })
+      }
+      if (url.endsWith('/oauth2/userinfo')) {
+        return json({ sub: 'usr_new_1', name: 'New User' })
+      }
+      assert.fail(`Unexpected URL: ${url}`)
+    }
+  })
+
+  const migrationPromise = account.loadAndMigrateAccountState()
+  await legacyRevokeStarted
+  const loginPromise = account.startLogin()
+  await new Promise(resolve => {
+    setTimeout(resolve, 25)
+  })
+  assert.equal(account.openedUrls.length, 0)
+  assert.equal(account.getAccountState().phase, 'preparing')
+
+  resolveLegacyRevoke(json({}))
+  await migrationPromise
+
+  const authUrl = await waitForUrl(account)
+  await requestLoopbackCallback(authUrl.searchParams.get('redirect_uri'), {
+    code: 'code_after_mig',
+    state: authUrl.searchParams.get('state'),
+    iss: issuer
+  })
+  const signedIn = await loginPromise
+  assert.equal(signedIn.phase, 'signed-in')
+  assert.equal(signedIn.profile.sub, 'usr_new_1')
+  assert.equal(account.secrets.get('pigeoncloud-refresh-token'), newRefresh)
+  assert.equal(account.secrets.get('pigeoncloud-refresh-issuer'), issuer)
+  assert.equal(await account.getAccountAccessToken(), newAccess)
+  assert.equal(account.getSavedAccount().profile.sub, 'usr_new_1')
+})
