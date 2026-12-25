@@ -138,7 +138,7 @@ import type {
   TiandituKeyTestResult,
   WindowControlsState
 } from '../preload'
-import { initAccount } from './account'
+import { initAccount, shutdownAccount } from './account'
 import { registerAiIpcHandlers } from './ai/agent'
 import { poiStatistics, searchPlaces } from './ai/amap'
 import { searchBaiduPlaces } from './ai/baidu'
@@ -3644,6 +3644,7 @@ app.on('will-quit', () => {
   } catch {
     // Best effort, so the failure is ignored.
   } finally {
+    shutdownAccount()
     if (mirrorFallbackExpiryTimer) {
       clearTimeout(mirrorFallbackExpiryTimer)
       mirrorFallbackExpiryTimer = undefined

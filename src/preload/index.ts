@@ -6,13 +6,13 @@ import type {
   LaboratoryProviderInput,
   OnlineDataSnapshot
 } from '../common/onlineData'
+import type { PerformanceMode } from '../common/performanceBudget'
 import type {
-  AccountDeviceChallenge,
   AccountPhase,
   AccountProfile,
+  AccountRole,
   AccountState
-} from '../common/passport'
-import type { PerformanceMode } from '../common/performanceBudget'
+} from '../common/pigeonCloudAuth'
 import type { PoiStatisticsRequest, PoiStatisticsResult } from '../common/poiStatistics'
 import type { EnsoPhase } from '../common/thematicState'
 import { isThemeMode } from '../common/themeMode'
@@ -611,7 +611,7 @@ if (!preloadHost.document?.documentElement && typeof preloadHost.addEventListene
   preloadHost.addEventListener('DOMContentLoaded', applyInitialDocumentAttributes, { once: true })
 }
 
-export type { AccountDeviceChallenge, AccountPhase, AccountProfile, AccountState }
+export type { AccountPhase, AccountProfile, AccountRole, AccountState }
 
 export type UpdaterEvent =
   | { type: 'available'; version: string; notes: string; packageKind: UpdatePackageKind }
@@ -753,8 +753,11 @@ const api = {
     signOut: (): Promise<AccountState> => ipcRenderer.invoke('account:sign-out'),
     dismissRevocationWarning: (): Promise<AccountState> =>
       ipcRenderer.invoke('account:dismiss-revocation-warning'),
-    openDeviceList: (): Promise<void> => ipcRenderer.invoke('account:open-device-list'),
-    openVerification: (): Promise<void> => ipcRenderer.invoke('account:open-verification'),
+    openLoginPage: (): Promise<void> => ipcRenderer.invoke('account:open-login-page'),
+    copyLoginUrl: (): Promise<void> => ipcRenderer.invoke('account:copy-login-url'),
+    openAccountCenter: (): Promise<void> => ipcRenderer.invoke('account:open-account-center'),
+    openRevocationPage: (): Promise<void> => ipcRenderer.invoke('account:open-revocation-page'),
+    openAkarinAccount: (): Promise<void> => ipcRenderer.invoke('account:open-akarin-account'),
     onState: (listener: (state: AccountState) => void): (() => void) => {
       const wrapped = (_event: Electron.IpcRendererEvent, payload: AccountState): void =>
         listener(payload)

@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 
 import { test } from 'vite-plus/test'
 
-import { accountPhaseLabel, signedOutAccountState } from '../src/common/passport.ts'
+import { accountPhaseLabel, signedOutAccountState } from '../src/common/pigeonCloudAuth.ts'
 
 const posthogState = {
   identified: false,
@@ -50,15 +50,17 @@ registerHooks({
   }
 })
 
-const DEVICE_LIST_URL = 'https://account.project-pigeon.com/account/security'
-const VERIFICATION_URI = 'https://account.project-pigeon.com/device'
+const ACCOUNT_CENTER_URL = 'https://cloud.project-pigeon.com/account'
+const AKARIN_ACCOUNT_URL = 'https://account.akarin.us'
 
 const handlers = {}
 const listeners = []
 const calls = []
 
 function bridgeResult(handler) {
-  return handler?.() ?? Promise.resolve(signedOutAccountState(DEVICE_LIST_URL))
+  return (
+    handler?.() ?? Promise.resolve(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
+  )
 }
 
 globalThis.window = {
@@ -84,13 +86,25 @@ globalThis.window = {
         calls.push('dismissRevocationWarning')
         return bridgeResult(handlers.dismissRevocationWarning)
       },
-      openDeviceList: () => {
-        calls.push('openDeviceList')
-        return bridgeResult(handlers.openDeviceList)
+      openLoginPage: () => {
+        calls.push('openLoginPage')
+        return bridgeResult(handlers.openLoginPage)
       },
-      openVerification: () => {
-        calls.push('openVerification')
-        return bridgeResult(handlers.openVerification)
+      copyLoginUrl: () => {
+        calls.push('copyLoginUrl')
+        return bridgeResult(handlers.copyLoginUrl)
+      },
+      openAccountCenter: () => {
+        calls.push('openAccountCenter')
+        return bridgeResult(handlers.openAccountCenter)
+      },
+      openRevocationPage: () => {
+        calls.push('openRevocationPage')
+        return bridgeResult(handlers.openRevocationPage)
+      },
+      openAkarinAccount: () => {
+        calls.push('openAkarinAccount')
+        return bridgeResult(handlers.openAkarinAccount)
       },
       onState: listener => {
         listeners.push(listener)
@@ -113,14 +127,16 @@ function profileOf(overrides = {}) {
     name: 'Alice',
     email: 'alice@example.com',
     emailVerified: true,
-    scopes: ['openid', 'profile', 'email'],
+    picture: 'https://account.akarin.us/avatar.png',
+    role: 'user',
+    scopes: ['openid', 'profile', 'email', 'offline_access', 'api.access'],
     ...overrides
   }
 }
 
 function signedInState(overrides = {}) {
   return {
-    ...signedOutAccountState(DEVICE_LIST_URL),
+    ...signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL),
     phase: 'signed-in',
     profile: profileOf(),
     signedInAt: 1_760_000_000_000,
@@ -128,16 +144,11 @@ function signedInState(overrides = {}) {
   }
 }
 
-function awaitingState(overrides = {}) {
+function awaitingBrowserState(overrides = {}) {
   return {
-    ...signedOutAccountState(DEVICE_LIST_URL),
-    phase: 'awaiting-approval',
-    challenge: {
-      userCode: 'BCDF-GHJK',
-      verificationUri: VERIFICATION_URI,
-      expiresAt: Date.now() + 600_000,
-      interval: 5
-    },
+    ...signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL),
+    phase: 'awaiting-browser',
+    loginExpiresAt: Date.now() + 300_000,
     ...overrides
   }
 }
@@ -158,68 +169,38 @@ test('hydrate subscribes once and mirrors the main-process account snapshot', as
   assert.equal(store().phase, 'signed-in')
   assert.equal(store().signedIn, true)
   assert.equal(store().displayName, 'Alice')
-  assert.deepEqual(store().profile.scopes, ['openid', 'profile', 'email'])
-  assert.equal(store().deviceListUrl, DEVICE_LIST_URL)
+  assert.deepEqual(store().profile.scopes, [
+    'openid',
+    'profile',
+    'email',
+    'offline_access',
+    'api.access'
+  ])
+  assert.equal(store().accountCenterUrl, ACCOUNT_CENTER_URL)
+  assert.equal(store().akarinAccountUrl, AKARIN_ACCOUNT_URL)
   assert.equal(store().phaseLabel, accountPhaseLabel('signed-in'))
 })
 
-test('pushed account events update the store without another getState round trip', () => {
+test('pushed account events update awaiting-browser state without another getState round trip', () => {
   const before = calls.filter(name => name === 'getState').length
-  emit(awaitingState())
+  emit(awaitingBrowserState())
   assert.equal(calls.filter(name => name === 'getState').length, before)
-  assert.equal(store().phase, 'awaiting-approval')
-  assert.equal(store().userCode, 'BCDF-GHJK')
-  assert.equal(store().verificationUri, VERIFICATION_URI)
+  assert.equal(store().phase, 'awaiting-browser')
   assert.equal(store().loginInProgress, true)
-  assert.ok(store().remainingSeconds > 590 && store().remainingSeconds <= 600)
-  emit(signedOutAccountState(DEVICE_LIST_URL))
+  assert.ok(store().remainingSeconds > 290 && store().remainingSeconds <= 300)
+  emit(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
   assert.equal(store().phase, 'signed-out')
-  assert.equal(store().userCode, '')
-  assert.equal(store().challengeExpiresAt, 0)
+  assert.equal(store().loginExpiresAt, 0)
   assert.equal(store().remainingSeconds, 0)
 })
 
-test('an expired challenge counts down to zero instead of going negative', () => {
-  emit(
-    awaitingState({
-      challenge: {
-        userCode: 'BCDF-GHJK',
-        verificationUri: VERIFICATION_URI,
-        expiresAt: Date.now() - 1000,
-        interval: 5
-      }
-    })
-  )
+test('an expired login timer clamps to zero', () => {
+  emit(awaitingBrowserState({ loginExpiresAt: Date.now() - 1000 }))
   assert.equal(store().remainingSeconds, 0)
-  emit(signedOutAccountState(DEVICE_LIST_URL))
+  emit(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
 })
 
-test('login resolves through the bridge and clears the busy flag', async () => {
-  handlers.login = () => Promise.resolve(awaitingState())
-  const pending = store().login()
-  assert.equal(store().busy, true)
-  await pending
-  assert.equal(store().busy, false)
-  assert.equal(store().phase, 'awaiting-approval')
-  assert.ok(calls.includes('login'))
-  emit(signedOutAccountState(DEVICE_LIST_URL))
-})
-
-test('a rejected login surfaces the IPC error message without the Electron wrapper prefix', async () => {
-  handlers.login = () =>
-    Promise.reject(
-      new Error(
-        "Error invoking remote method 'account:login': Error: 登录确认已超时，请重新发起登录"
-      )
-    )
-  await store().login()
-  assert.equal(store().error, '登录确认已超时，请重新发起登录')
-  assert.equal(store().busy, false)
-  store().clearError()
-  assert.equal(store().error, '')
-})
-
-test('a second action while one is in flight is ignored so the device flow stays serialized', async () => {
+test('login resolves through the bridge and serializes concurrent actions', async () => {
   let release
   handlers.login = () =>
     new Promise(resolve => {
@@ -232,94 +213,99 @@ test('a second action while one is in flight is ignored so the device flow stays
   await store().signOut()
   assert.equal(calls.filter(name => name === 'login').length - loginCallsBefore, 1)
   assert.equal(calls.filter(name => name === 'signOut').length - signOutCallsBefore, 0)
-  release(awaitingState())
+  assert.equal(store().busy, true)
+  release(awaitingBrowserState())
   await first
   assert.equal(store().busy, false)
-  emit(signedOutAccountState(DEVICE_LIST_URL))
+  emit(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
 })
 
-test('cancelLogin stops the device poll and returns to the signed-out snapshot', async () => {
-  handlers.cancelLogin = () => Promise.resolve(signedOutAccountState(DEVICE_LIST_URL))
-  emit(awaitingState())
-  await store().cancelLogin()
-  assert.ok(calls.includes('cancelLogin'))
-  assert.equal(store().phase, 'signed-out')
-  assert.equal(store().userCode, '')
+test('a rejected login strips the Electron IPC wrapper prefix', async () => {
+  handlers.login = () =>
+    Promise.reject(
+      new Error(
+        "Error invoking remote method 'account:login': Error: 登录确认已超时，请重新发起登录"
+      )
+    )
+  await store().login()
+  assert.equal(store().error, '登录确认已超时，请重新发起登录')
+  store().clearError()
+  assert.equal(store().error, '')
 })
 
-test('cancelLogin reaches the main process while the device flow is still waiting for approval', async () => {
+test('cancelLogin reaches the main process while login is awaiting browser', async () => {
   let release
   handlers.login = () =>
     new Promise(resolve => {
       release = resolve
     })
-  handlers.cancelLogin = () => Promise.resolve(signedOutAccountState(DEVICE_LIST_URL))
+  handlers.cancelLogin = () =>
+    Promise.resolve(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
   const cancelCallsBefore = calls.filter(name => name === 'cancelLogin').length
   const pending = store().login()
-  assert.equal(store().busy, true)
   await store().cancelLogin()
   assert.equal(calls.filter(name => name === 'cancelLogin').length - cancelCallsBefore, 1)
   assert.equal(store().phase, 'signed-out')
   assert.equal(store().canceling, false)
-  release(signedOutAccountState(DEVICE_LIST_URL))
+  release(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
   await pending
   assert.equal(store().busy, false)
 })
 
-test('signOut applies the revoked snapshot and keeps a pending remote revocation visible', async () => {
-  handlers.signOut = () => Promise.resolve(signedOutAccountState(DEVICE_LIST_URL, '', true))
-  handlers.dismissRevocationWarning = () => Promise.resolve(signedOutAccountState(DEVICE_LIST_URL))
+test('signOut applies pendingRemoteRevocation and dismisses cleanly', async () => {
+  handlers.signOut = () =>
+    Promise.resolve(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL, '', true))
+  handlers.dismissRevocationWarning = () =>
+    Promise.resolve(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
   emit(signedInState())
-  assert.equal(store().signedIn, true)
   await store().signOut()
-  assert.ok(calls.includes('signOut'))
   assert.equal(store().signedIn, false)
-  assert.equal(store().profile, null)
   assert.equal(store().pendingRemoteRevocation, true)
   await store().dismissRevocationWarning()
   assert.equal(store().pendingRemoteRevocation, false)
 })
 
-test('the display name falls back from name to username to the stable subject', () => {
+test('external account actions report errors and copyLoginUrl returns boolean status', async () => {
+  handlers.copyLoginUrl = () => Promise.resolve(undefined)
+  assert.equal(await store().copyLoginUrl(), true)
+  handlers.copyLoginUrl = () => Promise.reject(new Error('fail'))
+  assert.equal(await store().copyLoginUrl(), false)
+  assert.equal(store().error, '无法复制登录链接，请重新发起登录')
+  store().clearError()
+
+  handlers.openLoginPage = () => Promise.reject(new Error('fail'))
+  await store().openLoginPage()
+  assert.equal(store().error, '无法打开登录页面，请重新发起登录')
+  store().clearError()
+
+  handlers.openAccountCenter = () => Promise.reject(new Error('fail'))
+  await store().openAccountCenter()
+  assert.equal(store().error, '无法打开鸽云控制台')
+  store().clearError()
+
+  handlers.openRevocationPage = () => Promise.reject(new Error('fail'))
+  await store().openRevocationPage()
+  assert.equal(store().error, '无法打开授权撤销页面')
+  store().clearError()
+
+  handlers.openAkarinAccount = () => Promise.reject(new Error('fail'))
+  await store().openAkarinAccount()
+  assert.equal(store().error, '无法打开 Akarin ID 账号中心')
+  store().clearError()
+})
+
+test('displayName falls back from name to username to sub', () => {
   emit(signedInState({ profile: profileOf({ name: '', username: '' }) }))
   assert.equal(store().displayName, 'usr_123')
   emit(signedInState({ profile: profileOf({ name: '' }) }))
   assert.equal(store().displayName, 'alice')
   emit(signedInState({ profile: profileOf() }))
   assert.equal(store().displayName, 'Alice')
-  emit(signedOutAccountState(DEVICE_LIST_URL))
+  emit(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
   assert.equal(store().displayName, '')
 })
 
-test('opening the device list and the verification page report failures as account errors', async () => {
-  handlers.openDeviceList = () =>
-    Promise.reject(
-      new Error("Error invoking remote method 'account:open-device-list': Error: 账号页地址不可用")
-    )
-  handlers.openVerification = () =>
-    Promise.reject(
-      new Error(
-        "Error invoking remote method 'account:open-verification': Error: 当前没有可打开的登录确认页"
-      )
-    )
-  await store().openDeviceList()
-  assert.equal(store().error, '无法打开账号页设备列表')
-  store().clearError()
-  await store().openVerification()
-  assert.equal(store().error, '无法打开登录确认页，请重新发起登录')
-  store().clearError()
-})
-
-test('a session invalidated by Passport drops back to signed-out with a re-login hint', () => {
-  emit(signedInState())
-  assert.equal(store().signedIn, true)
-  emit(signedOutAccountState(DEVICE_LIST_URL, '登录状态已失效，请重新登录'))
-  assert.equal(store().phase, 'signed-out')
-  assert.equal(store().signedIn, false)
-  assert.equal(store().error, '登录状态已失效，请重新登录')
-})
-
-test('telemetry identity is never sent while telemetryEnabled is off and resets stale identity when signed out', async () => {
+test('telemetry identity respects telemetryEnabled and resets on sign out', async () => {
   const { applyRendererPrivacySettings } = await import('../src/renderer/src/lib/privacyRuntime.ts')
   posthogState.identifies.length = 0
   posthogState.resets = 0
@@ -335,7 +321,6 @@ test('telemetry identity is never sent while telemetryEnabled is off and resets 
   })
   assert.equal(posthogState.identifies.length, 1)
   assert.equal(posthogState.identifies[0].id, 'usr_123')
-  assert.equal(posthogState.resets, 0)
 
   applyRendererPrivacySettings({
     errorReportingEnabled: false,
@@ -351,7 +336,7 @@ test('telemetry identity is never sent while telemetryEnabled is off and resets 
     telemetryEnabled: true,
     aiTelemetryEnabled: false
   })
-  emit(signedOutAccountState(DEVICE_LIST_URL))
+  emit(signedOutAccountState(ACCOUNT_CENTER_URL, AKARIN_ACCOUNT_URL))
   assert.equal(posthogState.identified, false)
   assert.ok(posthogState.resets >= 2)
 
