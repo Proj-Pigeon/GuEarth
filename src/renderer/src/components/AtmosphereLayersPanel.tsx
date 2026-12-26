@@ -85,11 +85,13 @@ export function AtmosphereLayersPanel({ onClose }: AtmosphereLayersPanelProps) {
       {layers.map(layer => (
         <div key={layer.name} className={styles.layerItem}>
           <div className={styles.layerName}>{layer.name}</div>
-          {layer.facts.map(fact => (
-            <div key={fact} className={styles.layerFact}>
-              · {fact}
-            </div>
-          ))}
+          <ul className='m-0 list-disc pl-4'>
+            {layer.facts.map(fact => (
+              <li key={fact} className={styles.layerFact}>
+                {fact}
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
       <div className={styles.panelNote}>

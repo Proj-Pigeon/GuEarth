@@ -81,7 +81,7 @@ export function MonthDayPicker({
                   type='button'
                   onClick={() => pickDay(day)}
                   className={cn(
-                    'h-7 cursor-pointer rounded-md border-0 font-mono text-[12px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
+                    'h-7 cursor-pointer rounded-md border-0 text-[12px] tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
                     selected
                       ? 'bg-primary font-medium text-primary-foreground'
                       : 'bg-transparent text-ink hover:bg-muted'
@@ -104,7 +104,7 @@ export function MonthDayPicker({
         )}
       >
         <CalendarIcon className='text-ink-tertiary size-3.5' aria-hidden='true' />
-        <span className='font-mono whitespace-nowrap'>{parsed.format('M月D日')}</span>
+        <span className='whitespace-nowrap tabular-nums'>{parsed.format('M月D日')}</span>
       </button>
     </Popover>
   )

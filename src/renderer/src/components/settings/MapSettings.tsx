@@ -29,7 +29,7 @@ import {
   TIANDITU_CREDENTIAL_ID
 } from '../../../../common/tianditu'
 import type { TiandituKeyType } from '../../../../common/tianditu'
-import { mirrorEndpointLabel, mirrorEndpointShortLabel } from '../../../../common/tileMirror'
+import { mirrorEndpointShortLabel } from '../../../../common/tileMirror'
 import type { MirrorEndpointPreference } from '../../../../common/tileMirror'
 import {
   normalizeTouchInteractionMode,
@@ -59,23 +59,11 @@ const touchInteractionModeLabels: Record<TouchInteractionMode, string> = {
   off: '关闭'
 }
 
-const touchInteractionModeDescriptions: Record<TouchInteractionMode, string> = {
-  auto: '软件自动识别触控情况，在特定情况下启用触屏模式。',
-  on: '始终启用触摸交互界面。',
-  off: '始终使用桌面键鼠界面。'
-}
-
 const performanceModeOptions: { value: PerformanceMode; label: string }[] = [
   { value: 'fluent', label: '流畅优先' },
   { value: 'balanced', label: '均衡' },
   { value: 'quality', label: '画质优先' }
 ]
-
-const performanceModeDescriptions: Record<PerformanceMode, string> = {
-  fluent: '画面精细度稍低，操作更顺畅，适合配置较低的电脑。',
-  balanced: '顺畅与清晰兼顾，适合大多数电脑。',
-  quality: '画面更精致，适合配置较好的电脑。'
-}
 
 const touchInteractionModeOptions = touchInteractionModes.map(mode => ({
   value: mode,
@@ -113,7 +101,6 @@ export function MapSettings(_props: MapSettingsProps) {
   const tiandituKeyType = useGlobeStore(state => state.tiandituKeyType)
   const tiandituReferer = useGlobeStore(state => state.tiandituReferer)
   const touchInteractionMode = useGlobeStore(state => state.touchInteractionMode)
-  const touchInteractionActive = useGlobeStore(state => state.touchInteractionActive)
   const performanceMode = useGlobeStore(state => state.performanceMode)
   const setPerformanceMode = useGlobeStore(state => state.setPerformanceMode)
   const applyBasemapSourcePreset = useGlobeStore(state => state.applyBasemapSourcePreset)
@@ -202,14 +189,8 @@ export function MapSettings(_props: MapSettingsProps) {
     : tileMirrorRouteActive
       ? mirrorProbingEndpoints
         ? '正在选择最快的线路…'
-        : `已启用 · ${mirrorEndpointShortLabel(activeMirrorEndpoint)}`
+        : `已启用（${mirrorEndpointShortLabel(activeMirrorEndpoint)}）`
       : '直连原服务'
-  const tileMirrorSourceHint =
-    tileMirrorSource === 'auto'
-      ? mirrorProbingEndpoints
-        ? '正在测试网速，自动选择最快的线路…'
-        : `每次启动时自动选择更快的线路，当前使用：${mirrorEndpointLabel(activeMirrorEndpoint)}`
-      : `已固定使用 ${mirrorEndpointLabel(tileMirrorSource)}，不会自动更换线路`
 
   const mirrorProbeEntries = useMemo(
     () =>
@@ -404,7 +385,7 @@ export function MapSettings(_props: MapSettingsProps) {
       }
       setTiandituTestResult(
         result.ok
-          ? { ok: true, text: `连接正常 · ${result.elapsedMs} ms` }
+          ? { ok: true, text: `连接正常（${result.elapsedMs} ms）` }
           : { ok: false, text: result.error || '连接失败，请稍后重试' }
       )
     } catch {
@@ -498,7 +479,7 @@ export function MapSettings(_props: MapSettingsProps) {
       const result = await window.guEarth.settings.testNetworkProxy(candidate)
       setProxyTestResult(
         result.ok
-          ? { ok: true, text: `连接正常 · ${result.elapsedMs} ms` }
+          ? { ok: true, text: `连接正常（${result.elapsedMs} ms）` }
           : { ok: false, text: `连接失败：${result.error || '未知错误'}` }
       )
     } catch (error) {
@@ -523,7 +504,6 @@ export function MapSettings(_props: MapSettingsProps) {
       <section className={styles.settingsBlock}>
         <div className={styles.settingCopy}>
           <div className={styles.settingTitle}>性能模式</div>
-          <p className={styles.settingDesc}>{performanceModeDescriptions[performanceMode]}</p>
         </div>
         <Segmented<PerformanceMode>
           className={styles.performanceMode}
@@ -537,9 +517,6 @@ export function MapSettings(_props: MapSettingsProps) {
       <section className={styles.settingsBlock}>
         <div className={styles.blockHeading}>
           <span>天地图</span>
-          <Tag tone={tiandituConfigured ? 'success' : 'neutral'}>
-            {tiandituConfigured ? '已配置' : '未配置'}
-          </Tag>
         </div>
 
         <div className={styles.inlineSettingRow}>
@@ -564,16 +541,14 @@ export function MapSettings(_props: MapSettingsProps) {
           onPressEnter={() => void saveTiandituKey()}
         />
         <p className={styles.tiandituHint}>
-          前往
           <a
             href={TIANDITU_CONSOLE_URL}
             target='_blank'
             rel='noreferrer'
             className={styles.tiandituLink}
           >
-            天地图官网
+            前往天地图官网申请密钥
           </a>
-          免费申请密钥，推荐选择“服务端”类型
         </p>
 
         <div className={styles.inlineSettingRow}>
@@ -664,10 +639,6 @@ export function MapSettings(_props: MapSettingsProps) {
         <section className={styles.settingsBlock} data-guide-target='map-credentials'>
           <div className={styles.blockHeading}>
             <span>地点搜索密钥</span>
-            {selectedCredentialStatus?.configured &&
-              (!requiresSecurityKey || selectedSecurityCredentialStatus?.configured) && (
-                <Tag tone='success'>已配置</Tag>
-              )}
           </div>
           <Select
             value={credentialProviderId}
@@ -779,7 +750,6 @@ export function MapSettings(_props: MapSettingsProps) {
         <div className={styles.settingRow}>
           <div className={styles.settingCopy}>
             <div className={styles.settingTitle}>地图缓存</div>
-            <p className={styles.settingDesc}>将浏览过的地图保存在本地，再次打开更快、更省流量</p>
           </div>
           <Switch
             checked={tileCacheEnabled}
@@ -794,7 +764,9 @@ export function MapSettings(_props: MapSettingsProps) {
           <div className={styles.settingCopy}>
             <div className={styles.settingTitleRow}>
               <span className={styles.settingTitle}>海外资源镜像服务</span>
-              <Tag tone={tileMirrorStatusTone}>{tileMirrorStatusLabel}</Tag>
+              {tileMirrorFallenBack && (
+                <Tag tone={tileMirrorStatusTone}>{tileMirrorStatusLabel}</Tag>
+              )}
               {tileMirrorFallenBack && (
                 <Button
                   variant='link'
@@ -853,7 +825,6 @@ export function MapSettings(_props: MapSettingsProps) {
               aria-label='镜像服务源'
               onChange={value => setTileMirrorSource(value)}
             />
-            <p className={styles.mirrorSourceHint}>{tileMirrorSourceHint}</p>
             {mirrorProbeEntries.length > 0 && (
               <div className={styles.mirrorProbeList}>
                 {mirrorProbeEntries.map(entry => (
@@ -875,15 +846,7 @@ export function MapSettings(_props: MapSettingsProps) {
           <div className={styles.settingCopy}>
             <div className={styles.settingTitleRow}>
               <span className={styles.settingTitle}>触摸操作</span>
-              {touchInteractionMode !== 'off' && (
-                <Tag tone={touchInteractionActive ? 'info' : 'neutral'}>
-                  {touchInteractionActive ? '触摸交互已启用' : '未检测到触摸设备'}
-                </Tag>
-              )}
             </div>
-            <p className={styles.settingDesc}>
-              {touchInteractionModeDescriptions[touchInteractionMode]}
-            </p>
           </div>
           <Select
             className={styles.touchModeSelect}

@@ -515,7 +515,7 @@ export function FirstUseGuide({ ready, onStepChange, ref }: FirstUseGuideProps) 
         </div>
         <div className='text-ink-secondary text-[13px] leading-5'>{activeStep.description}</div>
         <div className='flex items-center justify-between pt-1'>
-          <span className='text-ink-tertiary font-mono text-[12px]'>
+          <span className='text-ink-tertiary text-[12px] tabular-nums'>
             {current + 1} / {steps.length}
           </span>
           <div className='flex items-center gap-2'>

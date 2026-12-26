@@ -25,7 +25,7 @@ interface LandformSite {
 const sites: LandformSite[] = [
   {
     id: 'karst',
-    name: '桂林 · 喀斯特地貌',
+    name: '桂林（喀斯特地貌）',
     type: '流水溶蚀（湿蚀）',
     color: '#52c41a',
     longitude: 110.5,
@@ -41,7 +41,7 @@ const sites: LandformSite[] = [
   },
   {
     id: 'yardang',
-    name: '敦煌 · 雅丹地貌',
+    name: '敦煌（雅丹地貌）',
     type: '风力侵蚀（风蚀）',
     color: '#fa8c16',
     longitude: 92.9,
@@ -57,7 +57,7 @@ const sites: LandformSite[] = [
   },
   {
     id: 'glacial',
-    name: '贡嘎山海螺沟 · 冰川地貌',
+    name: '贡嘎山海螺沟（冰川地貌）',
     type: '冰川侵蚀与堆积',
     color: '#1677ff',
     longitude: 101.95,
@@ -73,7 +73,7 @@ const sites: LandformSite[] = [
   },
   {
     id: 'coastal',
-    name: '大连金石滩 · 海岸地貌',
+    name: '大连金石滩（海岸地貌）',
     type: '海浪侵蚀与堆积',
     color: '#13c2c2',
     longitude: 122.05,
@@ -85,7 +85,7 @@ const sites: LandformSite[] = [
   },
   {
     id: 'loess',
-    name: '黄土高原 · 黄土地貌',
+    name: '黄土高原（黄土地貌）',
     type: '流水侵蚀（湿蚀）+ 风力堆积',
     color: '#faad14',
     longitude: 109.5,
@@ -141,11 +141,13 @@ export function LandformGuidePanel({ viewer, onClose }: LandformGuidePanelProps)
       <div className={styles.causeTitle}>成因机制</div>
       <div className={styles.causeText}>{active.cause}</div>
       <div className={styles.causeTitle}>识别要点</div>
-      {active.features.map(feature => (
-        <div key={feature} className={styles.fact}>
-          · {feature}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {active.features.map(feature => (
+          <li key={feature} className={styles.fact}>
+            {feature}
+          </li>
+        ))}
+      </ul>
       <div className={styles.panelNote}>
         点击任一地貌即可在数字地球上飞往真实地点实地观察——请留意影像中的形态特征并与识别要点对照。
       </div>

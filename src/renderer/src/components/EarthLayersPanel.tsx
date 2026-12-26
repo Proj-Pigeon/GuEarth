@@ -207,13 +207,15 @@ export function EarthLayersPanel({ onClose }: EarthLayersPanelProps) {
         ))}
       </div>
       <div className={styles.layerDepth}>
-        {meta.name} · 深度范围：{meta.depth}
+        {meta.name}（深度范围：{meta.depth}）
       </div>
-      {meta.facts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {meta.facts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
       <div className={styles.sectionTitle}>两个不连续面与地震波</div>
       {boundaryNotes.map(note => (
         <div key={note} className={styles.fact}>

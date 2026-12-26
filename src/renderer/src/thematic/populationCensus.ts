@@ -346,7 +346,7 @@ export function provinceSummary(name: string): string | null {
   const urbanization =
     province.urbanizationPct === null ? '—' : `${province.urbanizationPct.toFixed(1)}%`
   const side = huSideLabelOf(province.huSide)
-  return `人口 ${formatWan(province.populationWan)} · 陆域面积 ${province.areaWanKm2} 万km² · 人口密度约 ${density} 人/km²(全国第 ${densityRank(province.name)}) · 城镇化率 ${urbanization} · ${side} · ${province.note}`
+  return `人口 ${formatWan(province.populationWan)}，陆域面积 ${province.areaWanKm2} 万km²，人口密度约 ${density} 人/km²（全国第 ${densityRank(province.name)}），城镇化率 ${urbanization}，${side}，${province.note}`
 }
 
 export function formatWan(value: number): string {

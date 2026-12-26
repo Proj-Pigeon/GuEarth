@@ -72,7 +72,7 @@ export function Progress({
         />
       </BaseProgress.Track>
       {showInfo && (
-        <span className='text-ink-secondary shrink-0 font-mono text-[12px]'>
+        <span className='text-ink-secondary shrink-0 text-[12px] tabular-nums'>
           {Math.round(clamped)}%
         </span>
       )}

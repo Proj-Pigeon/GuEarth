@@ -52,7 +52,7 @@
   flex-direction: column;
   margin-left: auto;
   line-height: 20px;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .clockPrimary {

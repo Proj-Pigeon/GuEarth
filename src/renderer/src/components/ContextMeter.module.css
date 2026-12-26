@@ -82,7 +82,7 @@
   color: var(--ink-tertiary);
   font-size: 12px;
   line-height: 20px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .contextBar {
@@ -153,7 +153,7 @@
 .contextLegendShare {
   margin-left: auto;
   color: var(--ink-tertiary);
-  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
 

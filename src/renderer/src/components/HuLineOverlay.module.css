@@ -33,12 +33,12 @@
 }
 
 .huCardValue {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
 .huCardValueStrong {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--ink);
 }

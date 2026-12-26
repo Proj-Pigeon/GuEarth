@@ -287,11 +287,13 @@ export function TideWavePanel({ onClose }: TideWavePanelProps) {
           onChange={value => setTideMode(value as TideMode)}
         />
       )}
-      {facts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {facts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

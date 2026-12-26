@@ -56,7 +56,7 @@ interface RiverReach {
 const reaches: RiverReach[] = [
   {
     id: 'upper',
-    name: '上游 · 金沙江虎跳峡',
+    name: '上游：金沙江虎跳峡',
     stage: '上游：V 形谷',
     center: [100.05, 27.25, 46_000],
     waypoints: [
@@ -75,7 +75,7 @@ const reaches: RiverReach[] = [
   },
   {
     id: 'middle',
-    name: '中游 · 荆江河曲',
+    name: '中游：荆江河曲',
     stage: '中游：河曲',
     center: [112.5, 29.75, 150_000],
     waypoints: [
@@ -94,7 +94,7 @@ const reaches: RiverReach[] = [
   },
   {
     id: 'lower',
-    name: '下游 · 长江三角洲',
+    name: '下游：长江三角洲',
     stage: '下游：三角洲',
     center: [120.7, 31.6, 300_000],
     waypoints: [
@@ -279,11 +279,13 @@ export function RiverLandformPanel({ viewer, onClose }: RiverLandformPanelProps)
         height={150}
       />
       {degradeReason && <Alert type='warning' showIcon title={degradeNoticeOf(degradeReason)} />}
-      {activeReach.facts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {activeReach.facts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
       <div className={styles.panelNote}>
         上游 V 形谷下切、中游河曲侧蚀、下游三角洲堆积，外力作用沿程演变。
       </div>

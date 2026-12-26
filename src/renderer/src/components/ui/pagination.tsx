@@ -77,7 +77,7 @@ export function Pagination({
       )}
     >
       {showTotal && (
-        <span className='text-ink-tertiary font-mono'>
+        <span className='text-ink-tertiary tabular-nums'>
           {rangeStart}-{rangeEnd} / {total}
         </span>
       )}
@@ -102,7 +102,7 @@ export function Pagination({
               aria-current={item === safeCurrent ? 'page' : undefined}
               onClick={() => onChange(item, pageSize)}
               className={cn(
-                'inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border px-2 font-mono text-[12px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
+                'inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border px-2 text-[12px] tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
                 item === safeCurrent
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-transparent bg-transparent text-ink-secondary hover:bg-muted hover:text-ink'
@@ -150,7 +150,7 @@ export function Pagination({
               }
             }}
             onBlur={submitJump}
-            className='border-border-strong bg-elevated text-ink focus:border-ring h-7 w-11 rounded-md border px-1.5 text-center font-mono text-[12px] outline-none'
+            className='border-border-strong bg-elevated text-ink focus:border-ring h-7 w-11 rounded-md border px-1.5 text-center text-[12px] tabular-nums outline-none'
           />
           <span>页</span>
         </span>

@@ -208,11 +208,13 @@ export function CitiesPanel({ onClose }: CitiesPanelProps) {
           </div>
         ))}
       </div>
-      {displayedFacts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {displayedFacts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
 
       <div className={styles.chartTitle}>
         中心地验证（同半径 {VERIFICATION_RADIUS_KM} km POI 对比）

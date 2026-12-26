@@ -190,7 +190,7 @@ export function WaterCyclePanel({ viewer, onClose }: WaterCyclePanelProps) {
             className={styles.cycleArrow}
           />
           <text x='246' y='166' className={styles.stageLabel} fill={dc.waterFlow}>
-            下渗·地下径流
+            下渗与地下径流
           </text>
         </g>
         <g fontSize='11' fontFamily={diagramFont}>

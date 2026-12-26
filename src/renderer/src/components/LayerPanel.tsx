@@ -347,7 +347,7 @@ export function LayerPanel({
           )}
           <div className={styles.terrainSliderHead}>
             <span>垂直夸张</span>
-            <span className='font-mono'>{terrainExaggeration}×</span>
+            <span className='tabular-nums'>{terrainExaggeration}×</span>
           </div>
           <Slider
             value={terrainExaggeration}
@@ -385,7 +385,7 @@ export function LayerPanel({
             <div className={styles.modalBlock}>
               <div className={styles.settingHead}>
                 <span>不透明度</span>
-                <span className='font-mono'>{settingsOpacity}%</span>
+                <span className='tabular-nums'>{settingsOpacity}%</span>
               </div>
               <Slider
                 value={settingsOpacity}

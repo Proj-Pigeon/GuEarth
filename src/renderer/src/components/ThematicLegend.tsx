@@ -275,7 +275,7 @@ export function ThematicLegend(_props: ThematicLegendProps) {
                     <span className={`${styles.swatch} ${styles.swatchDashed}`} />
                     <span>虚线：预报路径</span>
                   </div>
-                  <p className={styles.legendCopy}>实心大点：当前中心 · 空心点：预报位置</p>
+                  <p className={styles.legendCopy}>实心大点：当前中心；空心点：预报位置</p>
                   <p className={styles.legendCopy}>
                     数据来源：和风天气
                     {typhoonFeed.sources.length > 0 && (
@@ -322,11 +322,11 @@ export function ThematicLegend(_props: ThematicLegendProps) {
           </div>
           <div className={styles.legendItem}>
             <span className={styles.swatch} style={{ background: '#1677ff' }} />
-            <span>北半球轨迹 · 右偏</span>
+            <span>北半球轨迹（右偏）</span>
           </div>
           <div className={styles.legendItem}>
             <span className={styles.swatch} style={{ background: '#fa8c16' }} />
-            <span>南半球轨迹 · 左偏</span>
+            <span>南半球轨迹（左偏）</span>
           </div>
         </div>
       )}

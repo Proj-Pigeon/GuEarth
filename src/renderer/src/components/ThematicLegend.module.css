@@ -54,7 +54,7 @@
 }
 
 .legendTime {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
 

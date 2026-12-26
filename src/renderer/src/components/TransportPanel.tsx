@@ -80,7 +80,7 @@ export function TransportPanel({ viewer, onClose }: TransportPanelProps) {
   return (
     <div className={styles.transportPanel} role='group' aria-label='交通运输布局'>
       <div className={styles.panelHeader}>
-        <span className={styles.panelTitle}>交通运输布局 · 高铁网络</span>
+        <span className={styles.panelTitle}>高铁网络</span>
         <Button
           variant='ghost'
           size='sm'
@@ -118,7 +118,7 @@ export function TransportPanel({ viewer, onClose }: TransportPanelProps) {
             icon={<MapPinIcon className='size-3.5' />}
             onClick={() => void flyToLine(line)}
           >
-            {line.name.split('（')[0]} · {line.openedYear}
+            {line.name.split('（')[0]}（{line.openedYear}）
           </Button>
         ))}
       </div>
@@ -133,11 +133,13 @@ export function TransportPanel({ viewer, onClose }: TransportPanelProps) {
         {hsrOverlayEnabled ? '高铁网络图层已开启' : '在地球上查看高铁网络生长'}
       </Button>
 
-      {hsrFacts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {hsrFacts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
       <div className={styles.panelNote}>
         营业里程为国家铁路局年度公报约数；线路走向为教学示意，点击线路可查看说明。
       </div>

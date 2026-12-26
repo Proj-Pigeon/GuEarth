@@ -37,7 +37,7 @@ const PROFILE_TOP = 10
 const PROFILE_BOTTOM = 20
 
 const mountainOptions = zonationMountains.map(mountain => ({
-  label: `${mountain.name} · ${mountain.range}`,
+  label: `${mountain.name}（${mountain.range}）`,
   value: mountain.id
 }))
 
@@ -503,17 +503,21 @@ export function ZonationPanel({ viewer, onClose }: ZonationPanelProps) {
       {degraded && <Alert type='warning' showIcon title='部分地形数据未加载，当前剖面仅供参考' />}
 
       <div className={styles.sectionTitle}>带谱解读</div>
-      {active.facts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {active.facts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
       <div className={styles.sectionTitle}>垂直地域分异要点</div>
-      {zonationPrinciples.map(principle => (
-        <div key={principle} className={styles.fact}>
-          · {principle}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {zonationPrinciples.map(principle => (
+          <li key={principle} className={styles.fact}>
+            {principle}
+          </li>
+        ))}
+      </ul>
       <div className={styles.panelNote}>带谱界线为教学示意，可点击「沿剖面飞行」实地观察。</div>
     </div>
   )

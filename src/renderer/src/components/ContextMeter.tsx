@@ -144,9 +144,9 @@ export function ContextMeter({
       </div>
       {lastUsage && (lastUsage.inputTokens > 0 || lastUsage.outputTokens > 0) && (
         <div className={styles.contextUsage}>
-          上次请求：输入 {formatUsageTokens(lastUsage.inputTokens)} · 缓存命中{' '}
-          {formatUsageTokens(lastUsage.cachedTokens)}（{cacheHitPercent}%）· 缓存创建{' '}
-          {formatUsageTokens(lastUsage.cacheWriteTokens)} · 输出{' '}
+          上次请求：输入 {formatUsageTokens(lastUsage.inputTokens)}，缓存命中{' '}
+          {formatUsageTokens(lastUsage.cachedTokens)}（{cacheHitPercent}%），缓存创建{' '}
+          {formatUsageTokens(lastUsage.cacheWriteTokens)}，输出{' '}
           {formatUsageTokens(lastUsage.outputTokens)}
         </div>
       )}

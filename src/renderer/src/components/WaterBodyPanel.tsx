@@ -162,11 +162,13 @@ export function WaterBodyPanel({ onClose }: WaterBodyPanelProps) {
         yMax={12}
         height={160}
       />
-      {meta.features.map(feature => (
-        <div key={feature} className={styles.fact}>
-          · {feature}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {meta.features.map(feature => (
+          <li key={feature} className={styles.fact}>
+            {feature}
+          </li>
+        ))}
+      </ul>
       <div className={styles.panelNote}>{relationships}</div>
     </div>
   )

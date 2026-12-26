@@ -152,13 +152,6 @@
   line-height: 20px;
 }
 
-.mirrorSourceHint {
-  margin: 8px 0 0;
-  color: var(--ink-tertiary);
-  font-size: 12px;
-  line-height: 20px;
-}
-
 .mirrorProbeList {
   display: flex;
   flex-wrap: wrap;

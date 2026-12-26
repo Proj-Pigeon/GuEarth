@@ -166,8 +166,8 @@ export function ScenePlayerOverlay({ player, onNext, onStop }: ScenePlayerOverla
           </div>
           <div className={styles.sceneHint}>
             {player.mode === 'manual'
-              ? '空格 / 点击画面 · 下一幕　Esc · 退出'
-              : '自动播放中 · 点击提前下一幕　Esc · 退出'}
+              ? '空格或点击画面进入下一幕，Esc 退出'
+              : '自动播放中，点击提前进入下一幕，Esc 退出'}
           </div>
         </>
       )}

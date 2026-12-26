@@ -1147,11 +1147,6 @@ export function AiSettingsSection({
                 onClick={() => setSelectedProviderId(provider.id)}
               >
                 <span className={styles.providerItemName}>{provider.name}</span>
-                {credentialStatuses[provider.id]?.configured && (
-                  <Tag tone='success' className={styles.providerItemTag}>
-                    密钥
-                  </Tag>
-                )}
               </div>
             ))}
             <Button
@@ -1203,9 +1198,6 @@ export function AiSettingsSection({
                         updateSelectedProvider(provider => ({ ...provider, promptCaching }))
                       }}
                     />
-                    <span className={styles.promptCachingHint}>
-                      自动缓存与系统提示词断点；不支持的兼容网关请关闭
-                    </span>
                   </div>
                 </div>
               )}
@@ -1380,9 +1372,6 @@ export function AiSettingsSection({
           setProviderPickerOpen(false)
         }}
       >
-        <div className={styles.presetHint}>
-          选择预设服务商将自动填入接口地址和常用模型，保存 API Key 后即可使用。
-        </div>
         <div className={styles.presetGrid}>
           {AI_PROVIDER_PRESETS.map(preset => (
             <button
@@ -1396,7 +1385,7 @@ export function AiSettingsSection({
               <span className={styles.presetHeader}>
                 <span className={styles.presetName}>{preset.name}</span>
                 <span className={styles.presetMeta}>
-                  {preset.protocol === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'} ·{' '}
+                  {preset.protocol === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'}，
                   {preset.models.length} 个模型
                 </span>
               </span>
@@ -1715,7 +1704,6 @@ export function AiSettingsSection({
         <div className={styles.teachingToggle}>
           <div className={styles.teachingToggleText}>
             <div className={styles.teachingToggleTitle}>苏格拉底引导模式</div>
-            <p className={styles.teachingToggleDesc}>以提问启发思考，不直接给出答案</p>
           </div>
           <Switch
             checked={storeHydrated ? storeSettings.socraticEnabled : storeSettings.socraticEnabled}

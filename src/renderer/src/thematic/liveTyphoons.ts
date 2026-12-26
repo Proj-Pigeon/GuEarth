@@ -58,7 +58,7 @@ function pointProperties(
   const publication =
     kind === '预报' && storm.now ? `最新实况时间：${formatOnlineTime(storm.now.time)}。` : ''
   return new Cesium.PropertyBag({
-    name: `${storm.name}（${storm.id}）·${kind}`,
+    name: `${storm.name}（${storm.id}，${kind}）`,
     layerId: 'typhoon',
     summary: `${kind}时间：${formatOnlineTime(point.time)}。${publication}强度：${intensityStyle(point.type).name}。风速：${wind}；中心气压：${pressure}。经纬度：${point.longitude}°，${point.latitude}°。状态：${storm.active ? '活跃' : '已结束'}。数据来源：${source}。更新时间：${formatOnlineTime(feed.fetchedAt)}。${cached ? '更新失败，暂显示缓存数据。' : ''}${storm.forecastError ? `预报暂不可用：${storm.forecastError}` : ''}`,
     time: point.time,

@@ -1,4 +1,4 @@
-import { Button, Modal, Switch, Tag, useToast } from '@renderer/components/ui'
+import { Button, Modal, Switch, useToast } from '@renderer/components/ui'
 import { usePrivacyStore } from '@renderer/stores/privacy'
 import { useEffect, useState } from 'react'
 
@@ -97,7 +97,6 @@ export function PrivacySettings(_props: PrivacySettingsProps) {
               <div className={styles.settingCopy}>
                 <div className={styles.settingTitleRow}>
                   <span className={styles.settingTitle}>{item.title}</span>
-                  <Tag tone={enabled ? 'info' : 'neutral'}>{enabled ? '已开启' : '已关闭'}</Tag>
                 </div>
                 <p className={styles.settingDesc}>{item.summary}</p>
               </div>

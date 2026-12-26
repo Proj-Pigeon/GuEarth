@@ -21,7 +21,7 @@ export const decisionSandboxIntro =
 export const decisionCases: DecisionCase[] = [
   {
     id: 'electronics',
-    name: '电子装配厂 · 郑州',
+    name: '电子装配厂（郑州）',
     place: '郑州航空港经济综合实验区',
     placeLonLat: [113.84, 34.52],
     question: '一家电子信息企业要新建整机装配厂，我准备选址郑州航空港区，这个取舍合理吗？',
@@ -68,7 +68,7 @@ export const decisionCases: DecisionCase[] = [
   },
   {
     id: 'sugar',
-    name: '制糖厂 · 广西崇左',
+    name: '制糖厂（广西崇左）',
     place: '崇左',
     placeLonLat: [107.36, 22.38],
     question: '新建一座机制糖厂，我选择广西崇左，主要看中什么、容易忽略什么？',
@@ -109,7 +109,7 @@ export const decisionCases: DecisionCase[] = [
   },
   {
     id: 'port',
-    name: '沿海港口 · 宁波舟山',
+    name: '沿海港口（宁波舟山）',
     place: '宁波舟山港',
     placeLonLat: [122.05, 29.95],
     question: '为超大型散货与集装箱枢纽港选址，我推荐宁波舟山，这个依据站得住脚吗？',
@@ -150,7 +150,7 @@ export const decisionCases: DecisionCase[] = [
   },
   {
     id: 'winery',
-    name: '葡萄酒庄 · 贺兰山东麓',
+    name: '葡萄酒庄（贺兰山东麓）',
     place: '贺兰山东麓葡萄酒产区',
     placeLonLat: [106.1, 38.45],
     question: '我想在贺兰山东麓建设精品酒庄，这个选址的自然与社会经济条件如何？',
