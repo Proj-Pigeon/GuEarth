@@ -33,7 +33,7 @@
 
 .switcherCounter {
   flex-shrink: 0;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
@@ -88,7 +88,7 @@
   border-radius: 6px;
   background: var(--muted);
   color: var(--ink-secondary);
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   line-height: 20px;
   text-align: center;

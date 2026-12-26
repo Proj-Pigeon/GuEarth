@@ -534,7 +534,7 @@ export interface FunctionalDistrict {
 
 export const wuhanFunctionalDistricts: FunctionalDistrict[] = [
   {
-    name: '江汉路·中山大道商圈',
+    name: '江汉路/中山大道商圈',
     kind: 'commercial',
     longitude: 114.289,
     latitude: 30.581,
@@ -550,7 +550,7 @@ export const wuhanFunctionalDistricts: FunctionalDistrict[] = [
     note: '武汉CBD：金融与总部办公集聚的现代中心商务区'
   },
   {
-    name: '中南路·楚河汉街商圈',
+    name: '中南路/楚河汉街商圈',
     kind: 'commercial',
     longitude: 114.345,
     latitude: 30.549,
@@ -656,7 +656,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '浦东CBD：中国金融要素最集聚的中心商务区，与外滩隔江相望'
       },
       {
-        name: '人民广场·南京东路商圈',
+        name: '人民广场/南京东路商圈',
         kind: 'commercial',
         longitude: 121.474,
         latitude: 31.233,
@@ -672,7 +672,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '轨交枢纽带动的西南商业中心'
       },
       {
-        name: '联洋·花木高级住宅区',
+        name: '联洋/花木高级住宅区',
         kind: 'residential',
         longitude: 121.55,
         latitude: 31.22,
@@ -704,7 +704,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '先进制造与出口加工，位于浦东城市外缘'
       },
       {
-        name: '宝钢·宝山工业区',
+        name: '宝钢/宝山工业区',
         kind: 'industrial',
         longitude: 121.481,
         latitude: 31.402,
@@ -755,7 +755,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '东北部大型居住区兼商务副中心'
       },
       {
-        name: '回龙观·天通苑居住区',
+        name: '回龙观/天通苑居住区',
         kind: 'residential',
         longitude: 116.33,
         latitude: 40.07,
@@ -806,7 +806,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '广州CBD：金融总部集聚，与广州塔构成城市新中轴'
       },
       {
-        name: '北京路·上下九商圈',
+        name: '北京路/上下九商圈',
         kind: 'commercial',
         longitude: 113.257,
         latitude: 23.122,
@@ -838,7 +838,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '高新技术产业与科研机构集聚'
       },
       {
-        name: '黄埔·广州开发区',
+        name: '黄埔/广州开发区',
         kind: 'industrial',
         longitude: 113.462,
         latitude: 23.109,
@@ -897,7 +897,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '高新技术产业园区：电子信息龙头企业集聚'
       },
       {
-        name: '蛇口·前海片区',
+        name: '蛇口/前海片区',
         kind: 'industrial',
         longitude: 113.917,
         latitude: 22.489,
@@ -916,7 +916,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
       '成都：单中心圈层结构向"双城"演进——春熙路老商圈与金融城新城CBD并存，高新技术产业南拓天府软件园，居住区向南、向外环扩展。',
     districts: [
       {
-        name: '春熙路·太古里商圈',
+        name: '春熙路/太古里商圈',
         kind: 'commercial',
         longitude: 104.081,
         latitude: 30.657,
@@ -940,7 +940,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '西部软件与数字经济核心区——高新技术工业地域'
       },
       {
-        name: '华阳·天府新区居住区',
+        name: '华阳/天府新区居住区',
         kind: 'residential',
         longitude: 104.072,
         latitude: 30.505,
@@ -999,7 +999,7 @@ export const functionalZoneCities: FunctionalZoneCity[] = [
         note: '机床与重型装备基地：搬迁改造后原址更新为住宅商业'
       },
       {
-        name: '沈阳经开区·中德园',
+        name: '沈阳经开区/中德园',
         kind: 'industrial',
         longitude: 123.29,
         latitude: 41.745,
@@ -1026,7 +1026,7 @@ export interface CentralPlaceCase {
 
 export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
   {
-    name: '北京·王府井',
+    name: '北京王府井',
     city: '北京',
     longitude: 116.411,
     latitude: 39.909,
@@ -1035,7 +1035,7 @@ export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
     note: '国家级商业中心：服务范围覆盖全国游客，职能齐全（高级百货、旗舰店、文商旅融合）'
   },
   {
-    name: '上海·人民广场',
+    name: '上海人民广场',
     city: '上海',
     longitude: 121.47,
     latitude: 31.231,
@@ -1044,7 +1044,7 @@ export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
     note: '长三角顶级中心地：金融商务与高端商业集聚，辐射长江流域'
   },
   {
-    name: '成都·春熙路',
+    name: '成都春熙路',
     city: '成都',
     longitude: 104.081,
     latitude: 30.657,
@@ -1053,7 +1053,7 @@ export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
     note: '西南区域中心地：服务全川乃至川渝地区，高级职能齐全'
   },
   {
-    name: '武汉·江汉路',
+    name: '武汉江汉路',
     city: '武汉',
     longitude: 114.289,
     latitude: 30.58,
@@ -1062,7 +1062,7 @@ export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
     note: '华中区域中心地：服务范围跨越数省'
   },
   {
-    name: '洛阳·老城十字街',
+    name: '洛阳老城十字街',
     city: '洛阳',
     longitude: 112.473,
     latitude: 34.682,
@@ -1071,7 +1071,7 @@ export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
     note: '地级市中心地：服务洛阳市域及邻县，以中档商业与餐饮为主'
   },
   {
-    name: '遵义·老城会址商圈',
+    name: '遵义老城会址商圈',
     city: '遵义',
     longitude: 106.918,
     latitude: 27.688,
@@ -1080,7 +1080,7 @@ export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
     note: '地级市中心地：服务黔北县域，高级职能较省会有所减少'
   },
   {
-    name: '敦煌·沙州市场',
+    name: '敦煌沙州市场',
     city: '敦煌',
     longitude: 94.662,
     latitude: 40.142,
@@ -1089,7 +1089,7 @@ export const CENTRAL_PLACE_CASES: CentralPlaceCase[] = [
     note: '县级中心地：服务本市域为主，职能以日常生活服务与旅游纪念品为主'
   },
   {
-    name: '腾冲·翡翠路商圈',
+    name: '腾冲翡翠路商圈',
     city: '腾冲',
     longitude: 98.498,
     latitude: 25.015,

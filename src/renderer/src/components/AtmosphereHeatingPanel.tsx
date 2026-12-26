@@ -55,7 +55,7 @@ export function AtmosphereHeatingPanel({ onClose }: AtmosphereHeatingPanelProps)
   const [period, setPeriod] = useState<Period>('day')
   const [cloud, setCloud] = useState<CloudCover>('clear')
 
-  const stateLabel = `${period === 'day' ? '白天' : '夜晚'}·${cloud === 'clear' ? '晴朗' : '多云'}`
+  const stateLabel = `${period === 'day' ? '白天' : '夜晚'}${cloud === 'clear' ? '晴朗' : '多云'}`
   const groundText = period === 'day' ? '地面（吸收太阳辐射而增温）' : '地面（向外辐射散热降温）'
 
   const arrows = useMemo<RadiatorArrow[]>(() => {

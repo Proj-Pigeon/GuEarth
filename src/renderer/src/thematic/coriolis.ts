@@ -63,14 +63,14 @@ function integrateTrack(
 export const coriolisDemos: CoriolisDemo[] = [
   {
     id: 'north',
-    label: '北半球 · 沿经线南移',
+    label: '北半球沿经线南移',
     start: [100, 45],
     inertial: integrateTrack([100, 45], 180, false),
     deflected: integrateTrack([100, 45], 180, true)
   },
   {
     id: 'south',
-    label: '南半球 · 沿经线南移',
+    label: '南半球沿经线南移',
     start: [100, -45],
     inertial: integrateTrack([100, -45], 180, false),
     deflected: integrateTrack([100, -45], 180, true)

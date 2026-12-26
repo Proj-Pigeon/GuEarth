@@ -164,7 +164,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
           {...props}
         />
         {showCount && (
-          <span className='text-ink-tertiary mt-1 self-end font-mono text-[11px] leading-4'>
+          <span className='text-ink-tertiary mt-1 self-end text-[11px] leading-4 tabular-nums'>
             {maxLength === undefined ? currentLength : `${currentLength} / ${maxLength}`}
           </span>
         )}

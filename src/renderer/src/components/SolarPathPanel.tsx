@@ -314,7 +314,7 @@ export function SolarPathPanel({ onClose }: SolarPathPanelProps) {
         )}
         {length.state !== 'polar-night' && (
           <text x={CENTER} y={SVG_SIZE - 24} className={styles.hintLabel}>
-            外圈=地平圈 · 圆心=天顶 · 虚线圈=高度30°/60°
+            外圈=地平圈，圆心=天顶，虚线圈=高度30°/60°
           </text>
         )}
       </svg>

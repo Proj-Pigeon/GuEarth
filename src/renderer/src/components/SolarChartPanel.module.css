@@ -20,7 +20,7 @@
   color: var(--ink-secondary);
   font-size: 12px;
   line-height: 20px;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .latitudeRow {
@@ -48,7 +48,7 @@
   color: var(--ink);
   font-size: 12px;
   line-height: 20px;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .chartTitle {

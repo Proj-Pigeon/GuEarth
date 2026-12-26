@@ -31,14 +31,14 @@
 }
 
 .label {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   line-height: 16px;
   color: var(--ink-tertiary);
 }
 
 .value {
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   line-height: 18px;
   color: var(--ink);

@@ -386,5 +386,5 @@ export const agriFacts = [
 
 export function agriRegionSummary(region: AgriculturalRegion): string {
   const meta = agriCategoryOf(region.category)
-  return `${region.name}（${meta.name}·${region.crop}）：${region.summary}`
+  return `${region.name}（${meta.name}，${region.crop}）：${region.summary}`
 }

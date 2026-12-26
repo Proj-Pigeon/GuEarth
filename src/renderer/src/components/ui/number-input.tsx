@@ -53,7 +53,7 @@ export function NumberInput({
         <BaseNumberField.Input
           aria-label={ariaLabel}
           placeholder={placeholder}
-          className='placeholder:text-ink-tertiary min-w-0 flex-1 border-0 bg-transparent px-2 text-center font-mono text-inherit outline-none disabled:cursor-not-allowed'
+          className='placeholder:text-ink-tertiary min-w-0 flex-1 border-0 bg-transparent px-2 text-center text-inherit tabular-nums outline-none disabled:cursor-not-allowed'
         />
         <BaseNumberField.Increment
           aria-label='增加'

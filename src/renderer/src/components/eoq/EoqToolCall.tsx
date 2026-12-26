@@ -163,7 +163,7 @@ export function EoqToolCall({
         )}
         <span className='ml-auto flex shrink-0 items-center gap-1.5 pl-1'>
           {elapsedMs !== undefined && (
-            <span className='text-muted-foreground font-mono text-[11px] tabular-nums'>
+            <span className='text-muted-foreground text-[11px] tabular-nums'>
               {formatElapsed(elapsedMs)}
             </span>
           )}

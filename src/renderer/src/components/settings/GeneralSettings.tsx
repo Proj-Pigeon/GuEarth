@@ -74,7 +74,6 @@ export function GeneralSettings({ onRestartGuide }: GeneralSettingsProps) {
         <div className={styles.settingRow}>
           <div className={styles.settingCopy}>
             <div className={styles.settingTitle}>外观主题</div>
-            <p className={styles.settingDesc}>切换界面浅色、深色或跟随系统外观</p>
           </div>
           <Segmented<ThemeMode>
             value={themeMode}

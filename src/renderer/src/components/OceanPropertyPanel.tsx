@@ -94,11 +94,13 @@ export function OceanPropertyPanel({ onClose }: OceanPropertyPanelProps) {
         yMax={38}
         height={150}
       />
-      {facts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {facts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

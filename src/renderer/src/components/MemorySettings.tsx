@@ -1,4 +1,4 @@
-import { Button, Input, Popconfirm, Spinner, Switch, Tag, useToast } from '@renderer/components/ui'
+import { Button, Input, Popconfirm, Spinner, Switch, useToast } from '@renderer/components/ui'
 import { useAiStore } from '@renderer/stores/ai'
 import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -108,7 +108,6 @@ export function MemorySettings({ active }: MemorySettingsProps) {
       <div className={styles.memoryToggle}>
         <div>
           <div className={styles.memoryToggleTitle}>记忆功能</div>
-          <p className={styles.memoryToggleDesc}>自动记住你的个性偏好</p>
         </div>
         <Switch
           checked={memoryEnabled}
@@ -148,9 +147,6 @@ export function MemorySettings({ active }: MemorySettingsProps) {
                 <div className={styles.memoryItemBody}>
                   <p className={styles.memoryItemContent}>{memory.content}</p>
                   <div className={styles.memoryItemMeta}>
-                    <Tag tone={memory.source === 'agent' ? 'info' : 'neutral'}>
-                      {memory.source === 'agent' ? '助手保存' : '手动添加'}
-                    </Tag>
                     <span className={styles.memoryItemTime}>{formatTime(memory.createdAt)}</span>
                   </div>
                 </div>

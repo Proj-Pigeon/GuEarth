@@ -91,7 +91,6 @@ export function LineChart({
         nameGap: 18,
         axisLabel: {
           color: axisInk,
-          fontFamily: 'SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace',
           fontSize: 11,
           hideOverlap: true,
           formatter: (value: number) => (xFormatter ? xFormatter(value) : String(value))
@@ -108,7 +107,6 @@ export function LineChart({
         nameTextStyle: { color: axisInk, fontSize: 11, align: 'left' },
         axisLabel: {
           color: axisInk,
-          fontFamily: 'SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace',
           fontSize: 11
         },
         axisLine: { show: false },
@@ -119,7 +117,10 @@ export function LineChart({
         type: 'line',
         name: item.name,
         data: item.points,
-        showSymbol: false,
+        showSymbol: item.points.length <= 24,
+        showAllSymbol: item.points.length === 1,
+        symbol: 'rect',
+        symbolSize: 5,
         smooth: false,
         lineStyle: { width: 2, color: item.color, type: item.dashed ? 'dashed' : 'solid' },
         itemStyle: { color: item.color },

@@ -161,7 +161,7 @@ export function FoldFaultPanel({ viewer, onClose }: FoldFaultPanelProps) {
               背斜（岩层上拱，中心老两翼新）
             </text>
             <text x='150' y='42' fill={dc.fault} fontSize='10' textAnchor='middle' opacity='0.9'>
-              顶部受张力 · 易侵蚀成谷
+              顶部受张力，易侵蚀成谷
             </text>
             <text
               x='150'
@@ -172,7 +172,7 @@ export function FoldFaultPanel({ viewer, onClose }: FoldFaultPanelProps) {
               fontWeight='600'
               className={styles.svgStroked}
             >
-              槽部坚实 · 抗侵蚀成山
+              槽部坚实，抗侵蚀成山
             </text>
             <text x='150' y='166' fill={dc.ink} fontSize='11' fontWeight='600' textAnchor='middle'>
               向斜（岩层下弯，中心新两翼老）
@@ -254,11 +254,13 @@ export function FoldFaultPanel({ viewer, onClose }: FoldFaultPanelProps) {
           </g>
         </svg>
       )}
-      {facts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {facts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
       <div className={styles.sectionTitle}>在地球上观察</div>
       <div className={styles.caseRow}>
         {cases.map(item => (

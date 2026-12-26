@@ -1260,7 +1260,7 @@ function attachThematicLayers(
         properties,
         position: Cesium.Cartesian3.fromDegrees(mid.longitude, mid.latitude),
         label: {
-          text: `${track.name}·${track.year}`,
+          text: `${track.name}（${track.year}）`,
           font: labelFont(12, 600),
           fillColor: trackColor,
           outlineColor: Cesium.Color.WHITE,
@@ -1545,7 +1545,7 @@ function attachThematicLayers(
       const meta = agriCategoryOf(region.category)
       addLabeledPolygonRegion(dataSource, {
         properties: new Cesium.PropertyBag({
-          name: `${region.name}（${meta.name}·${region.crop}）`,
+          name: `${region.name}（${meta.name}，${region.crop}）`,
           layerId: 'agri-regions',
           summary: `${agriRegionSummary(region)}${overview}`
         }),
@@ -1677,7 +1677,7 @@ function attachThematicLayers(
         properties,
         position: Cesium.Cartesian3.fromDegrees(mid[0], mid[1]),
         label: {
-          text: `${line.name}·${line.openedYear}`,
+          text: `${line.name}（${line.openedYear}）`,
           font: labelFont(11, 600),
           fillColor: color,
           showBackground: true,

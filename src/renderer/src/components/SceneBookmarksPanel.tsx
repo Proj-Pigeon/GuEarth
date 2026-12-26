@@ -182,7 +182,7 @@ export function SceneBookmarksPanel({
                       <div className={styles.sceneNarration}>{narrationPreview(scene)}</div>
                     )}
                     <div className={styles.sceneMeta}>
-                      停留 {Math.round(scene.dwellMs / 1000)} 秒 ·{' '}
+                      停留 {Math.round(scene.dwellMs / 1000)} 秒，{' '}
                       {Math.round(scene.flyDurationMs / 1000)} 秒飞行
                     </div>
                   </div>

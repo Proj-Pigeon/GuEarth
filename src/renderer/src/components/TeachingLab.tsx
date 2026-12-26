@@ -262,7 +262,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
   const chapters: LabChapter[] = [
     {
       id: 'earth-motion',
-      title: '第一章 · 地球的运动',
+      title: '第一章：地球的运动',
       entries: [
         {
           key: 'solar',
@@ -319,7 +319,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'atmosphere',
-      title: '第二章 · 地球上的大气',
+      title: '第二章：地球上的大气',
       entries: [
         atmospherePanelEntry('circulation', '热力环流', '海陆风、山谷风、城市风动画'),
         atmospherePanelEntry('heating', '大气受热过程', '削弱作用与保温作用（温室效应）'),
@@ -337,7 +337,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'water',
-      title: '第三章 · 地球上的水',
+      title: '第三章：地球上的水',
       entries: [
         {
           key: 'enso',
@@ -376,7 +376,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'landform',
-      title: '第四章 · 地表形态的塑造',
+      title: '第四章：地表形态的塑造',
       entries: [
         landformPanelEntry('fold-fault', '褶皱与断层', '背斜向斜、地垒地堑剖面，飞往华山/东非裂谷'),
         landformPanelEntry('river', '河流地貌发育', 'V形谷→河曲→三角洲，沿河飞览+真实高程剖面'),
@@ -392,7 +392,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'zonation',
-      title: '第五章 · 自然环境的整体性与差异性',
+      title: '第五章：自然环境的整体性与差异性',
       entries: [
         zonationPanelEntry(
           '山地垂直带谱剖面',
@@ -402,7 +402,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'population',
-      title: '必修二 · 人口与城镇',
+      title: '必修二：人口与城镇',
       entries: [
         populationPanelEntry('人口数据面板', '人口金字塔、城镇化曲线与胡焕庸线对比'),
         layerEntry('province-population'),
@@ -415,7 +415,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'industry',
-      title: '必修二 · 产业区位',
+      title: '必修二：产业区位',
       entries: [
         layerEntry('agri-regions'),
         layerEntry('industrial-bases'),
@@ -424,7 +424,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'transport',
-      title: '必修二 · 交通运输',
+      title: '必修二：交通运输',
       entries: [
         transportPanelEntry('交通运输布局', '高铁网络生长时间轴、营业里程与线路察看'),
         layerEntry('hsr-network')
@@ -432,7 +432,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'environment',
-      title: '必修二 · 环境与发展',
+      title: '必修二：环境与发展',
       entries: [
         environmentPanelEntry('海平面上升淹没模拟', '模拟不同上升高度下的沿海低地淹没范围'),
         layerEntry('sea-level-rise')
@@ -440,7 +440,7 @@ export function TeachingLab({ open, onClose }: TeachingLabProps) {
     },
     {
       id: 'sandbox',
-      title: '决策沙盘 · 复习评价',
+      title: '决策沙盘与复习评价',
       entries: [decisionPanelEntry('区位决策沙盘', '工业与农业选址模拟，并由 AI 点评')]
     }
   ]

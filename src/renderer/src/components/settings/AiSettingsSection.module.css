@@ -96,11 +96,6 @@
   white-space: nowrap;
 }
 
-.providerItemTag {
-  font-size: 11px;
-  padding: 0 6px;
-}
-
 .providerEditor {
   flex: 1;
   min-width: 0;
@@ -133,12 +128,6 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-}
-
-.promptCachingHint {
-  color: var(--ink-tertiary);
-  font-size: 12px;
-  line-height: 18px;
 }
 
 .keyRow {
@@ -285,13 +274,6 @@
   margin-top: 8px;
   display: flex;
   justify-content: flex-end;
-}
-
-.presetHint {
-  color: var(--ink-secondary);
-  font-size: 13px;
-  line-height: 20px;
-  margin-bottom: 12px;
 }
 
 .presetGrid {
@@ -467,13 +449,6 @@
   color: var(--ink);
   font-size: 14px;
   line-height: 22px;
-}
-
-.teachingToggleDesc {
-  margin-top: 4px;
-  color: var(--ink-tertiary);
-  font-size: 12px;
-  line-height: 20px;
 }
 
 .aiFooter {

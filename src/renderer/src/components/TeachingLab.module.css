@@ -95,7 +95,6 @@
 
 .labEntryActive .labEntryName {
   color: var(--ink);
-  font-weight: 600;
 }
 
 .labEntryDesc {

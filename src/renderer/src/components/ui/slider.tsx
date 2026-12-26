@@ -68,7 +68,7 @@ export function Slider({
               key={mark.key}
               style={{ left: `${mark.percent}%` }}
               className={cn(
-                'absolute top-0 font-mono text-[10px] leading-3.5 whitespace-nowrap text-ink-tertiary',
+                'absolute top-0 text-[10px] leading-3.5 whitespace-nowrap text-ink-tertiary tabular-nums',
                 mark.percent <= 2
                   ? 'translate-x-0'
                   : mark.percent >= 98

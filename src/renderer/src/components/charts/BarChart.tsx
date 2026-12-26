@@ -39,8 +39,6 @@ interface TooltipParam {
   name: string
 }
 
-const MONO_FONT = 'SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace'
-
 function formatNumber(value: number): string {
   const magnitude = Math.abs(value)
   const text = Number.isInteger(magnitude)
@@ -82,7 +80,6 @@ export function BarChart({
       nameTextStyle: { color: axisInk, fontSize: 11, align: 'left' },
       axisLabel: {
         color: axisInk,
-        fontFamily: MONO_FONT,
         fontSize: 11,
         formatter: (value: number) =>
           absValues ? formatNumber(Math.abs(value)) : formatNumber(value)
@@ -94,7 +91,7 @@ export function BarChart({
     const categoryAxis = {
       type: 'category',
       data: categories,
-      axisLabel: { color: axisInk, fontFamily: MONO_FONT, fontSize: 11, hideOverlap: true },
+      axisLabel: { color: axisInk, fontSize: 11, hideOverlap: true },
       axisLine: { show: true, lineStyle: { color: axisLine } },
       axisTick: { show: false },
       splitLine: { show: false }

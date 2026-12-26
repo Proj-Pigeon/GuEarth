@@ -5,7 +5,6 @@ import {
   PasswordInput,
   Select,
   Spinner,
-  Tag,
   useToast
 } from '@renderer/components/ui'
 import { SaveIcon, Trash2Icon } from 'lucide-react'
@@ -141,11 +140,6 @@ export function SearchProviderSettings({
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <span className={styles.cardTitle}>{selected.name}</span>
-            {!loading && !error && (
-              <Tag tone={credential.configured ? 'success' : 'neutral'}>
-                {credential.configured ? '已配置' : '未配置'}
-              </Tag>
-            )}
           </div>
           <div className={styles.cardBody}>
             <Spinner spinning={loading}>

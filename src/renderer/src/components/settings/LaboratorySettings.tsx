@@ -7,7 +7,6 @@ import {
   PasswordInput,
   Select,
   Spinner,
-  Tag,
   Tooltip,
   useToast
 } from '@renderer/components/ui'
@@ -259,7 +258,6 @@ export function LaboratorySettings({ active, onBusyChange }: LaboratorySettingsP
                 <div className={styles.providerInfo}>
                   <div className='flex flex-wrap items-center gap-2'>
                     <span className='text-ink text-[14px] font-semibold'>和风天气</span>
-                    <Tag>天气信息</Tag>
                     <Tooltip title={providerIssue || '配置正常'}>
                       <span
                         className='inline-flex items-center gap-1.5 text-[12px]'

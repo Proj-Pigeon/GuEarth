@@ -229,23 +229,23 @@ export function App() {
   const drawHint = activeTool
     ? activeTool === 'timezone'
       ? touchInteractionActive
-        ? '点按选取两个地点对比地方时 · 用下方按钮退出'
-        : '单击选取两个地点对比地方时 · Esc 退出'
+        ? '点按选取两个地点对比地方时，用下方按钮退出'
+        : '单击选取两个地点对比地方时，Esc 退出'
       : activeTool === 'text'
         ? touchInteractionActive
-          ? '在地球上点按放置文本框 · 用下方按钮取消'
-          : '在地球上单击放置文本框 · Esc 退出'
+          ? '在地球上点按放置文本框，用下方按钮取消'
+          : '在地球上单击放置文本框，Esc 退出'
         : activeTool === 'arrow'
           ? touchInteractionActive
             ? '点按箭头起点和终点'
-            : '依次单击箭头起点和终点 · Esc 取消'
+            : '依次单击箭头起点和终点，Esc 取消'
           : activeTool === 'point'
             ? touchInteractionActive
               ? '在地球上点按以放置点'
               : '在地球上单击以放置点'
             : touchInteractionActive
-              ? '点按加点 · 用下方按钮撤销或完成'
-              : '单击加点 · 双击或右键完成 · Esc 取消'
+              ? '点按加点，用下方按钮撤销或完成'
+              : '单击加点，双击或右键完成，Esc 取消'
     : ''
 
   const handleGlobeContextMenu = useCallback(

@@ -49,7 +49,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 86.925,
     latitude: 27.988,
     elevationM: 8849,
-    region: '中国/尼泊尔 · 喜马拉雅山脉',
+    region: '中国/尼泊尔 喜马拉雅山脉',
     note: '地球海拔最高点'
   },
   {
@@ -58,7 +58,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 76.513,
     latitude: 35.881,
     elevationM: 8611,
-    region: '中国/巴基斯坦 · 喀喇昆仑山脉',
+    region: '中国/巴基斯坦 喀喇昆仑山脉',
     note: '世界第二高峰，攀登难度最高'
   },
   {
@@ -67,7 +67,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 86.933,
     latitude: 27.962,
     elevationM: 8516,
-    region: '中国/尼泊尔 · 喜马拉雅山脉',
+    region: '中国/尼泊尔 喜马拉雅山脉',
     note: '世界第四高峰，珠峰南邻'
   },
   {
@@ -76,7 +76,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 87.089,
     latitude: 27.889,
     elevationM: 8485,
-    region: '中国/尼泊尔 · 喜马拉雅山脉',
+    region: '中国/尼泊尔 喜马拉雅山脉',
     note: '世界第五高峰'
   },
   {
@@ -85,7 +85,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 86.661,
     latitude: 28.094,
     elevationM: 8201,
-    region: '中国 · 喜马拉雅山脉',
+    region: '中国 喜马拉雅山脉',
     note: '世界第六高峰'
   },
   {
@@ -94,7 +94,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 85.712,
     latitude: 28.352,
     elevationM: 8027,
-    region: '中国 · 喜马拉雅山脉',
+    region: '中国 喜马拉雅山脉',
     note: '唯一完全在中国境内的八千米级高峰'
   },
   {
@@ -103,7 +103,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 101.883,
     latitude: 29.594,
     elevationM: 7556,
-    region: '四川 · 大雪山',
+    region: '四川 大雪山',
     note: '横断山脉最高峰，“蜀山之王”'
   },
   {
@@ -112,7 +112,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 75.197,
     latitude: 38.599,
     elevationM: 7649,
-    region: '新疆 · 昆仑山西段',
+    region: '新疆 昆仑山西段',
     note: '昆仑山脉最高峰'
   },
   {
@@ -121,7 +121,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 75.07,
     latitude: 38.283,
     elevationM: 7546,
-    region: '新疆 · 昆仑山西段',
+    region: '新疆 昆仑山西段',
     note: '冰川发育的“冰山之父”'
   },
   {
@@ -130,7 +130,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 80.125,
     latitude: 42.043,
     elevationM: 7443,
-    region: '新疆 · 天山西段',
+    region: '新疆 天山西段',
     note: '天山山脉最高峰'
   },
   {
@@ -139,7 +139,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 90.605,
     latitude: 30.499,
     elevationM: 7162,
-    region: '西藏 · 念青唐古拉山脉',
+    region: '西藏 念青唐古拉山脉',
     note: '藏北与藏南的分界山地'
   },
   {
@@ -148,7 +148,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 81.312,
     latitude: 31.07,
     elevationM: 6656,
-    region: '西藏 · 冈底斯山脉',
+    region: '西藏 冈底斯山脉',
     note: '宗教文化名山，金字塔形雪峰'
   },
   {
@@ -157,7 +157,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 91.05,
     latitude: 33.45,
     elevationM: 6621,
-    region: '青海 · 唐古拉山脉',
+    region: '青海 唐古拉山脉',
     note: '长江源头沱沱河的发源地'
   },
   {
@@ -166,7 +166,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 98.73,
     latitude: 28.42,
     elevationM: 6740,
-    region: '云南 · 横断山脉',
+    region: '云南 横断山脉',
     note: '低纬度海洋性冰川发育的著名雪峰'
   },
   {
@@ -175,7 +175,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 102.9,
     latitude: 31.1,
     elevationM: 6250,
-    region: '四川 · 邛崃山脉',
+    region: '四川 邛崃山脉',
     note: '四川第二高峰，“蜀山皇后”'
   },
   {
@@ -184,7 +184,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 100.183,
     latitude: 27.116,
     elevationM: 5596,
-    region: '云南 · 横断山脉',
+    region: '云南 横断山脉',
     note: '北半球纬度最低的雪山之一'
   },
   {
@@ -193,7 +193,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 88.35,
     latitude: 43.82,
     elevationM: 5445,
-    region: '新疆 · 天山东段',
+    region: '新疆 天山东段',
     note: '天山东段最高峰，垂直带谱典型'
   },
   {
@@ -202,7 +202,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 97.65,
     latitude: 38.53,
     elevationM: 5808,
-    region: '青海 · 祁连山脉',
+    region: '青海 祁连山脉',
     note: '祁连山脉最高峰'
   },
   {
@@ -211,7 +211,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 87.833,
     latitude: 49.167,
     elevationM: 4374,
-    region: '新疆 · 阿尔泰山脉',
+    region: '新疆 阿尔泰山脉',
     note: '阿尔泰山脉最高峰'
   },
   {
@@ -220,7 +220,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 120.958,
     latitude: 23.47,
     elevationM: 3952,
-    region: '台湾 · 中央山脉',
+    region: '台湾 中央山脉',
     note: '中国东部最高峰'
   },
   {
@@ -238,7 +238,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 128.057,
     latitude: 41.98,
     elevationM: 2749,
-    region: '吉林 · 长白山脉',
+    region: '吉林 长白山脉',
     note: '休眠火山，天池所在地'
   },
   {
@@ -247,7 +247,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 110.09,
     latitude: 34.475,
     elevationM: 2155,
-    region: '陕西 · 秦岭',
+    region: '陕西 秦岭',
     note: '花岗岩断块山，地质教学名山'
   },
   {
@@ -274,7 +274,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 76.697,
     latitude: 35.724,
     elevationM: 8068,
-    region: '中国/巴基斯坦 · 喀喇昆仑山脉',
+    region: '中国/巴基斯坦 喀喇昆仑山脉',
     note: '世界第十一高峰'
   },
   {
@@ -283,7 +283,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 76.568,
     latitude: 35.81,
     elevationM: 8051,
-    region: '中国/巴基斯坦 · 喀喇昆仑山脉',
+    region: '中国/巴基斯坦 喀喇昆仑山脉',
     note: '世界第十二高峰'
   },
   {
@@ -292,7 +292,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 95.056,
     latitude: 29.631,
     elevationM: 7782,
-    region: '西藏 · 喜马拉雅山脉东端',
+    region: '西藏 喜马拉雅山脉东端',
     note: '雅鲁藏布大拐弯环绕的高差极大雪峰'
   },
   {
@@ -301,7 +301,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 80.122,
     latitude: 42.211,
     elevationM: 6995,
-    region: '中国/吉尔吉斯 · 天山西段',
+    region: '中国/吉尔吉斯 天山西段',
     note: '天山第二高峰，冰川发育'
   },
   {
@@ -310,7 +310,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 87.25,
     latitude: 36.4,
     elevationM: 6973,
-    region: '新疆/青海 · 昆仑山中段',
+    region: '新疆/青海 昆仑山中段',
     note: '昆仑山中段最高峰，无人区冰川'
   },
   {
@@ -319,7 +319,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 99.45,
     latitude: 34.795,
     elevationM: 6282,
-    region: '青海 · 阿尼玛卿山',
+    region: '青海 阿尼玛卿山',
     note: '黄河源头区的著名雪山'
   },
   {
@@ -328,7 +328,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 103.673,
     latitude: 32.687,
     elevationM: 5588,
-    region: '四川 · 岷山',
+    region: '四川 岷山',
     note: '岷山最高峰，黄龙钙华景观所在山系'
   },
   {
@@ -337,7 +337,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 107.767,
     latitude: 33.95,
     elevationM: 3771,
-    region: '陕西 · 秦岭',
+    region: '陕西 秦岭',
     note: '秦岭最高峰，中国南北方分界山地'
   },
   {
@@ -364,7 +364,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 110.283,
     latitude: 31.45,
     elevationM: 3106,
-    region: '湖北 · 神农架',
+    region: '湖北 神农架',
     note: '“华中屋脊”，北亚热带原始森林'
   },
   {
@@ -373,7 +373,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 117.783,
     latitude: 27.85,
     elevationM: 2161,
-    region: '江西/福建 · 武夷山脉',
+    region: '江西/福建 武夷山脉',
     note: '武夷山脉最高峰，世界双遗产地'
   },
   {
@@ -400,7 +400,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 117.5,
     latitude: 43.317,
     elevationM: 2029,
-    region: '内蒙古 · 大兴安岭',
+    region: '内蒙古 大兴安岭',
     note: '大兴安岭最高峰'
   },
   {
@@ -436,7 +436,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 6.865,
     latitude: 45.833,
     elevationM: 4808,
-    region: '法国/意大利 · 阿尔卑斯山脉',
+    region: '法国/意大利 阿尔卑斯山脉',
     note: '阿尔卑斯山脉与西欧最高峰'
   },
   {
@@ -445,7 +445,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 7.659,
     latitude: 45.976,
     elevationM: 4478,
-    region: '瑞士/意大利 · 阿尔卑斯山脉',
+    region: '瑞士/意大利 阿尔卑斯山脉',
     note: '金字塔形角峰的教科书案例'
   },
   {
@@ -454,7 +454,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 42.439,
     latitude: 43.349,
     elevationM: 5642,
-    region: '俄罗斯 · 高加索山脉',
+    region: '俄罗斯 高加索山脉',
     note: '欧洲最高峰，休眠火山'
   },
   {
@@ -472,7 +472,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: -70.011,
     latitude: -32.653,
     elevationM: 6961,
-    region: '阿根廷 · 安第斯山脉',
+    region: '阿根廷 安第斯山脉',
     note: '南美洲与南半球（亚洲外）最高峰'
   },
   {
@@ -481,7 +481,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: -151.007,
     latitude: 63.069,
     elevationM: 6190,
-    region: '美国 · 阿拉斯加',
+    region: '美国 阿拉斯加',
     note: '北美洲最高峰，相对高度极大'
   },
   {
@@ -517,7 +517,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 88.147,
     latitude: 27.702,
     elevationM: 8586,
-    region: '尼泊尔/印度 · 喜马拉雅山脉',
+    region: '尼泊尔/印度 喜马拉雅山脉',
     note: '世界第三高峰'
   },
   {
@@ -526,7 +526,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 83.493,
     latitude: 28.742,
     elevationM: 8167,
-    region: '尼泊尔 · 喜马拉雅山脉',
+    region: '尼泊尔 喜马拉雅山脉',
     note: '世界第七高峰'
   },
   {
@@ -535,7 +535,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 84.559,
     latitude: 28.55,
     elevationM: 8163,
-    region: '尼泊尔 · 喜马拉雅山脉',
+    region: '尼泊尔 喜马拉雅山脉',
     note: '世界第八高峰'
   },
   {
@@ -544,7 +544,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 83.82,
     latitude: 28.596,
     elevationM: 8091,
-    region: '尼泊尔 · 喜马拉雅山脉',
+    region: '尼泊尔 喜马拉雅山脉',
     note: '世界第十高峰，攀登死亡率著名'
   },
   {
@@ -553,7 +553,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 74.589,
     latitude: 35.237,
     elevationM: 8126,
-    region: '巴基斯坦 · 喜马拉雅山脉西端',
+    region: '巴基斯坦 喜马拉雅山脉西端',
     note: '世界第九高峰，印度河大拐弯旁'
   },
   {
@@ -562,7 +562,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 72.883,
     latitude: 39.342,
     elevationM: 7134,
-    region: '吉尔吉斯/塔吉克 · 帕米尔',
+    region: '吉尔吉斯/塔吉克 帕米尔',
     note: '帕米尔高原代表高峰'
   },
   {
@@ -580,7 +580,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 116.558,
     latitude: 6.075,
     elevationM: 4095,
-    region: '马来西亚 · 婆罗洲',
+    region: '马来西亚 婆罗洲',
     note: '东南亚最高峰之一，热带高山特有物种'
   },
   {
@@ -589,7 +589,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 103.845,
     latitude: 22.309,
     elevationM: 3143,
-    region: '越南 · 黄连山脉',
+    region: '越南 黄连山脉',
     note: '中南半岛最高峰'
   },
   {
@@ -643,7 +643,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: 7.985,
     latitude: 46.538,
     elevationM: 4158,
-    region: '瑞士 · 阿尔卑斯山脉',
+    region: '瑞士 阿尔卑斯山脉',
     note: '阿莱奇冰川源头，冰川教学名山'
   },
   {
@@ -652,7 +652,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: -7.915,
     latitude: 31.061,
     elevationM: 4167,
-    region: '摩洛哥 · 阿特拉斯山脉',
+    region: '摩洛哥 阿特拉斯山脉',
     note: '北非最高峰'
   },
   {
@@ -688,7 +688,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: -118.292,
     latitude: 36.579,
     elevationM: 4421,
-    region: '美国 · 内华达山脉',
+    region: '美国 内华达山脉',
     note: '美国本土48州最高峰'
   },
   {
@@ -715,7 +715,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: -68.553,
     latitude: -27.114,
     elevationM: 6893,
-    region: '智利/阿根廷 · 安第斯山脉',
+    region: '智利/阿根廷 安第斯山脉',
     note: '世界最高火山'
   },
   {
@@ -724,7 +724,7 @@ export const notablePeaks: NotablePeak[] = [
     longitude: -77.609,
     latitude: -9.122,
     elevationM: 6768,
-    region: '秘鲁 · 安第斯山脉',
+    region: '秘鲁 安第斯山脉',
     note: '热带纬度的著名冰川山，山洪灾害案例'
   },
   {

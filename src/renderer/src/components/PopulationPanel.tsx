@@ -95,7 +95,7 @@ export function PopulationPanel({ onClose }: PopulationPanelProps) {
 
       {tab === 'pyramid' ? (
         <>
-          <div className={styles.chartTitle}>人口年龄结构（{POPULATION_CENSUS_YEAR} · 万人）</div>
+          <div className={styles.chartTitle}>人口年龄结构（{POPULATION_CENSUS_YEAR}，万人）</div>
           <BarChart
             categories={pyramidCategories}
             series={pyramidSeries}
@@ -118,11 +118,13 @@ export function PopulationPanel({ onClose }: PopulationPanelProps) {
             yName='%'
             height={150}
           />
-          {pyramidFacts.map(fact => (
-            <div key={fact} className={styles.fact}>
-              · {fact}
-            </div>
-          ))}
+          <ul className='m-0 list-disc pl-4'>
+            {pyramidFacts.map(fact => (
+              <li key={fact} className={styles.fact}>
+                {fact}
+              </li>
+            ))}
+          </ul>
           <div className={styles.panelNote}>
             数据：国家统计局第七次全国人口普查公报与《中国统计年鉴 2021》表
             2-17；年龄结构为历次普查公布数。
@@ -141,11 +143,13 @@ export function PopulationPanel({ onClose }: PopulationPanelProps) {
             yName='%'
             height={180}
           />
-          {urbanizationFacts.map(fact => (
-            <div key={fact} className={styles.fact}>
-              · {fact}
-            </div>
-          ))}
+          <ul className='m-0 list-disc pl-4'>
+            {urbanizationFacts.map(fact => (
+              <li key={fact} className={styles.fact}>
+                {fact}
+              </li>
+            ))}
+          </ul>
           <Button
             className={styles.panelAction}
             size='sm'
@@ -171,11 +175,13 @@ export function PopulationPanel({ onClose }: PopulationPanelProps) {
             yName='%'
             height={160}
           />
-          {huLineFacts.map(fact => (
-            <div key={fact} className={styles.fact}>
-              · {fact}
-            </div>
-          ))}
+          <ul className='m-0 list-disc pl-4'>
+            {huLineFacts.map(fact => (
+              <li key={fact} className={styles.fact}>
+                {fact}
+              </li>
+            ))}
+          </ul>
           <Button
             className={styles.panelAction}
             size='sm'
@@ -189,11 +195,13 @@ export function PopulationPanel({ onClose }: PopulationPanelProps) {
             两侧对比为常用教科书概算数字；切换到「胡焕庸线」图层可在地球上查看东西两侧标注。
           </div>
           <div className={styles.chartTitle}>省际迁移主线</div>
-          {migrationFacts.map(fact => (
-            <div key={fact} className={styles.fact}>
-              · {fact}
-            </div>
-          ))}
+          <ul className='m-0 list-disc pl-4'>
+            {migrationFacts.map(fact => (
+              <li key={fact} className={styles.fact}>
+                {fact}
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </div>

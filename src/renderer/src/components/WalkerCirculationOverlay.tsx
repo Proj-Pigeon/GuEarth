@@ -163,7 +163,7 @@ export function WalkerCirculationOverlay({ viewer, phase }: WalkerCirculationOve
         </g>
         <g fontFamily={diagramFont}>
           <text x='66' y='184' fontSize='10.5' fill={dc.inkSecondary}>
-            西太平洋·暖池
+            西太平洋（暖池）
           </text>
           <text x='312' y='184' fontSize='10.5' fill={dc.inkSecondary} textAnchor='middle'>
             东太平洋（南美沿岸）

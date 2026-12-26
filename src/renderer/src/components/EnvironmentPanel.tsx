@@ -92,7 +92,7 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
   return (
     <div className={styles.environmentPanel} role='group' aria-label='环境与发展'>
       <div className={styles.panelHeader}>
-        <span className={styles.panelTitle}>环境与发展 · 海平面上升</span>
+        <span className={styles.panelTitle}>海平面上升</span>
         <Button
           variant='ghost'
           size='sm'
@@ -185,11 +185,13 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
         {seaLevelOverlayEnabled ? '淹没模拟图层已开启' : '在地球上查看淹没模拟'}
       </Button>
 
-      {seaLevelFacts.map(fact => (
-        <div key={fact} className={styles.fact}>
-          · {fact}
-        </div>
-      ))}
+      <ul className='m-0 list-disc pl-4'>
+        {seaLevelFacts.map(fact => (
+          <li key={fact} className={styles.fact}>
+            {fact}
+          </li>
+        ))}
+      </ul>
       <div className={styles.panelNote}>注：以上为教学模拟估算，未计入海堤防护等人工措施。</div>
     </div>
   )
