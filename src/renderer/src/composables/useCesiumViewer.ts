@@ -1275,7 +1275,7 @@ function createCesiumViewerController(
           return undefined
         }
         if (!attemptOptions.preserveDrawingBuffer) {
-          logger.warn('globe', '已放宽图形上下文选项以启动地球，截图可能无法保存当前画面')
+          logger.warn('globe', '已使用兼容图形选项启动地球', attemptOptions.id)
         }
         const rendererName = canvasRendererName(created.canvas)
         defaultMsaaSamples = created.scene.msaaSamples

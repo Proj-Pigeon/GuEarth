@@ -4,7 +4,8 @@ import { registerHooks } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { test } from 'vite-plus/test'
+import { ArcGISTiledElevationTerrainProvider } from 'cesium'
+import { test, vi } from 'vite-plus/test'
 
 import {
   MIRROR_POLICY_FALLBACK_TITLES,
@@ -73,6 +74,7 @@ registerHooks({
 
 const { useGlobeStore, resetGlobeStore } = await import('../src/renderer/src/stores/globe.ts')
 const { useFailureStore, resetFailureStore } = await import('../src/renderer/src/stores/failure.ts')
+const { terrainProviderFactory } = await import('../src/renderer/src/terrain/terrainRegistry.ts')
 
 test('mirror eligible providers cover the four overseas basemaps, satellite kind only for esri imagery', () => {
   assert.deepEqual(Object.keys(mirrorEligibleProviders).sort(), [
@@ -588,6 +590,37 @@ test('attachOriginTerrainFallback falls back on runtime tile failure and switche
   assert.equal(originCreations, 1)
   assert.equal(originCalls, 4)
   assert.equal(wrapped.getTileDataAvailable(4, 0, 0), false)
+})
+
+test('ArcGIS terrain never requests tile availability after falling back from the mirror', async t => {
+  const mirror = new ArcGISTiledElevationTerrainProvider()
+  mirror._hasAvailability = true
+  mirror.requestTileGeometry = () => Promise.reject(new Error('Mirror tile unavailable'))
+  const origin = new ArcGISTiledElevationTerrainProvider()
+  origin._hasAvailability = true
+  const originTile = {}
+  origin.requestTileGeometry = () => {
+    assert.equal(origin._hasAvailability, false)
+    return Promise.resolve(originTile)
+  }
+  const fromUrl = vi.spyOn(ArcGISTiledElevationTerrainProvider, 'fromUrl')
+  fromUrl.mockImplementation(url =>
+    Promise.resolve(url === EDGEONE_ARCGIS_TERRAIN_URL ? mirror : origin)
+  )
+  t.onTestFinished(() => {
+    fromUrl.mockRestore()
+    resetGlobeStore()
+  })
+  useGlobeStore.setState({ tileMirrorMode: 'on', activeMirrorEndpoint: 'edgeone' })
+
+  const terrain = await terrainProviderFactory('arcgis-terrain')()
+  assert.equal(terrain, mirror)
+  assert.equal(mirror._hasAvailability, false)
+  assert.equal(await terrain.requestTileGeometry(0, 0, 0), originTile)
+  assert.equal(await terrain.requestTileGeometry(1, 0, 0), originTile)
+  assert.equal(await terrain.requestTileGeometry(0, 0, 1), originTile)
+  assert.equal(terrain.getTileDataAvailable(0, 0, 1), undefined)
+  assert.equal(fromUrl.mock.calls.length, 2)
 })
 
 test('TileMirrorRouter ignores stale mirror failures after a mode switch', () => {

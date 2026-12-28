@@ -1,3 +1,5 @@
+import { Rectangle } from 'cesium'
+
 export type PressureBeltKind = 'low' | 'high'
 
 export interface PressureBeltSpec {
@@ -172,16 +174,9 @@ export function windBeltLatitude(spec: WindBeltSpec, month: number): number {
   return (beltCenterById(spec.fromBeltId, month) + beltCenterById(spec.toBeltId, month)) / 2
 }
 
-export function beltRingDegrees(spec: PressureBeltSpec, month: number): number[] {
+export function beltRectangle(spec: PressureBeltSpec, month: number): Rectangle {
   const center = beltCenter(spec, month)
   const south = Math.max(-89.5, center - spec.halfWidth)
   const north = Math.min(89.5, center + spec.halfWidth)
-  const ring: number[] = []
-  for (let lon = -180; lon <= 180; lon += 30) {
-    ring.push(lon, south)
-  }
-  for (let lon = 180; lon >= -180; lon -= 30) {
-    ring.push(lon, north)
-  }
-  return ring
+  return Rectangle.fromDegrees(-180, south, 180, north)
 }

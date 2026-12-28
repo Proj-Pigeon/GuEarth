@@ -55,6 +55,7 @@ import type { TeachingScene } from '../../../preload'
 
 const MAX_RECORD_STEPS = 12
 const TERRAIN_TOOL_DEADLINE_MS = 6000
+const VIEW_CAPTURE_TIMEOUT_MS = 1500
 
 export interface GlobeToolsBridge {
   getViewer: () => Cesium.Viewer | undefined
@@ -820,20 +821,47 @@ export function registerGlobeTools(bridge: GlobeToolsBridge): void {
         }
       }
       const loadStart = Date.now()
-      while (!current.scene.globe.tilesLoaded && Date.now() - loadStart < 3000) {
+      while (
+        !current.isDestroyed() &&
+        !current.scene.globe.tilesLoaded &&
+        Date.now() - loadStart < 3000
+      ) {
         await new Promise(resolve => {
           setTimeout(resolve, 100)
         })
       }
-      const scale = Math.min(1, 1280 / Math.max(canvas.width, canvas.height))
+      if (current.isDestroyed()) {
+        return { error: '地球尚未就绪' }
+      }
       const offscreen = document.createElement('canvas')
-      offscreen.width = Math.max(1, Math.round(canvas.width * scale))
-      offscreen.height = Math.max(1, Math.round(canvas.height * scale))
       const context = offscreen.getContext('2d')
       if (!context) {
         return { error: '截图失败' }
       }
-      context.drawImage(canvas, 0, 0, offscreen.width, offscreen.height)
+      const scene = current.scene
+      const captured = await new Promise<boolean>(resolve => {
+        const stopListening = scene.postRender.addEventListener(() => {
+          stopListening()
+          clearTimeout(timeout)
+          const scale = Math.min(1, 1280 / Math.max(canvas.width, canvas.height))
+          offscreen.width = Math.max(1, Math.round(canvas.width * scale))
+          offscreen.height = Math.max(1, Math.round(canvas.height * scale))
+          try {
+            context.drawImage(canvas, 0, 0, offscreen.width, offscreen.height)
+            resolve(true)
+          } catch {
+            resolve(false)
+          }
+        })
+        const timeout = setTimeout(() => {
+          stopListening()
+          resolve(false)
+        }, VIEW_CAPTURE_TIMEOUT_MS)
+        scene.requestRender()
+      })
+      if (!captured || current.isDestroyed()) {
+        return { error: '截图失败' }
+      }
       const image = offscreen.toDataURL('image/jpeg', 0.85)
       if (!image.startsWith('data:image/')) {
         return { error: '截图失败' }
