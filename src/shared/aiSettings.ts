@@ -43,6 +43,10 @@ export const AI_LOCAL_ASR_MODEL_IDS: readonly AiLocalAsrModelId[] = [
   'whisper-small-int8'
 ]
 
+export function isLocalAsrModelId(value: unknown): value is AiLocalAsrModelId {
+  return typeof value === 'string' && (AI_LOCAL_ASR_MODEL_IDS as readonly string[]).includes(value)
+}
+
 export function defaultAsrSettings(): AiAsrSettings {
   return {
     mode: 'cloud',

@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto'
 
 import { ALIYUN_ASR_REALTIME_MODEL, ALIYUN_ASR_SYNC_MODEL } from '../../../shared/aiSettings'
 import { buildBailianVocabulary } from './geographyHotwords'
-import { AsrProviderError, extractAsrErrorMessage, normalizeAsrBaseUrl } from './types'
+import {
+  AsrProviderError,
+  extractAsrErrorMessage,
+  normalizeAsrBaseUrl,
+  readResponseText
+} from './types'
 import type {
   AsrAudioPayload,
   AsrSpeechProvider,
@@ -20,6 +25,7 @@ const MAX_DURATION_MS = 300_000
 const MAX_ENCODED_AUDIO_BYTES = 10 * 1024 * 1024
 const MAX_PENDING_REALTIME_BYTES = 2 * 1024 * 1024
 const REALTIME_START_TIMEOUT_MS = 10_000
+const REALTIME_WS_FINISH_GRACE_MS = 8000
 const REALTIME_FINISH_TIMEOUT_MS = 20_000
 
 interface AliyunSpeechResponse {
@@ -122,6 +128,9 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
   private failure?: Error
   private startTimer?: NodeJS.Timeout
   private finishTimer?: NodeJS.Timeout
+  private finishSignal?: AbortSignal
+  private detachFinishAbort?: () => void
+  private finishDeadlineExceeded = false
   private finishPromise?: Promise<AsrTranscriptResult>
   private finishResolve?: (value: AsrTranscriptResult) => void
   private finishReject?: (error: Error) => void
@@ -226,22 +235,59 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
     this.pendingBytes += copy.byteLength
   }
 
-  finish(durationMs: number): Promise<AsrTranscriptResult> {
+  finish(durationMs: number, signal?: AbortSignal): Promise<AsrTranscriptResult> {
     if (this.finishPromise) {
       return this.finishPromise
     }
     this.audioDurationMs = Math.max(0, Math.round(durationMs))
     this.finishRequested = true
+    const signals: AbortSignal[] = [AbortSignal.timeout(REALTIME_FINISH_TIMEOUT_MS)]
+    if (this.options.signal) {
+      signals.push(this.options.signal)
+    }
+    if (signal) {
+      signals.push(signal)
+    }
+    const finishSignal = signals.length === 1 ? signals[0] : AbortSignal.any(signals)
+    this.finishSignal = finishSignal
+
     this.finishPromise = new Promise<AsrTranscriptResult>((resolve, reject) => {
       this.finishResolve = resolve
       this.finishReject = reject
+      const onFinishAbort = (): void => {
+        this.finishDeadlineExceeded = true
+        const cancelled = Boolean(this.options.signal?.aborted)
+        const error = new AsrProviderError(
+          cancelled ? 'ABORTED' : 'REQUEST_FAILED',
+          cancelled ? '语音识别已取消' : '阿里云百炼实时识别结果超时'
+        )
+        if (!this.failure && !this.finished) {
+          this.fail(error)
+          return
+        }
+        if (this.finishReject) {
+          const pendingReject = this.finishReject
+          this.finishResolve = undefined
+          this.finishReject = undefined
+          this.recordedPcmChunks.length = 0
+          pendingReject(error)
+        }
+      }
+      if (finishSignal.aborted) {
+        onFinishAbort()
+        return
+      }
+      finishSignal.addEventListener('abort', onFinishAbort, { once: true })
+      this.detachFinishAbort = () => {
+        finishSignal.removeEventListener('abort', onFinishAbort)
+      }
       if (this.failure || this.finished) {
         void this.settle()
         return
       }
       this.finishTimer = setTimeout(() => {
         this.fail(new AsrProviderError('REQUEST_FAILED', '阿里云百炼实时识别结果超时'))
-      }, REALTIME_FINISH_TIMEOUT_MS)
+      }, REALTIME_WS_FINISH_GRACE_MS)
       if (this.started) {
         this.sendFinish()
       }
@@ -423,7 +469,11 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
     this.finishReject = undefined
     const failure = this.failure
     if (failure) {
-      const isAbort = failure instanceof AsrProviderError && failure.code === 'ABORTED'
+      const fallbackSignal = this.finishSignal ?? this.options.signal
+      const isAbort =
+        (failure instanceof AsrProviderError && failure.code === 'ABORTED') ||
+        this.finishDeadlineExceeded ||
+        Boolean(fallbackSignal?.aborted)
       if (!isAbort && this.recordedPcmChunks.length > 0 && !this.options.allowEmpty) {
         try {
           const wav = encodePcm16WavChunks(this.recordedPcmChunks, ASR_SAMPLE_RATE_HZ)
@@ -435,19 +485,35 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
               mimeType: 'audio/wav',
               sampleRateHz: ASR_SAMPLE_RATE_HZ
             },
-            this.options.signal
+            fallbackSignal
           )
+          this.detachFinishAbort?.()
+          this.detachFinishAbort = undefined
           this.recordedPcmChunks.length = 0
           resolve(fallback)
           return
-        } catch {
-          void 0
+        } catch (fallbackError) {
+          if (this.finishDeadlineExceeded || fallbackSignal?.aborted) {
+            this.detachFinishAbort?.()
+            this.detachFinishAbort = undefined
+            this.recordedPcmChunks.length = 0
+            reject(
+              fallbackError instanceof AsrProviderError
+                ? fallbackError
+                : new AsrProviderError('REQUEST_FAILED', '阿里云百炼实时识别结果超时')
+            )
+            return
+          }
         }
       }
+      this.detachFinishAbort?.()
+      this.detachFinishAbort = undefined
       this.recordedPcmChunks.length = 0
       reject(failure)
       return
     }
+    this.detachFinishAbort?.()
+    this.detachFinishAbort = undefined
     this.recordedPcmChunks.length = 0
     const text = this.fullTranscript()
     if (!text && !this.options.allowEmpty) {
@@ -618,7 +684,7 @@ export class AliyunBailianAsrProvider implements AsrSpeechProvider {
         signal: options.signal
       }
     )
-    const raw = await response.text()
+    const raw = await readResponseText(response, options.signal)
     if (!response.ok) {
       const detail = extractAsrErrorMessage(raw, this.apiKey)
       throw new AsrProviderError(

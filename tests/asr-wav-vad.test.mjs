@@ -130,3 +130,30 @@ test('UtteranceSegmenter flushTail returns buffered audio and voice detection st
   assert.equal(validTail.voiceDetected, true)
   assert.equal(segmenter.flushTail(), null)
 })
+
+test('UtteranceSegmenter discards max-duration buffer when speech duration is below minSpeechMs', () => {
+  const segmenter = new UtteranceSegmenter({
+    sampleRateHz: 16_000,
+    minSpeechMs: 250,
+    silenceSplitMs: 400,
+    maxSegmentMs: 500,
+    preRollMs: 0
+  })
+  const frame100ms = new Float32Array(1600).fill(0.05)
+
+  assert.equal(segmenter.pushSamples(frame100ms, true), null)
+  assert.equal(segmenter.pushSamples(frame100ms, false), null)
+  assert.equal(segmenter.pushSamples(frame100ms, false), null)
+  assert.equal(segmenter.pushSamples(frame100ms, false), null)
+  assert.equal(segmenter.pushSamples(frame100ms, false), null)
+  assert.equal(segmenter.flushTail(), null)
+
+  assert.equal(segmenter.pushSamples(frame100ms, true), null)
+  assert.equal(segmenter.pushSamples(frame100ms, true), null)
+  assert.equal(segmenter.pushSamples(frame100ms, true), null)
+  assert.equal(segmenter.pushSamples(frame100ms, false), null)
+  const emitted = segmenter.pushSamples(frame100ms, false)
+  assert.ok(emitted)
+  assert.equal(emitted.index, 0)
+  assert.equal(emitted.durationMs, 500)
+})

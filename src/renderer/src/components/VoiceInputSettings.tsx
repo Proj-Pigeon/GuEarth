@@ -269,18 +269,29 @@ export function VoiceInputSettings({
       ? 'standalone'
       : value.reuseProviderId
         ? `reuse:${value.reuseProviderId}`
-        : 'standalone'
+        : undefined
 
-  const sourceOptions = useMemo(
-    () => [
-      ...providers.map(provider => ({
+  const sourceOptions = useMemo(() => {
+    const items: { value: string; label: string; disabled?: boolean }[] = providers.map(
+      provider => ({
         value: `reuse:${provider.id}`,
         label: `复用：${provider.name}`
-      })),
-      { value: 'standalone', label: '独立配置' }
-    ],
-    [providers]
-  )
+      })
+    )
+    if (
+      value.credentialSource === 'reuse' &&
+      value.reuseProviderId &&
+      !providers.some(provider => provider.id === value.reuseProviderId)
+    ) {
+      items.push({
+        value: `reuse:${value.reuseProviderId}`,
+        label: '原复用服务商（已删除，请重新选择）',
+        disabled: true
+      })
+    }
+    items.push({ value: 'standalone', label: '独立配置' })
+    return items
+  }, [providers, value.credentialSource, value.reuseProviderId])
 
   const localModels = useMemo(() => localStatus?.models ?? FALLBACK_LOCAL_MODELS, [localStatus])
 
@@ -554,6 +565,7 @@ export function VoiceInputSettings({
               value={sourceSelectValue}
               className={styles.controlFill}
               disabled={disabled}
+              placeholder='请选择要复用的 AI 服务商或独立配置'
               options={sourceOptions}
               aria-label='语音凭证来源'
               onChange={handleSourceChange}
@@ -834,9 +846,13 @@ export function VoiceInputSettings({
               aria-valuenow={Math.round(micLevel * 100)}
             >
               <div
-                className={styles.meterFill}
+                className={styles.meterSegments}
                 style={{ clipPath: `inset(0 ${100 - Math.round(micLevel * 100)}% 0 0)` }}
-              />
+              >
+                <span className={styles.meterZoneSafe} />
+                <span className={styles.meterZoneWarn} />
+                <span className={styles.meterZonePeak} />
+              </div>
             </div>
           </div>
         </div>

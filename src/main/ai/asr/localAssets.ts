@@ -12,7 +12,7 @@ import {
   stat,
   writeFile
 } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 import { net } from 'electron'
@@ -37,6 +37,12 @@ const runFile = promisify(execFile)
 const MAX_REDIRECTS = 6
 const STAMP_FILE = '.stamp.json'
 export const LOCAL_DOWNLOAD_PROGRESS_INTERVAL_MS = 120
+
+function assertNotAborted(signal: AbortSignal): void {
+  if (signal.aborted) {
+    throw new Error('下载已取消')
+  }
+}
 
 export interface LocalDownloadProgress {
   modelId: AiLocalAsrModelId
@@ -95,7 +101,14 @@ export function asrRuntimeDir(userDataPath: string): string {
 }
 
 export function asrModelDir(userDataPath: string, modelId: AiLocalAsrModelId): string {
-  return join(asrRootDir(userDataPath), 'models', modelId)
+  const spec = findLocalAsrModelSpec(modelId)
+  const modelsRoot = resolve(asrRootDir(userDataPath), 'models')
+  const targetDir = resolve(modelsRoot, spec.id)
+  const rel = relative(modelsRoot, targetDir)
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+    throw new Error(`非法的本地语音模型路径：${String(modelId)}`)
+  }
+  return targetDir
 }
 
 async function stampValid(
@@ -173,18 +186,23 @@ async function downloadAndVerifyFile(
   if (!isApprovedAsrDownloadUrl(url)) {
     throw new Error(`拒绝下载未经验证的地址：${url}`)
   }
+  assertNotAborted(signal)
   const partPath = `${destination}.part`
   await rm(partPath, { force: true })
+  assertNotAborted(signal)
   const hash = createHash('sha256')
   const writer = createWriteStream(partPath)
+  let earlyStreamError: Error | null = null
+  const captureEarlyError = (error: Error): void => {
+    earlyStreamError = error
+  }
+  writer.on('error', captureEarlyError)
   let received = 0
 
   try {
-    await new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolvePromise, rejectPromise) => {
       let settled = false
       let redirectCount = 0
-      const request = net.request({ url, redirect: 'manual' })
-      request.setHeader('User-Agent', 'GuEarth-ASR-Fetch')
 
       const fail = (error: Error): void => {
         if (settled) {
@@ -197,7 +215,8 @@ async function downloadAndVerifyFile(
         } catch {
           void 0
         }
-        reject(error)
+        writer.destroy()
+        rejectPromise(error)
       }
 
       const succeed = (): void => {
@@ -206,11 +225,23 @@ async function downloadAndVerifyFile(
         }
         settled = true
         signal.removeEventListener('abort', onAbort)
-        resolve()
+        resolvePromise()
       }
 
       const onAbort = (): void => {
         fail(new Error('下载已取消'))
+      }
+
+      const request = net.request({ url, redirect: 'manual' })
+      request.setHeader('User-Agent', 'GuEarth-ASR-Fetch')
+
+      writer.off('error', captureEarlyError)
+      writer.on('error', error => {
+        fail(error instanceof Error ? error : new Error(String(error)))
+      })
+      if (earlyStreamError) {
+        fail(earlyStreamError)
+        return
       }
 
       if (signal.aborted) {
@@ -250,9 +281,6 @@ async function downloadAndVerifyFile(
           fail(new Error(`下载失败（HTTP ${statusCode}）`))
           return
         }
-        writer.on('error', error => {
-          fail(error)
-        })
         response.on('data', (chunk: Buffer) => {
           if (settled || signal.aborted) {
             return
@@ -285,6 +313,7 @@ async function downloadAndVerifyFile(
       request.end()
     })
 
+    assertNotAborted(signal)
     const actualBytes = (await stat(partPath)).size
     if (expectedBytes > 0 && actualBytes !== expectedBytes) {
       throw new Error(`文件大小校验失败（期望 ${expectedBytes}，实际 ${actualBytes}）`)
@@ -293,6 +322,7 @@ async function downloadAndVerifyFile(
     if (digest !== expectedSha256) {
       throw new Error('文件 SHA-256 校验失败，已丢弃损坏文件')
     }
+    assertNotAborted(signal)
     await rm(destination, { force: true })
     await rename(partPath, destination)
   } catch (error) {
@@ -302,17 +332,54 @@ async function downloadAndVerifyFile(
   }
 }
 
-async function copyDirectoryContents(sourceDir: string, targetDir: string): Promise<void> {
+async function copyDirectoryContents(
+  sourceDir: string,
+  targetDir: string,
+  signal: AbortSignal
+): Promise<void> {
+  assertNotAborted(signal)
   await mkdir(targetDir, { recursive: true })
   const entries = await readdir(sourceDir, { withFileTypes: true })
   for (const entry of entries) {
+    assertNotAborted(signal)
     const from = join(sourceDir, entry.name)
     const to = join(targetDir, entry.name)
     if (entry.isDirectory()) {
-      await copyDirectoryContents(from, to)
+      await copyDirectoryContents(from, to, signal)
     } else if (entry.isFile() || entry.isSymbolicLink()) {
       await copyFile(from, to)
     }
+  }
+}
+
+async function commitStagedDirectory(
+  sourceDir: string,
+  targetDir: string,
+  stamp: AssetStamp,
+  signal: AbortSignal,
+  requiredFiles: readonly string[] = []
+): Promise<void> {
+  assertNotAborted(signal)
+  const readyDir = `${sourceDir}-ready`
+  await rm(readyDir, { recursive: true, force: true })
+  await copyDirectoryContents(sourceDir, readyDir, signal)
+  assertNotAborted(signal)
+  for (const fileName of requiredFiles) {
+    if (!existsSync(join(readyDir, fileName))) {
+      throw new Error(`模型文件缺失：${fileName}`)
+    }
+  }
+  assertNotAborted(signal)
+  await writeFile(join(readyDir, STAMP_FILE), JSON.stringify(stamp, null, 2), 'utf8')
+  assertNotAborted(signal)
+  await mkdir(dirname(targetDir), { recursive: true })
+  await rm(targetDir, { recursive: true, force: true })
+  try {
+    assertNotAborted(signal)
+    await rename(readyDir, targetDir)
+  } catch (error) {
+    await rm(targetDir, { recursive: true, force: true }).catch(() => {})
+    throw error
   }
 }
 
@@ -335,11 +402,25 @@ async function findNestedDirectory(
   return null
 }
 
-async function extractTarBz2(archivePath: string, destinationDir: string): Promise<void> {
+async function extractTarBz2(
+  archivePath: string,
+  destinationDir: string,
+  signal: AbortSignal
+): Promise<void> {
+  assertNotAborted(signal)
   await mkdir(destinationDir, { recursive: true })
-  await runFile(tarCommand(), ['-xf', archivePath, '-C', destinationDir], {
-    windowsHide: true
-  })
+  try {
+    await runFile(tarCommand(), ['-xf', archivePath, '-C', destinationDir], {
+      windowsHide: true,
+      signal
+    })
+  } catch (error) {
+    if (signal.aborted) {
+      throw new Error('下载已取消', { cause: error })
+    }
+    throw error
+  }
+  assertNotAborted(signal)
 }
 
 async function installRuntime(
@@ -378,20 +459,19 @@ async function installRuntime(
       totalBytes
     })
     const extractDir = join(workDir, 'out')
-    await extractTarBz2(archivePath, extractDir)
+    await extractTarBz2(archivePath, extractDir, signal)
     const libDir = await findNestedDirectory(extractDir, runtime.cApiLibraryName)
     if (!libDir) {
       throw new Error(`运行时压缩包中未找到 ${runtime.cApiLibraryName}`)
     }
-    const targetDir = asrRuntimeDir(userDataPath)
-    await rm(targetDir, { recursive: true, force: true })
-    await copyDirectoryContents(libDir, targetDir)
     const stamp: AssetStamp = {
       version: SHERPA_ONNX_VERSION,
       sha256: runtime.archiveSha256,
       files: [runtime.cApiLibraryName]
     }
-    await writeFile(join(targetDir, STAMP_FILE), JSON.stringify(stamp, null, 2), 'utf8')
+    await commitStagedDirectory(libDir, asrRuntimeDir(userDataPath), stamp, signal, [
+      runtime.cApiLibraryName
+    ])
   } finally {
     await rm(workDir, { recursive: true, force: true }).catch(() => {})
   }
@@ -429,30 +509,24 @@ async function installModel(
       )
       onProgress({ modelId: spec.id, phase: 'extracting', receivedBytes: totalBytes, totalBytes })
       const extractDir = join(workDir, 'out')
-      await extractTarBz2(archivePath, extractDir)
+      await extractTarBz2(archivePath, extractDir, signal)
       const modelSourceDir = await findNestedDirectory(extractDir, spec.requiredFiles[0])
       if (!modelSourceDir) {
         throw new Error(`模型压缩包中未找到 ${spec.requiredFiles[0]}`)
-      }
-      await rm(targetDir, { recursive: true, force: true })
-      await copyDirectoryContents(modelSourceDir, targetDir)
-      for (const fileName of spec.requiredFiles) {
-        if (!existsSync(join(targetDir, fileName))) {
-          throw new Error(`模型文件缺失：${fileName}`)
-        }
       }
       const stamp: AssetStamp = {
         version: SHERPA_ONNX_VERSION,
         sha256: spec.source.archiveSha256,
         files: [...spec.requiredFiles]
       }
-      await writeFile(join(targetDir, STAMP_FILE), JSON.stringify(stamp, null, 2), 'utf8')
+      await commitStagedDirectory(modelSourceDir, targetDir, stamp, signal, spec.requiredFiles)
       return
     }
     const stagingDir = join(workDir, 'files')
     await mkdir(stagingDir, { recursive: true })
     let completed = 0
     for (const entry of spec.source.files) {
+      assertNotAborted(signal)
       const destination = join(stagingDir, entry.fileName)
       const offset = baseBytes + completed
       await downloadAndVerifyFile(
@@ -472,24 +546,27 @@ async function installModel(
       )
       completed += entry.bytes
     }
+    assertNotAborted(signal)
     onProgress({ modelId: spec.id, phase: 'verifying', receivedBytes: totalBytes, totalBytes })
-    await rm(targetDir, { recursive: true, force: true })
-    await copyDirectoryContents(stagingDir, targetDir)
     const stamp: AssetStamp = {
       version: SHERPA_ONNX_VERSION,
       sha256: spec.source.files.map(item => item.sha256).join(':'),
       files: [...spec.requiredFiles]
     }
-    await writeFile(join(targetDir, STAMP_FILE), JSON.stringify(stamp, null, 2), 'utf8')
+    await commitStagedDirectory(stagingDir, targetDir, stamp, signal, spec.requiredFiles)
   } finally {
     await rm(workDir, { recursive: true, force: true }).catch(() => {})
   }
 }
 
+interface ActiveDownloadTask {
+  controller: AbortController
+  progress: AiLocalAsrActiveDownload
+}
+
 export class LocalAsrAssetManager {
   private readonly userDataPath: string
-  private activeAbort: AbortController | null = null
-  private activeDownload: AiLocalAsrActiveDownload | null = null
+  private activeTask: ActiveDownloadTask | null = null
 
   constructor(userDataPath: string) {
     this.userDataPath = userDataPath
@@ -499,13 +576,12 @@ export class LocalAsrAssetManager {
     const base = await getLocalAsrStatus(this.userDataPath)
     return {
       ...base,
-      activeDownload: this.activeDownload ? { ...this.activeDownload } : null
+      activeDownload: this.activeTask ? { ...this.activeTask.progress } : null
     }
   }
 
   cancelDownload(): void {
-    this.activeAbort?.abort()
-    this.activeAbort = null
+    this.activeTask?.controller.abort()
   }
 
   async resolveReadyPaths(modelId: AiLocalAsrModelId): Promise<{
@@ -540,7 +616,7 @@ export class LocalAsrAssetManager {
     modelId: AiLocalAsrModelId,
     onProgress: (progress: LocalDownloadProgress) => void
   ): Promise<AiLocalAsrStatus> {
-    if (this.activeAbort) {
+    if (this.activeTask) {
       throw new Error('已有本地模型正在下载中')
     }
     const runtime = sherpaRuntimeBuildFor()
@@ -548,30 +624,45 @@ export class LocalAsrAssetManager {
       throw new Error(`当前平台（${currentPlatformKey()}）暂不支持本地语音模型`)
     }
     const spec = findLocalAsrModelSpec(modelId)
-    const needRuntime = !(await isRuntimeInstalled(this.userDataPath, runtime))
-    const needModel = !(await isModelInstalled(this.userDataPath, modelId))
-    const totalBytes = (needRuntime ? runtime.archiveBytes : 0) + (needModel ? spec.sizeBytes : 0)
     const controller = new AbortController()
-    this.activeAbort = controller
-    const initialProgress: LocalDownloadProgress = {
-      modelId,
-      phase: 'downloading',
-      receivedBytes: 0,
-      totalBytes
+    const task: ActiveDownloadTask = {
+      controller,
+      progress: {
+        modelId: spec.id,
+        phase: 'downloading',
+        receivedBytes: 0,
+        totalBytes: spec.sizeBytes
+      }
     }
-    this.activeDownload = initialProgress
-    const reportProgress = createDownloadProgressThrottle(progress => {
-      this.activeDownload = { ...progress }
-      onProgress(progress)
-    })
-    reportProgress(initialProgress)
+    this.activeTask = task
     try {
+      assertNotAborted(controller.signal)
+      const needRuntime = !(await isRuntimeInstalled(this.userDataPath, runtime))
+      assertNotAborted(controller.signal)
+      const needModel = !(await isModelInstalled(this.userDataPath, spec.id))
+      assertNotAborted(controller.signal)
+      const totalBytes = (needRuntime ? runtime.archiveBytes : 0) + (needModel ? spec.sizeBytes : 0)
+      const initialProgress: LocalDownloadProgress = {
+        modelId: spec.id,
+        phase: 'downloading',
+        receivedBytes: 0,
+        totalBytes
+      }
+      task.progress = { ...initialProgress }
+      const reportProgress = createDownloadProgressThrottle(progress => {
+        if (this.activeTask !== task || controller.signal.aborted) {
+          return
+        }
+        task.progress = { ...progress }
+        onProgress(progress)
+      })
+      reportProgress(initialProgress)
       let baseBytes = 0
       if (needRuntime) {
         await installRuntime(
           this.userDataPath,
           runtime,
-          modelId,
+          spec.id,
           controller.signal,
           baseBytes,
           totalBytes,
@@ -589,17 +680,18 @@ export class LocalAsrAssetManager {
           reportProgress
         )
       }
+      assertNotAborted(controller.signal)
       return await getLocalAsrStatus(this.userDataPath)
     } finally {
-      if (this.activeAbort === controller) {
-        this.activeAbort = null
+      if (this.activeTask === task) {
+        this.activeTask = null
       }
-      this.activeDownload = null
     }
   }
 
   async deleteModel(modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> {
-    await rm(asrModelDir(this.userDataPath, modelId), { recursive: true, force: true })
+    const spec = findLocalAsrModelSpec(modelId)
+    await rm(asrModelDir(this.userDataPath, spec.id), { recursive: true, force: true })
     const status = await this.status()
     if (status.models.every(model => !model.installed)) {
       await rm(asrRuntimeDir(this.userDataPath), { recursive: true, force: true })

@@ -190,6 +190,49 @@ test('AliyunBailianAsrProvider falls back to HTTP when WebSocket fails', async (
   )
 })
 
+test('AliyunBailianAsrProvider finish deadline aborts stalled HTTP fallback body read', async () => {
+  let bodyCanceled = false
+  let fetchSignalAborted = false
+  const provider = new AliyunBailianAsrProvider({
+    id: 'aliyun-timeout',
+    apiKey: 'sk-test',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    realtimeStreaming: true,
+    fetchImpl: async (_url, init) => {
+      init?.signal?.addEventListener('abort', () => {
+        fetchSignalAborted = true
+      })
+      const stream = new ReadableStream({
+        cancel() {
+          bodyCanceled = true
+        }
+      })
+      return new Response(stream, { status: 200 })
+    },
+    webSocketFactory: () => ({
+      send: () => {},
+      close: () => {},
+      onOpen: () => {},
+      onMessage: () => {},
+      onError: cb => queueMicrotask(cb),
+      onClose: () => {}
+    })
+  })
+
+  const session = provider.createRealtimeSession({
+    hotwords: [],
+    language: 'zh',
+    onTranscript: () => {}
+  })
+  session.appendPcm16(new Uint8Array(3200))
+  await assert.rejects(
+    session.finish(200, AbortSignal.timeout(40)),
+    error => error instanceof AsrProviderError
+  )
+  assert.equal(fetchSignalAborted, true)
+  assert.equal(bodyCanceled, true)
+})
+
 test('OpenAiCompatibleAsrProvider sends multipart audio with hotword prompt', async () => {
   let capturedForm = null
   let capturedUrl = ''

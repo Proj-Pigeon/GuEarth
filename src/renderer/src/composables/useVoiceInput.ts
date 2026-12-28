@@ -21,15 +21,102 @@ export function formatRecordingDuration(elapsedMs: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 }
 
-export function joinTranscriptText(prefix: string, transcript: string, suffix: string): string {
+export interface TranscriptInsertionState {
+  prefix: string
+  inserted: string
+  suffix: string
+  fullText: string
+}
+
+export function buildTranscriptInsertion(
+  prefix: string,
+  transcript: string,
+  suffix: string
+): TranscriptInsertionState {
   if (!transcript) {
-    return `${prefix}${suffix}`
+    const fullText = `${prefix}${suffix}`
+    return { prefix, inserted: '', suffix, fullText }
   }
   const needsLeadingSpace =
     prefix.length > 0 && /[A-Za-z0-9]$/.test(prefix) && /^[A-Za-z0-9]/.test(transcript)
   const needsTrailingSpace =
     suffix.length > 0 && /[A-Za-z0-9]$/.test(transcript) && /^[A-Za-z0-9]/.test(suffix)
-  return `${prefix}${needsLeadingSpace ? ' ' : ''}${transcript}${needsTrailingSpace ? ' ' : ''}${suffix}`
+  const inserted = `${needsLeadingSpace ? ' ' : ''}${transcript}${needsTrailingSpace ? ' ' : ''}`
+  return {
+    prefix,
+    inserted,
+    suffix,
+    fullText: `${prefix}${inserted}${suffix}`
+  }
+}
+
+export function joinTranscriptText(prefix: string, transcript: string, suffix: string): string {
+  return buildTranscriptInsertion(prefix, transcript, suffix).fullText
+}
+
+export function reconcileTranscriptEdit(
+  state: TranscriptInsertionState,
+  currentText: string
+): { prefix: string; suffix: string } {
+  if (currentText === state.fullText) {
+    return { prefix: state.prefix, suffix: state.suffix }
+  }
+  const rangeStart = state.prefix.length
+  const rangeEnd = rangeStart + state.inserted.length
+  let commonPre = 0
+  const maxPre = Math.min(currentText.length, state.fullText.length)
+  while (commonPre < maxPre && currentText[commonPre] === state.fullText[commonPre]) {
+    commonPre += 1
+  }
+  let commonSuf = 0
+  const maxSuf = Math.min(currentText.length - commonPre, state.fullText.length - commonPre)
+  while (
+    commonSuf < maxSuf &&
+    currentText[currentText.length - 1 - commonSuf] ===
+      state.fullText[state.fullText.length - 1 - commonSuf]
+  ) {
+    commonSuf += 1
+  }
+  if (commonPre >= rangeEnd) {
+    return {
+      prefix: state.prefix,
+      suffix: currentText.slice(rangeEnd)
+    }
+  }
+  const tailFromRangeStart = state.fullText.length - rangeStart
+  if (commonSuf >= tailFromRangeStart) {
+    return {
+      prefix: currentText.slice(0, currentText.length - tailFromRangeStart),
+      suffix: state.suffix
+    }
+  }
+  if (state.inserted.length > 0) {
+    let bestIndex = -1
+    let searchFrom = 0
+    while (searchFrom <= currentText.length - state.inserted.length) {
+      const found = currentText.indexOf(state.inserted, searchFrom)
+      if (found === -1) {
+        break
+      }
+      if (bestIndex === -1 || Math.abs(found - rangeStart) < Math.abs(bestIndex - rangeStart)) {
+        bestIndex = found
+      }
+      searchFrom = found + 1
+    }
+    if (bestIndex !== -1) {
+      return {
+        prefix: currentText.slice(0, bestIndex),
+        suffix: currentText.slice(bestIndex + state.inserted.length)
+      }
+    }
+  }
+  const nextPrefixEnd = Math.min(commonPre, rangeStart)
+  const keptSuffixLen = Math.min(commonSuf, state.suffix.length)
+  const nextSuffixStart = Math.max(nextPrefixEnd, currentText.length - keptSuffixLen)
+  return {
+    prefix: currentText.slice(0, nextPrefixEnd),
+    suffix: currentText.slice(nextSuffixStart)
+  }
 }
 
 export interface UseVoiceInputOptions {
@@ -65,15 +152,19 @@ export function useVoiceInput({
 
   const phaseRef = useRef<VoiceInputPhase>('idle')
   phaseRef.current = phase
+  const startSeqRef = useRef(0)
   const sessionIdRef = useRef('')
   const streamingRef = useRef(false)
   const captureRef = useRef<VoiceCaptureController | null>(null)
   const segmenterRef = useRef<UtteranceSegmenter>(new UtteranceSegmenter())
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const startedAtRef = useRef(0)
-  const prefixRef = useRef('')
-  const suffixRef = useRef('')
-  const lastAppliedTextRef = useRef('')
+  const insertionRef = useRef<TranscriptInsertionState>({
+    prefix: '',
+    inserted: '',
+    suffix: '',
+    fullText: ''
+  })
   const committedRef = useRef('')
   const partialRef = useRef('')
   const getTextRef = useRef(getText)
@@ -94,14 +185,10 @@ export function useVoiceInput({
     committedRef.current = committed
     partialRef.current = partial
     const current = getTextRef.current()
-    if (current !== lastAppliedTextRef.current) {
-      prefixRef.current = current
-      suffixRef.current = ''
-    }
-    const combined = `${committed}${partial}`
-    const merged = joinTranscriptText(prefixRef.current, combined, suffixRef.current)
-    lastAppliedTextRef.current = merged
-    setTextRef.current(merged)
+    const { prefix, suffix } = reconcileTranscriptEdit(insertionRef.current, current)
+    const nextInsertion = buildTranscriptInsertion(prefix, `${committed}${partial}`, suffix)
+    insertionRef.current = nextInsertion
+    setTextRef.current(nextInsertion.fullText)
   }, [])
 
   const releaseCapture = useCallback(() => {
@@ -124,6 +211,7 @@ export function useVoiceInput({
     if (activePhase !== 'recording' && activePhase !== 'starting') {
       return
     }
+    startSeqRef.current += 1
     const sessionId = sessionIdRef.current
     const streaming = streamingRef.current
     const controller = captureRef.current
@@ -192,6 +280,7 @@ export function useVoiceInput({
       toast.warning('当前环境暂不支持语音输入')
       return
     }
+    const seq = ++startSeqRef.current
     setPhase('starting')
     setElapsedMs(0)
     committedRef.current = ''
@@ -200,30 +289,39 @@ export function useVoiceInput({
 
     const currentText = getTextRef.current()
     const selection = getSelection()
-    if (selection && selection.start >= 0 && selection.end <= currentText.length) {
-      prefixRef.current = currentText.slice(0, selection.start)
-      suffixRef.current = currentText.slice(selection.end)
-    } else {
-      prefixRef.current = currentText
-      suffixRef.current = ''
+    const initialPrefix =
+      selection && selection.start >= 0 && selection.end <= currentText.length
+        ? currentText.slice(0, selection.start)
+        : currentText
+    const initialSuffix =
+      selection && selection.start >= 0 && selection.end <= currentText.length
+        ? currentText.slice(selection.end)
+        : ''
+    insertionRef.current = {
+      prefix: initialPrefix,
+      inserted: '',
+      suffix: initialSuffix,
+      fullText: `${initialPrefix}${initialSuffix}`
     }
-    lastAppliedTextRef.current = currentText
 
     let startedSessionId = ''
     try {
       const started = await window.guEarth.ai.asr.startSession()
+      if (startSeqRef.current !== seq) {
+        void window.guEarth.ai.asr.cancelSession(started.sessionId).catch(() => {})
+        return
+      }
       startedSessionId = started.sessionId
       sessionIdRef.current = started.sessionId
       streamingRef.current = started.streaming
       const { microphoneDeviceId, microphoneLabel } = useAiStore.getState().settings.asr
       const controller = await startVoiceCapture(
         frame => {
-          const activeId = sessionIdRef.current
-          if (!activeId) {
+          if (startSeqRef.current !== seq || sessionIdRef.current !== started.sessionId) {
             return
           }
           if (streamingRef.current) {
-            window.guEarth.ai.asr.pushAudio(activeId, frame.pcm16)
+            window.guEarth.ai.asr.pushAudio(started.sessionId, frame.pcm16)
             return
           }
           const segment = segmenterRef.current.pushPcm16(
@@ -232,11 +330,24 @@ export function useVoiceInput({
             frame.isSpeech
           )
           if (segment) {
-            void window.guEarth.ai.asr.commitSegment(activeId, segment.index, segment.wavBytes)
+            void window.guEarth.ai.asr.commitSegment(
+              started.sessionId,
+              segment.index,
+              segment.wavBytes
+            )
           }
         },
         { microphoneDeviceId, microphoneLabel }
       )
+      if (startSeqRef.current !== seq) {
+        controller.stop()
+        if (sessionIdRef.current === startedSessionId) {
+          sessionIdRef.current = ''
+          streamingRef.current = false
+        }
+        void window.guEarth.ai.asr.cancelSession(startedSessionId).catch(() => {})
+        return
+      }
       captureRef.current = controller
       startedAtRef.current = Date.now()
       setPhase('recording')
@@ -249,10 +360,13 @@ export function useVoiceInput({
         }
       }, TIMER_INTERVAL_MS)
     } catch (error) {
-      releaseCapture()
       if (startedSessionId) {
         void window.guEarth.ai.asr.cancelSession(startedSessionId).catch(() => {})
       }
+      if (startSeqRef.current !== seq) {
+        return
+      }
+      releaseCapture()
       sessionIdRef.current = ''
       streamingRef.current = false
       setPhase('idle')
@@ -266,7 +380,10 @@ export function useVoiceInput({
 
   useEffect(
     () => () => {
+      startSeqRef.current += 1
       const activeId = sessionIdRef.current
+      sessionIdRef.current = ''
+      streamingRef.current = false
       releaseCapture()
       if (activeId && window.guEarth?.ai?.asr) {
         void window.guEarth.ai.asr.cancelSession(activeId).catch(() => {})

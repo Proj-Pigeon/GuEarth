@@ -131,8 +131,15 @@ export class AsrWorkerClient {
     if (this.worker && this.loadedModelId === modelId) {
       return
     }
+    this.loadedModelId = null
     await this.send<boolean>({ op: 'load', payload: options })
     this.loadedModelId = modelId
+  }
+
+  releaseSession(): void {
+    if (this.worker) {
+      this.scheduleIdleUnload()
+    }
   }
 
   async startStream(): Promise<void> {

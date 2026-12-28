@@ -1,4 +1,9 @@
-import { AsrProviderError, extractAsrErrorMessage, normalizeAsrBaseUrl } from './types'
+import {
+  AsrProviderError,
+  extractAsrErrorMessage,
+  normalizeAsrBaseUrl,
+  readResponseText
+} from './types'
 import type {
   AsrAudioPayload,
   AsrSpeechProvider,
@@ -112,7 +117,7 @@ export class DeepSeekAsrProvider implements AsrSpeechProvider {
       body: form,
       signal: options.signal
     })
-    const raw = await response.text()
+    const raw = await readResponseText(response, options.signal)
     if (!response.ok) {
       const hint = statusHint(response.status)
       const detail = extractAsrErrorMessage(raw, this.apiKey)

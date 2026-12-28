@@ -96,22 +96,17 @@ function normalizeProvider(value: unknown): AiProviderConfig | null {
   }
 }
 
-function normalizeAsrSettings(value: unknown, providers: AiProviderConfig[]): AiAsrSettings {
+function normalizeAsrSettings(value: unknown, _providers: AiProviderConfig[]): AiAsrSettings {
   const defaults = defaultAsrSettings()
   if (!isRecord(value)) {
     return defaults
   }
   const mode = asrModes.has(value.mode as AiAsrMode) ? (value.mode as AiAsrMode) : defaults.mode
-  let credentialSource = asrCredentialSources.has(value.credentialSource as AiAsrCredentialSource)
+  const credentialSource = asrCredentialSources.has(value.credentialSource as AiAsrCredentialSource)
     ? (value.credentialSource as AiAsrCredentialSource)
     : defaults.credentialSource
-  const rawReuseId = typeof value.reuseProviderId === 'string' ? value.reuseProviderId : ''
-  const reuseProviderId = providers.some(provider => provider.id === rawReuseId)
-    ? rawReuseId
-    : (providers[0]?.id ?? '')
-  if (credentialSource === 'reuse' && !reuseProviderId && providers.length === 0) {
-    credentialSource = 'reuse'
-  }
+  const reuseProviderId =
+    typeof value.reuseProviderId === 'string' ? value.reuseProviderId.trim().slice(0, 64) : ''
   const protocol = asrProtocols.has(value.protocol as AiAsrProtocol)
     ? (value.protocol as AiAsrProtocol)
     : defaults.protocol

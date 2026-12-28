@@ -63,8 +63,12 @@ registerHooks({
   }
 })
 
-const { formatRecordingDuration, joinTranscriptText } =
-  await import('../src/renderer/src/composables/useVoiceInput.ts')
+const {
+  buildTranscriptInsertion,
+  formatRecordingDuration,
+  joinTranscriptText,
+  reconcileTranscriptEdit
+} = await import('../src/renderer/src/composables/useVoiceInput.ts')
 const { resolveMicrophoneDeviceId } = await import('../src/renderer/src/lib/voiceCapture.ts')
 
 test('EoqComposer renders voice input controls without pulsing dots or sparkles', () => {
@@ -76,6 +80,12 @@ test('EoqComposer renders voice input controls without pulsing dots or sparkles'
   assert.ok(source.includes('voice.formattedDuration'))
   assert.ok(!source.includes('animate-pulse'))
   assert.ok(!source.includes('Sparkles'))
+  const css = readFileSync(
+    resolve('src/renderer/src/components/VoiceInputSettings.module.css'),
+    'utf8'
+  )
+  assert.ok(css.includes('meterSegments'))
+  assert.ok(!css.includes('linear-gradient'))
 })
 
 test('VoiceInputSettings exposes cloud reuse, standalone config, and all 4 local models', () => {
@@ -99,6 +109,12 @@ test('VoiceInputSettings exposes cloud reuse, standalone config, and all 4 local
   assert.ok(source.includes('local-download-done'))
   assert.ok(!source.includes('animate-pulse'))
   assert.ok(!source.includes('Sparkles'))
+  const css = readFileSync(
+    resolve('src/renderer/src/components/VoiceInputSettings.module.css'),
+    'utf8'
+  )
+  assert.ok(css.includes('meterSegments'))
+  assert.ok(!css.includes('linear-gradient'))
 })
 
 test('resolveMicrophoneDeviceId matches exact id, recovers by label, and falls back when missing', () => {
@@ -148,4 +164,22 @@ test('duration formatter and transcript merger produce expected output', () => {
   assert.equal(formatRecordingDuration(65_000), '01:05')
   assert.equal(joinTranscriptText('请帮我飞到', '珠穆朗玛峰', ''), '请帮我飞到珠穆朗玛峰')
   assert.equal(joinTranscriptText('Go to', 'Everest', 'now'), 'Go to Everest now')
+
+  const first = buildTranscriptInsertion('请飞到', '珠穆朗玛峰', '')
+  assert.equal(first.fullText, '请飞到珠穆朗玛峰')
+  const editedAfter = reconcileTranscriptEdit(first, '请飞到珠穆朗玛峰？')
+  const second = buildTranscriptInsertion(
+    editedAfter.prefix,
+    '珠穆朗玛峰海拔多少',
+    editedAfter.suffix
+  )
+  assert.equal(second.fullText, '请飞到珠穆朗玛峰海拔多少？')
+
+  const editedBefore = reconcileTranscriptEdit(second, '快带我飞到珠穆朗玛峰海拔多少？')
+  const third = buildTranscriptInsertion(
+    editedBefore.prefix,
+    '珠穆朗玛峰海拔8848米',
+    editedBefore.suffix
+  )
+  assert.equal(third.fullText, '快带我飞到珠穆朗玛峰海拔8848米？')
 })

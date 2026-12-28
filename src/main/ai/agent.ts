@@ -17,7 +17,6 @@ import type {
   AiContextCompressionResult,
   AiContextEntry,
   AiContextStats,
-  AiLocalAsrModelId,
   AiModelConfig,
   AiProviderConfig,
   AiSearchProviderConfig,
@@ -25,7 +24,7 @@ import type {
   AiTokenUsage,
   AiToolDefinition
 } from '../../preload'
-import { anthropicPromptCachingEnabled } from '../../shared/aiSettings'
+import { anthropicPromptCachingEnabled, isLocalAsrModelId } from '../../shared/aiSettings'
 import { readProviderKey } from '../keyVault'
 import { poiStatistics, searchPlaces } from './amap'
 import type { AsrSessionManager } from './asr/sessionManager'
@@ -2467,19 +2466,19 @@ export function registerAiIpcHandlers(
     })
     ipcMain.handle('ai:asr-local-status', () => asrManager.getLocalStatus())
     ipcMain.handle('ai:asr-local-download', (event, modelId: unknown) => {
-      if (typeof modelId !== 'string') {
+      if (!isLocalAsrModelId(modelId)) {
         throw new TypeError('无效的本地模型标识')
       }
-      return asrManager.downloadLocalModel(event.sender, modelId as AiLocalAsrModelId)
+      return asrManager.downloadLocalModel(event.sender, modelId)
     })
     ipcMain.handle('ai:asr-local-cancel-download', () => {
       asrManager.cancelLocalDownload()
     })
     ipcMain.handle('ai:asr-local-delete', (_event, modelId: unknown) => {
-      if (typeof modelId !== 'string') {
+      if (!isLocalAsrModelId(modelId)) {
         throw new TypeError('无效的本地模型标识')
       }
-      return asrManager.deleteLocalModel(modelId as AiLocalAsrModelId)
+      return asrManager.deleteLocalModel(modelId)
     })
   }
 }

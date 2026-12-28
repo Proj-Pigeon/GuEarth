@@ -28,7 +28,7 @@ export interface RealtimeAsrSessionOptions extends AsrTranscribeOptions {
 
 export interface RealtimeAsrSession {
   appendPcm16: (chunk: Uint8Array) => void
-  finish: (durationMs: number) => Promise<AsrTranscriptResult>
+  finish: (durationMs: number, signal?: AbortSignal) => Promise<AsrTranscriptResult>
   abort: () => void
 }
 
@@ -40,6 +40,45 @@ export interface AsrSpeechProvider {
     options: AsrTranscribeOptions
   ) => Promise<AsrTranscriptResult>
   createRealtimeSession?: (options: RealtimeAsrSessionOptions) => RealtimeAsrSession
+}
+
+export async function readResponseText(response: Response, signal?: AbortSignal): Promise<string> {
+  if (!signal || !response.body) {
+    return response.text()
+  }
+  const toAbortError = (): Error =>
+    signal.reason instanceof Error
+      ? signal.reason
+      : new AsrProviderError('ABORTED', '语音识别请求已超时或取消')
+  const reader = response.body.getReader()
+  if (signal.aborted) {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+    throw toAbortError()
+  }
+  const onAbort = (): void => {
+    void reader.cancel().catch(() => {})
+  }
+  signal.addEventListener('abort', onAbort, { once: true })
+  const decoder = new TextDecoder()
+  const parts: string[] = []
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (signal.aborted) {
+        throw toAbortError()
+      }
+      if (done) {
+        break
+      }
+      parts.push(decoder.decode(value, { stream: true }))
+    }
+    parts.push(decoder.decode())
+    return parts.join('')
+  } finally {
+    signal.removeEventListener('abort', onAbort)
+    reader.releaseLock()
+  }
 }
 
 export class AsrProviderError extends Error {

@@ -3511,6 +3511,44 @@ app.on('second-instance', () => {
   window.focus()
 })
 
+function isTrustedMainMediaUrl(url: string | undefined): boolean {
+  if (!url) {
+    return false
+  }
+  const devUrl = process.env.ELECTRON_RENDERER_URL
+  if (devUrl) {
+    try {
+      return new URL(url).origin === new URL(devUrl).origin
+    } catch {
+      return false
+    }
+  }
+  return url.startsWith('file://')
+}
+
+function registerMainMediaPermissionHandlers(): void {
+  session.defaultSession.setPermissionCheckHandler(
+    (webContents, permission, requestingOrigin, details) =>
+      permission === 'media' &&
+      webContents?.id === mainWindow?.webContents.id &&
+      details.mediaType !== 'video' &&
+      isTrustedMainMediaUrl(details.requestingUrl ?? requestingOrigin)
+  )
+  session.defaultSession.setPermissionRequestHandler(
+    (webContents, permission, callback, details) => {
+      const mediaTypes = 'mediaTypes' in details ? details.mediaTypes : undefined
+      const audioOnly =
+        mediaTypes === undefined || (mediaTypes.includes('audio') && !mediaTypes.includes('video'))
+      const allowed =
+        permission === 'media' &&
+        audioOnly &&
+        webContents?.id === mainWindow?.webContents.id &&
+        isTrustedMainMediaUrl(webContents.getURL())
+      callback(allowed)
+    }
+  )
+}
+
 void app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) {
     return
@@ -3602,41 +3640,7 @@ void app.whenReady().then(async () => {
   })
   ;[annotations, scenes] = loaded
   asrManager = new AsrSessionManager(aiSettings, userDataPath)
-  const isTrustedMainMediaUrl = (url: string | undefined): boolean => {
-    if (!url) {
-      return false
-    }
-    const devUrl = process.env.ELECTRON_RENDERER_URL
-    if (devUrl) {
-      try {
-        return new URL(url).origin === new URL(devUrl).origin
-      } catch {
-        return false
-      }
-    }
-    return url.startsWith('file://')
-  }
-  session.defaultSession.setPermissionCheckHandler(
-    (webContents, permission, requestingOrigin, details) =>
-      permission === 'media' &&
-      webContents?.id === mainWindow?.webContents.id &&
-      details.mediaType !== 'video' &&
-      isTrustedMainMediaUrl(details.requestingUrl ?? requestingOrigin)
-  )
-  session.defaultSession.setPermissionRequestHandler(
-    (webContents, permission, callback, details) => {
-      const mediaTypes = 'mediaTypes' in details ? details.mediaTypes : undefined
-      const audioOnly =
-        mediaTypes === undefined || (mediaTypes.includes('audio') && !mediaTypes.includes('video'))
-      const allowed =
-        permission === 'media' &&
-        audioOnly &&
-        webContents?.id === mainWindow?.webContents.id &&
-        isTrustedMainMediaUrl(webContents.getURL())
-      // oxlint-disable-next-line promise/no-callback-in-promise -- Electron permission handler requires invoking its callback parameter
-      callback(allowed)
-    }
-  )
+  registerMainMediaPermissionHandlers()
   registerIpcHandlers()
   registerAiIpcHandlers(aiSettings, aiChatHistory, aiMemories, eoqHawdb, asrManager)
   initUpdater(join(userDataPath, 'updates'))

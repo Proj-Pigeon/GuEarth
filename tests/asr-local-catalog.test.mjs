@@ -31,7 +31,9 @@ registerHooks({
   }
 })
 
-const { createDownloadProgressThrottle } = await import('../src/main/ai/asr/localAssets.ts')
+const { asrModelDir, createDownloadProgressThrottle, LocalAsrAssetManager } =
+  await import('../src/main/ai/asr/localAssets.ts')
+const { AsrWorkerClient } = await import('../src/main/ai/asr/workerClient.ts')
 const {
   isApprovedAsrDownloadUrl,
   LOCAL_ASR_MODELS,
@@ -41,7 +43,7 @@ const {
 } = await import('../src/main/ai/asr/localCatalog.ts')
 const { normalizeWhisperChinese } = await import('../src/main/ai/asr/traditionalToSimplified.ts')
 const { normalizeAiSettings } = await import('../src/main/ai/settingsStore.ts')
-const { defaultAsrSettings, inferAsrDefaultsForProvider } =
+const { defaultAsrSettings, inferAsrDefaultsForProvider, isLocalAsrModelId } =
   await import('../src/shared/aiSettings.ts')
 const { isAiDraftDirty } = await import('../src/renderer/src/lib/aiSettingsDraft.ts')
 
@@ -256,4 +258,80 @@ test('normalizeAiSettings upgrades legacy configs and isAiDraftDirty tracks ASR 
   })
   assert.equal(normalizedMic.asr.microphoneDeviceId, 'mic-usb-1')
   assert.equal(normalizedMic.asr.microphoneLabel, 'USB Microphone')
+
+  const staleReuse = normalizeAiSettings({
+    providers: [
+      {
+        id: 'p-remaining',
+        name: 'OpenAI',
+        protocol: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+        models: []
+      }
+    ],
+    asr: {
+      mode: 'cloud',
+      credentialSource: 'reuse',
+      reuseProviderId: 'p-deleted',
+      protocol: 'openai-compatible',
+      baseUrl: 'https://old-asr.example.com/v1',
+      modelId: 'whisper-1'
+    }
+  })
+  assert.equal(staleReuse.asr.reuseProviderId, 'p-deleted')
+})
+
+test('isLocalAsrModelId and asrModelDir reject unknown or traversal model IDs', () => {
+  for (const model of LOCAL_ASR_MODELS) {
+    assert.equal(isLocalAsrModelId(model.id), true)
+    assert.ok(asrModelDir('/tmp/guearth', model.id).endsWith(model.id))
+  }
+  for (const invalid of ['', '../settings.json', '../../credentials', 'custom-model', null, 123]) {
+    assert.equal(isLocalAsrModelId(invalid), false)
+    assert.throws(() => asrModelDir('/tmp/guearth', invalid))
+  }
+})
+
+test('AsrWorkerClient clears loadedModelId before load so failed switches force reload', async () => {
+  const client = new AsrWorkerClient('/nonexistent/asrWorker.js')
+  const calls = []
+  client.worker = { terminate: () => Promise.resolve(0) }
+  client.send = async body => {
+    calls.push(body.op === 'load' ? body.payload.modelDir : body.op)
+    if (body.op === 'load' && body.payload.modelDir === '/bad') {
+      throw new Error('load failed')
+    }
+    return true
+  }
+  const baseLoad = {
+    runtimeDir: '/rt',
+    cApiLibraryPath: '/rt/lib',
+    onnxRuntimePrefix: 'onnxruntime',
+    modelDir: '/m1',
+    family: 'zipformer-streaming',
+    requiredFiles: ['a']
+  }
+
+  await client.ensureLoaded('zipformer-zh-en-streaming', baseLoad)
+  await client.ensureLoaded('zipformer-zh-en-streaming', baseLoad)
+  assert.deepEqual(calls, ['/m1'])
+
+  await assert.rejects(
+    client.ensureLoaded('whisper-small-int8', { ...baseLoad, modelDir: '/bad' }),
+    /load failed/
+  )
+  await client.ensureLoaded('zipformer-zh-en-streaming', baseLoad)
+  assert.deepEqual(calls, ['/m1', '/bad', '/m1'])
+
+  client.releaseSession()
+  assert.ok(client.idleTimer !== null)
+  clearTimeout(client.idleTimer)
+})
+
+test('LocalAsrAssetManager registers cancellation before the first await and rejects unknown delete IDs', async () => {
+  const manager = new LocalAsrAssetManager('/tmp/guearth-cancel-test')
+  const promise = manager.downloadModel('whisper-base-int8', () => {})
+  manager.cancelDownload()
+  await assert.rejects(promise, /下载已取消/)
+  await assert.rejects(manager.deleteModel('../../evil'), /未知本地语音模型/)
 })

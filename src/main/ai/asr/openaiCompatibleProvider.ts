@@ -1,5 +1,10 @@
 import { buildOpenAiHotwordPrompt } from './geographyHotwords'
-import { AsrProviderError, extractAsrErrorMessage, normalizeAsrBaseUrl } from './types'
+import {
+  AsrProviderError,
+  extractAsrErrorMessage,
+  normalizeAsrBaseUrl,
+  readResponseText
+} from './types'
 import type {
   AsrAudioPayload,
   AsrSpeechProvider,
@@ -93,7 +98,7 @@ export class OpenAiCompatibleAsrProvider implements AsrSpeechProvider {
       body: form,
       signal: options.signal
     })
-    const raw = await response.text()
+    const raw = await readResponseText(response, options.signal)
     if (!response.ok) {
       const detail = extractAsrErrorMessage(raw, this.apiKey)
       throw new AsrProviderError(

@@ -110,15 +110,28 @@
   background: var(--muted);
 }
 
-.meterFill {
+.meterSegments {
+  display: flex;
   width: 100%;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--success) 0%,
-    var(--warning) 68%,
-    var(--destructive) 100%
-  );
+  gap: 2px;
   transition: clip-path 75ms ease-out;
+}
+
+.meterZoneSafe {
+  width: 60%;
+  height: 100%;
+  background: var(--success);
+}
+
+.meterZoneWarn {
+  width: 25%;
+  height: 100%;
+  background: var(--warning);
+}
+
+.meterZonePeak {
+  width: 15%;
+  height: 100%;
+  background: var(--destructive);
 }

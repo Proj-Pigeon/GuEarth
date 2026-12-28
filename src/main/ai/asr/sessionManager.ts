@@ -20,6 +20,7 @@ import { AliyunBailianAsrProvider } from './aliyunBailianProvider'
 import { DeepSeekAsrProvider } from './deepseekAsrProvider'
 import { GEOGRAPHY_HOTWORDS } from './geographyHotwords'
 import { LocalAsrAssetManager } from './localAssets'
+import { findLocalAsrModelSpec } from './localCatalog'
 import { OpenAiCompatibleAsrProvider } from './openaiCompatibleProvider'
 import { AsrProviderError } from './types'
 import type { AsrSpeechProvider, AsrWebSocketFactory, RealtimeAsrSession } from './types'
@@ -29,6 +30,7 @@ import { AsrWorkerClient } from './workerClient'
 export const ASR_STANDALONE_CREDENTIAL_ID = 'ai-asr-standalone'
 const MAX_AUDIO_BUFFER_BYTES = 25 * 1024 * 1024
 const SEGMENT_TIMEOUT_MS = 60_000
+const STOP_FINISH_TIMEOUT_MS = 20_000
 const TEST_TIMEOUT_MS = 20_000
 
 const createElectronWebSocket: AsrWebSocketFactory = (url, headers) => {
@@ -82,10 +84,22 @@ function resolveCloudConfig(
 ): ResolvedCloudConfig {
   const asr = { ...settings.asr, ...override }
   if (asr.credentialSource === 'reuse') {
-    const provider: AiSettings['providers'][number] | undefined =
-      settings.providers.find(item => item.id === asr.reuseProviderId) ?? settings.providers[0]
-    if (!provider) {
+    if (settings.providers.length === 0) {
       throw new AsrProviderError('INVALID_CONFIG', '尚未配置可复用的 AI 服务商，请先在设置中配置')
+    }
+    const targetId = asr.reuseProviderId.trim()
+    if (!targetId) {
+      throw new AsrProviderError(
+        'INVALID_CONFIG',
+        '尚未选择语音输入复用的 AI 服务商，请在设置 → AI → 语音输入中选择'
+      )
+    }
+    const provider = settings.providers.find(item => item.id === targetId)
+    if (!provider) {
+      throw new AsrProviderError(
+        'INVALID_CONFIG',
+        '语音输入原复用的 AI 服务商已不存在，请在设置中重新选择服务商'
+      )
     }
     const inferred = inferAsrDefaultsForProvider(provider)
     const apiKey = readProviderKey(`ai-${provider.id}`) ?? ''
@@ -182,6 +196,7 @@ function extractPcmFromWav(bytes: Uint8Array): { pcm16: Uint8Array; sampleRateHz
 interface ActiveSession {
   id: string
   sender: WebContents
+  detachSender: () => void
   mode: 'cloud' | 'local'
   streaming: boolean
   startedAt: number
@@ -199,6 +214,41 @@ interface ActiveSession {
   stopping: boolean
 }
 
+interface PendingStartup {
+  seq: number
+  abortController: AbortController
+  detachSender: () => void
+}
+
+function bindSenderLifecycle(sender: WebContents, onInvalidate: () => void): () => void {
+  if (sender.isDestroyed()) {
+    onInvalidate()
+    return () => {}
+  }
+  let detached = false
+  const detach = (): void => {
+    if (detached) {
+      return
+    }
+    detached = true
+    sender.off('destroyed', onDestroyed)
+    sender.off('did-start-navigation', onNavigation)
+  }
+  const onDestroyed = (): void => {
+    detach()
+    onInvalidate()
+  }
+  const onNavigation = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
+    if (details.isMainFrame && !details.isSameDocument) {
+      detach()
+      onInvalidate()
+    }
+  }
+  sender.on('destroyed', onDestroyed)
+  sender.on('did-start-navigation', onNavigation)
+  return detach
+}
+
 function emitEvent(sender: WebContents, event: AiAsrEvent): void {
   if (!sender.isDestroyed()) {
     sender.send('ai:asr-event', event)
@@ -210,6 +260,8 @@ export class AsrSessionManager {
   private readonly assets: LocalAsrAssetManager
   private readonly workerClient = new AsrWorkerClient()
   private active: ActiveSession | null = null
+  private pendingStartup: PendingStartup | null = null
+  private startupSeq = 0
 
   constructor(settingsStore: AiSettingsStore, userDataPath: string) {
     this.settingsStore = settingsStore
@@ -224,9 +276,10 @@ export class AsrSessionManager {
     sender: WebContents,
     modelId: AiLocalAsrModelId
   ): Promise<AiLocalAsrStatus> {
+    const spec = findLocalAsrModelSpec(modelId)
     let ok = false
     try {
-      const nextStatus = await this.assets.downloadModel(modelId, progress => {
+      const nextStatus = await this.assets.downloadModel(spec.id, progress => {
         emitEvent(sender, {
           type: 'local-download-progress',
           modelId: progress.modelId,
@@ -243,7 +296,7 @@ export class AsrSessionManager {
     } finally {
       emitEvent(sender, {
         type: 'local-download-done',
-        modelId,
+        modelId: spec.id,
         ok
       })
     }
@@ -254,11 +307,12 @@ export class AsrSessionManager {
   }
 
   async deleteLocalModel(modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> {
+    const spec = findLocalAsrModelSpec(modelId)
     if (this.active?.mode === 'local') {
       await this.cancelSession(this.active.id)
     }
     await this.workerClient.unload()
-    return this.assets.deleteModel(modelId)
+    return this.assets.deleteModel(spec.id)
   }
 
   async testConnection(request: AiAsrTestRequest): Promise<AiAsrTestResult> {
@@ -304,35 +358,97 @@ export class AsrSessionManager {
   }
 
   async startSession(sender: WebContents): Promise<AiAsrSessionStartResult> {
-    if (this.active) {
-      await this.cancelSession(this.active.id)
+    if (sender.isDestroyed()) {
+      throw new AsrProviderError('ABORTED', '页面已关闭，语音会话已取消')
     }
-    await AsrSessionManager.ensureMacMicrophoneAccess()
-    const settings = this.settingsStore.snapshot()
+    const seq = ++this.startupSeq
+    if (this.pendingStartup) {
+      this.pendingStartup.abortController.abort()
+      this.pendingStartup.detachSender()
+      this.pendingStartup = null
+    }
     const sessionId = randomUUID()
     const abortController = new AbortController()
-
-    if (settings.asr.mode === 'local') {
-      const paths = await this.assets.resolveReadyPaths(settings.asr.localModelId)
-      await this.workerClient.ensureLoaded(settings.asr.localModelId, {
-        runtimeDir: paths.runtimeDir,
-        cApiLibraryPath: paths.cApiLibraryPath,
-        onnxRuntimePrefix: paths.onnxRuntimePrefix,
-        modelDir: paths.modelDir,
-        family: paths.spec.family,
-        requiredFiles: paths.spec.requiredFiles
-      })
-      if (paths.spec.streaming) {
-        await this.workerClient.startStream()
+    const detachSender = bindSenderLifecycle(sender, () => {
+      abortController.abort()
+      if (this.active?.id === sessionId) {
+        void this.cancelSession(sessionId)
       }
-      this.active = {
+    })
+    const pending: PendingStartup = { seq, abortController, detachSender }
+    this.pendingStartup = pending
+
+    const assertAlive = (): void => {
+      if (abortController.signal.aborted || sender.isDestroyed() || this.startupSeq !== seq) {
+        throw new AsrProviderError('ABORTED', '语音会话启动已取消')
+      }
+    }
+
+    let localLoaded = false
+    let localStreamStarted = false
+    let promoted = false
+
+    try {
+      if (this.active) {
+        await this.cancelSession(this.active.id)
+      }
+      assertAlive()
+      await AsrSessionManager.ensureMacMicrophoneAccess()
+      assertAlive()
+      const settings = this.settingsStore.snapshot()
+
+      if (settings.asr.mode === 'local') {
+        const paths = await this.assets.resolveReadyPaths(settings.asr.localModelId)
+        assertAlive()
+        await this.workerClient.ensureLoaded(settings.asr.localModelId, {
+          runtimeDir: paths.runtimeDir,
+          cApiLibraryPath: paths.cApiLibraryPath,
+          onnxRuntimePrefix: paths.onnxRuntimePrefix,
+          modelDir: paths.modelDir,
+          family: paths.spec.family,
+          requiredFiles: paths.spec.requiredFiles
+        })
+        localLoaded = true
+        assertAlive()
+        if (paths.spec.streaming) {
+          await this.workerClient.startStream()
+          localStreamStarted = true
+          assertAlive()
+        }
+        this.active = {
+          id: sessionId,
+          sender,
+          detachSender,
+          mode: 'local',
+          streaming: paths.spec.streaming,
+          startedAt: Date.now(),
+          abortController,
+          receivedBytes: 0,
+          localStreamingQueue: Promise.resolve(),
+          segmentTexts: new Map(),
+          segmentTasks: new Set(),
+          nextAutoSegmentIndex: 0,
+          committedText: '',
+          partialText: '',
+          cancelled: false,
+          stopping: false
+        }
+        promoted = true
+        return { sessionId, streaming: paths.spec.streaming }
+      }
+
+      const config = resolveCloudConfig(settings)
+      const provider = buildCloudProvider(config)
+      const session: ActiveSession = {
         id: sessionId,
         sender,
-        mode: 'local',
-        streaming: paths.spec.streaming,
+        detachSender,
+        mode: 'cloud',
+        streaming: provider.supportsRealtime,
         startedAt: Date.now(),
         abortController,
         receivedBytes: 0,
+        cloudProvider: provider,
         localStreamingQueue: Promise.resolve(),
         segmentTexts: new Map(),
         segmentTasks: new Set(),
@@ -342,51 +458,43 @@ export class AsrSessionManager {
         cancelled: false,
         stopping: false
       }
-      return { sessionId, streaming: paths.spec.streaming }
-    }
-
-    const config = resolveCloudConfig(settings)
-    const provider = buildCloudProvider(config)
-    const session: ActiveSession = {
-      id: sessionId,
-      sender,
-      mode: 'cloud',
-      streaming: provider.supportsRealtime,
-      startedAt: Date.now(),
-      abortController,
-      receivedBytes: 0,
-      cloudProvider: provider,
-      localStreamingQueue: Promise.resolve(),
-      segmentTexts: new Map(),
-      segmentTasks: new Set(),
-      nextAutoSegmentIndex: 0,
-      committedText: '',
-      partialText: '',
-      cancelled: false,
-      stopping: false
-    }
-    if (provider.supportsRealtime && provider.createRealtimeSession) {
-      session.realtimeSession = provider.createRealtimeSession({
-        hotwords: GEOGRAPHY_HOTWORDS,
-        language: 'zh',
-        signal: abortController.signal,
-        onTranscript: snapshot => {
-          if (session.cancelled || this.active?.id !== sessionId) {
-            return
+      if (provider.supportsRealtime && provider.createRealtimeSession) {
+        session.realtimeSession = provider.createRealtimeSession({
+          hotwords: GEOGRAPHY_HOTWORDS,
+          language: 'zh',
+          signal: abortController.signal,
+          onTranscript: snapshot => {
+            if (session.cancelled || this.active?.id !== sessionId) {
+              return
+            }
+            session.committedText = snapshot.committedText
+            session.partialText = snapshot.partialText
+            emitEvent(sender, {
+              sessionId,
+              type: 'transcript',
+              committedText: snapshot.committedText,
+              partialText: snapshot.partialText
+            })
           }
-          session.committedText = snapshot.committedText
-          session.partialText = snapshot.partialText
-          emitEvent(sender, {
-            sessionId,
-            type: 'transcript',
-            committedText: snapshot.committedText,
-            partialText: snapshot.partialText
-          })
+        })
+      }
+      this.active = session
+      promoted = true
+      return { sessionId, streaming: session.streaming }
+    } finally {
+      if (this.pendingStartup === pending) {
+        this.pendingStartup = null
+      }
+      if (!promoted) {
+        detachSender()
+        if (localStreamStarted) {
+          await this.workerClient.finishStream().catch(() => {})
         }
-      })
+        if (localLoaded && !this.active) {
+          this.workerClient.releaseSession()
+        }
+      }
     }
-    this.active = session
-    return { sessionId, streaming: session.streaming }
   }
 
   pushAudio(sender: WebContents, sessionId: string, rawPcm: unknown): void {
@@ -579,8 +687,12 @@ export class AsrSessionManager {
     try {
       let finalText = ''
       if (session.mode === 'cloud' && session.realtimeSession) {
+        const stopSignal = AbortSignal.any([
+          session.abortController.signal,
+          AbortSignal.timeout(STOP_FINISH_TIMEOUT_MS)
+        ])
         try {
-          const result = await session.realtimeSession.finish(durationMs)
+          const result = await session.realtimeSession.finish(durationMs, stopSignal)
           finalText = result.text.trim()
         } catch (error) {
           if (error instanceof AsrProviderError && error.code === 'EMPTY_RESULT') {
@@ -619,8 +731,12 @@ export class AsrSessionManager {
       }
       return session.committedText
     } finally {
+      session.detachSender()
       if (this.active?.id === sessionId) {
         this.active = null
+      }
+      if (session.mode === 'local' && !this.active) {
+        this.workerClient.releaseSession()
       }
     }
   }
@@ -632,16 +748,28 @@ export class AsrSessionManager {
     }
     session.cancelled = true
     session.stopping = true
+    session.detachSender()
     session.abortController.abort()
     session.realtimeSession?.abort()
     this.active = null
-    if (session.mode === 'local' && session.streaming) {
-      await session.localStreamingQueue.catch(() => {})
-      await this.workerClient.finishStream().catch(() => {})
+    if (session.mode === 'local') {
+      if (session.streaming) {
+        await session.localStreamingQueue.catch(() => {})
+        await this.workerClient.finishStream().catch(() => {})
+      }
+      if (!this.active) {
+        this.workerClient.releaseSession()
+      }
     }
   }
 
   async dispose(): Promise<void> {
+    this.startupSeq += 1
+    if (this.pendingStartup) {
+      this.pendingStartup.abortController.abort()
+      this.pendingStartup.detachSender()
+      this.pendingStartup = null
+    }
     this.assets.cancelDownload()
     if (this.active) {
       await this.cancelSession(this.active.id)

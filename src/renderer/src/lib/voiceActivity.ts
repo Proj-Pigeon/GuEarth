@@ -167,11 +167,7 @@ export class UtteranceSegmenter {
     }
   }
 
-  private buildCurrentSegment(): UtteranceSegment {
-    const wavBytes = encodePcm16WavChunks(this.activeChunks, this.sampleRateHz)
-    const durationMs = Math.max(1, Math.round(this.activeTotalMs))
-    const index = this.nextIndex
-    this.nextIndex += 1
+  private clearActiveSegment(): void {
     this.activeChunks = []
     this.activeBytes = 0
     this.activeSpeechMs = 0
@@ -180,6 +176,14 @@ export class UtteranceSegmenter {
     this.inSpeech = false
     this.preRollChunks.length = 0
     this.preRollBytes = 0
+  }
+
+  private buildCurrentSegment(): UtteranceSegment {
+    const wavBytes = encodePcm16WavChunks(this.activeChunks, this.sampleRateHz)
+    const durationMs = Math.max(1, Math.round(this.activeTotalMs))
+    const index = this.nextIndex
+    this.nextIndex += 1
+    this.clearActiveSegment()
     return { index, wavBytes, durationMs }
   }
 
@@ -225,7 +229,10 @@ export class UtteranceSegmenter {
     const reachedSplit =
       this.trailingSilenceMs >= this.silenceSplitMs && this.activeSpeechMs >= this.minSpeechMs
     if (reachedMax || reachedSplit) {
-      if (this.activeSpeechMs < this.minSpeechMs && !reachedMax) {
+      if (this.activeSpeechMs < this.minSpeechMs) {
+        if (reachedMax) {
+          this.clearActiveSegment()
+        }
         return null
       }
       return this.buildCurrentSegment()
