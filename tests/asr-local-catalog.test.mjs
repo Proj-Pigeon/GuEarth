@@ -39,8 +39,7 @@ const {
   SHERPA_RUNTIME_BUILDS,
   sherpaRuntimeBuildFor
 } = await import('../src/main/ai/asr/localCatalog.ts')
-const { normalizeWhisperChinese } =
-  await import('../src/main/ai/asr/traditionalToSimplified.ts')
+const { normalizeWhisperChinese } = await import('../src/main/ai/asr/traditionalToSimplified.ts')
 const { normalizeAiSettings } = await import('../src/main/ai/settingsStore.ts')
 const { defaultAsrSettings, inferAsrDefaultsForProvider } =
   await import('../src/shared/aiSettings.ts')
@@ -62,7 +61,10 @@ test('local ASR catalog pins all 6 platform runtimes and 4 mixed models with SHA
     assert.ok(isApprovedAsrDownloadUrl(runtime.archiveUrl))
   }
   assert.equal(sherpaRuntimeBuildFor('win32', 'x64')?.cApiLibraryName, 'sherpa-onnx-c-api.dll')
-  assert.equal(sherpaRuntimeBuildFor('darwin', 'arm64')?.cApiLibraryName, 'libsherpa-onnx-c-api.dylib')
+  assert.equal(
+    sherpaRuntimeBuildFor('darwin', 'arm64')?.cApiLibraryName,
+    'libsherpa-onnx-c-api.dylib'
+  )
 
   const modelIds = LOCAL_ASR_MODELS.map(model => model.id)
   assert.deepEqual(modelIds, [
@@ -86,8 +88,18 @@ test('local ASR catalog pins all 6 platform runtimes and 4 mixed models with SHA
 })
 
 test('isApprovedAsrDownloadUrl rejects non-HTTPS, credentials, and untrusted origins', () => {
-  assert.equal(isApprovedAsrDownloadUrl('https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/a.tar.bz2'), true)
-  assert.equal(isApprovedAsrDownloadUrl('https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/a.onnx'), true)
+  assert.equal(
+    isApprovedAsrDownloadUrl(
+      'https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/a.tar.bz2'
+    ),
+    true
+  )
+  assert.equal(
+    isApprovedAsrDownloadUrl(
+      'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/a.onnx'
+    ),
+    true
+  )
   assert.equal(isApprovedAsrDownloadUrl('https://cdn-lfs-us-1.hf.co/repos/file'), true)
   assert.equal(isApprovedAsrDownloadUrl('https://us.aws.cdn.hf.co/xet-bridge-us/file'), true)
   assert.equal(isApprovedAsrDownloadUrl('http://github.com/file'), false)
@@ -105,19 +117,53 @@ test('localAssets uses net.request redirect interception instead of net.fetch ma
 test('createDownloadProgressThrottle coalesces rapid updates and emits phase changes and completion', () => {
   let currentTime = 1000
   const emitted = []
-  const report = createDownloadProgressThrottle(progress => emitted.push(progress), 120, () => currentTime)
+  const report = createDownloadProgressThrottle(
+    progress => emitted.push(progress),
+    120,
+    () => currentTime
+  )
 
-  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 0, totalBytes: 1000 })
+  report({
+    modelId: 'whisper-small-int8',
+    phase: 'downloading',
+    receivedBytes: 0,
+    totalBytes: 1000
+  })
   currentTime = 1020
-  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 100, totalBytes: 1000 })
+  report({
+    modelId: 'whisper-small-int8',
+    phase: 'downloading',
+    receivedBytes: 100,
+    totalBytes: 1000
+  })
   currentTime = 1080
-  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 250, totalBytes: 1000 })
+  report({
+    modelId: 'whisper-small-int8',
+    phase: 'downloading',
+    receivedBytes: 250,
+    totalBytes: 1000
+  })
   currentTime = 1130
-  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 400, totalBytes: 1000 })
+  report({
+    modelId: 'whisper-small-int8',
+    phase: 'downloading',
+    receivedBytes: 400,
+    totalBytes: 1000
+  })
   currentTime = 1150
-  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 1000, totalBytes: 1000 })
+  report({
+    modelId: 'whisper-small-int8',
+    phase: 'downloading',
+    receivedBytes: 1000,
+    totalBytes: 1000
+  })
   currentTime = 1155
-  report({ modelId: 'whisper-small-int8', phase: 'verifying', receivedBytes: 1000, totalBytes: 1000 })
+  report({
+    modelId: 'whisper-small-int8',
+    phase: 'verifying',
+    receivedBytes: 1000,
+    totalBytes: 1000
+  })
 
   assert.deepEqual(
     emitted.map(item => [item.phase, item.receivedBytes]),
@@ -156,7 +202,15 @@ test('inferAsrDefaultsForProvider maps known chat providers to ASR endpoints', (
 
 test('normalizeAiSettings upgrades legacy configs and isAiDraftDirty tracks ASR edits', () => {
   const legacy = normalizeAiSettings({
-    providers: [{ id: 'p1', name: '通义千问', protocol: 'openai', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', models: [] }]
+    providers: [
+      {
+        id: 'p1',
+        name: '通义千问',
+        protocol: 'openai',
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        models: []
+      }
+    ]
   })
   assert.deepEqual(legacy.asr, defaultAsrSettings())
 
@@ -178,7 +232,10 @@ test('normalizeAiSettings upgrades legacy configs and isAiDraftDirty tracks ASR 
   assert.equal(isAiDraftDirty(baseDraft, basePersisted), false)
   assert.equal(
     isAiDraftDirty(
-      { ...baseDraft, asr: { ...defaultAsrSettings(), mode: 'local', localModelId: 'whisper-small-int8' } },
+      {
+        ...baseDraft,
+        asr: { ...defaultAsrSettings(), mode: 'local', localModelId: 'whisper-small-int8' }
+      },
       basePersisted
     ),
     true

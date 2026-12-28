@@ -54,7 +54,7 @@ export class AsrWorkerClient {
     this.idleTimer = setTimeout(() => {
       void this.unload()
     }, IDLE_UNLOAD_MS)
-    this.idleTimer.unref?.()
+    this.idleTimer.unref()
   }
 
   private rejectAllPending(error: Error): void {
@@ -114,9 +114,11 @@ export class AsrWorkerClient {
         this.pending.delete(id)
         reject(new Error(`本地语音识别超时（${body.op}）`))
       }, timeoutMs)
-      timer.unref?.()
+      timer.unref()
       this.pending.set(id, {
-        resolve: value => resolve(value as T),
+        resolve: value => {
+          resolve(value as T)
+        },
         reject,
         timer
       })

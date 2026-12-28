@@ -123,7 +123,9 @@ function normalizeAsrSettings(value: unknown, providers: AiProviderConfig[]): Ai
     ? (value.localModelId as AiLocalAsrModelId)
     : defaults.localModelId
   const microphoneDeviceId =
-    typeof value.microphoneDeviceId === 'string' ? value.microphoneDeviceId.trim().slice(0, 256) : ''
+    typeof value.microphoneDeviceId === 'string'
+      ? value.microphoneDeviceId.trim().slice(0, 256)
+      : ''
   const microphoneLabel =
     typeof value.microphoneLabel === 'string' ? value.microphoneLabel.trim().slice(0, 200) : ''
   return {

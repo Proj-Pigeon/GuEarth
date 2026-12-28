@@ -36,15 +36,24 @@ const createElectronWebSocket: AsrWebSocketFactory = (url, headers) => {
   return {
     send: data => socket.send(data),
     close: () => socket.close(),
-    onOpen: listener => socket.addEventListener('open', () => listener()),
+    onOpen: listener =>
+      socket.addEventListener('open', () => {
+        listener()
+      }),
     onMessage: listener =>
       socket.addEventListener('message', event => {
         if ('data' in event) {
           listener(event.data)
         }
       }),
-    onError: listener => socket.addEventListener('error', () => listener()),
-    onClose: listener => socket.addEventListener('close', () => listener())
+    onError: listener =>
+      socket.addEventListener('error', () => {
+        listener()
+      }),
+    onClose: listener =>
+      socket.addEventListener('close', () => {
+        listener()
+      })
   }
 }
 
@@ -62,13 +71,18 @@ function resolveCloudConfig(
   override?: Partial<
     Pick<
       AiAsrSettings,
-      'credentialSource' | 'reuseProviderId' | 'protocol' | 'baseUrl' | 'modelId' | 'realtimeStreaming'
+      | 'credentialSource'
+      | 'reuseProviderId'
+      | 'protocol'
+      | 'baseUrl'
+      | 'modelId'
+      | 'realtimeStreaming'
     >
   >
 ): ResolvedCloudConfig {
   const asr = { ...settings.asr, ...override }
   if (asr.credentialSource === 'reuse') {
-    const provider =
+    const provider: AiSettings['providers'][number] | undefined =
       settings.providers.find(item => item.id === asr.reuseProviderId) ?? settings.providers[0]
     if (!provider) {
       throw new AsrProviderError('INVALID_CONFIG', '尚未配置可复用的 AI 服务商，请先在设置中配置')
@@ -78,7 +92,7 @@ function resolveCloudConfig(
     if (!apiKey) {
       throw new AsrProviderError('INVALID_CONFIG', `服务商「${provider.name}」尚未保存 API Key`)
     }
-    const protocol = asr.protocol || inferred?.protocol || 'openai-compatible'
+    const { protocol } = asr
     const baseUrl =
       protocol === 'aliyun-bailian'
         ? asr.baseUrl.trim() || inferred?.baseUrl || 'https://dashscope.aliyuncs.com/api/v1'
@@ -206,7 +220,10 @@ export class AsrSessionManager {
     return this.assets.status()
   }
 
-  async downloadLocalModel(sender: WebContents, modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> {
+  async downloadLocalModel(
+    sender: WebContents,
+    modelId: AiLocalAsrModelId
+  ): Promise<AiLocalAsrStatus> {
     let ok = false
     try {
       const nextStatus = await this.assets.downloadModel(modelId, progress => {
@@ -374,7 +391,12 @@ export class AsrSessionManager {
 
   pushAudio(sender: WebContents, sessionId: string, rawPcm: unknown): void {
     const session = this.active
-    if (!session || session.id !== sessionId || session.sender.id !== sender.id || session.stopping) {
+    if (
+      !session ||
+      session.id !== sessionId ||
+      session.sender.id !== sender.id ||
+      session.stopping
+    ) {
       return
     }
     const pcm16 = toUint8Array(rawPcm)
@@ -403,10 +425,13 @@ export class AsrSessionManager {
             return
           }
           const result = await this.workerClient.acceptWaveform(copy, ASR_SAMPLE_RATE_HZ)
-          if (session.cancelled || this.active?.id !== sessionId) {
+          if (this.active?.id !== sessionId || this.active.cancelled) {
             return
           }
-          if (result.committedText !== session.committedText || result.partialText !== session.partialText) {
+          if (
+            result.committedText !== session.committedText ||
+            result.partialText !== session.partialText
+          ) {
             session.committedText = result.committedText
             session.partialText = result.partialText
             emitEvent(sender, {
@@ -445,7 +470,11 @@ export class AsrSessionManager {
     return committedText
   }
 
-  private enqueueSegment(session: ActiveSession, segmentIndex: number, wavBytes: Uint8Array): Promise<void> {
+  private enqueueSegment(
+    session: ActiveSession,
+    segmentIndex: number,
+    wavBytes: Uint8Array
+  ): Promise<void> {
     session.receivedBytes += wavBytes.byteLength
     if (session.receivedBytes > MAX_AUDIO_BUFFER_BYTES) {
       return Promise.reject(new AsrProviderError('INVALID_AUDIO', '录音数据超过上限'))
@@ -515,7 +544,12 @@ export class AsrSessionManager {
     rawWav: unknown
   ): Promise<void> {
     const session = this.active
-    if (!session || session.id !== sessionId || session.sender.id !== sender.id || session.streaming) {
+    if (
+      !session ||
+      session.id !== sessionId ||
+      session.sender.id !== sender.id ||
+      session.streaming
+    ) {
       return
     }
     const wavBytes = toUint8Array(rawWav)

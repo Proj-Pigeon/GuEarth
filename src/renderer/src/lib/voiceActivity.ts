@@ -203,8 +203,7 @@ export class UtteranceSegmenter {
       this.inSpeech = true
       this.activeChunks = [...this.preRollChunks, pcm16]
       this.activeBytes = this.preRollBytes + pcm16.byteLength
-      this.activeTotalMs =
-        (this.preRollBytes / (this.sampleRateHz * 2)) * 1000 + durationMs
+      this.activeTotalMs = (this.preRollBytes / (this.sampleRateHz * 2)) * 1000 + durationMs
       this.activeSpeechMs = durationMs
       this.trailingSilenceMs = 0
       this.preRollChunks.length = 0

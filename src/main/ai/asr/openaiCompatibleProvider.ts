@@ -1,9 +1,5 @@
 import { buildOpenAiHotwordPrompt } from './geographyHotwords'
-import {
-  AsrProviderError,
-  extractAsrErrorMessage,
-  normalizeAsrBaseUrl
-} from './types'
+import { AsrProviderError, extractAsrErrorMessage, normalizeAsrBaseUrl } from './types'
 import type {
   AsrAudioPayload,
   AsrSpeechProvider,
@@ -64,7 +60,10 @@ export class OpenAiCompatibleAsrProvider implements AsrSpeechProvider {
     this.fetchImpl = config.fetchImpl ?? fetch
   }
 
-  async transcribe(audio: AsrAudioPayload, options: AsrTranscribeOptions): Promise<AsrTranscriptResult> {
+  async transcribe(
+    audio: AsrAudioPayload,
+    options: AsrTranscribeOptions
+  ): Promise<AsrTranscriptResult> {
     if (audio.bytes.byteLength > MAX_UPLOAD_BYTES) {
       throw new AsrProviderError('INVALID_AUDIO', '音频文件超过 25 MiB 限制')
     }

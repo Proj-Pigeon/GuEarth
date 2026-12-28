@@ -2,11 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { ALIYUN_ASR_REALTIME_MODEL, ALIYUN_ASR_SYNC_MODEL } from '../../../shared/aiSettings'
 import { buildBailianVocabulary } from './geographyHotwords'
-import {
-  AsrProviderError,
-  extractAsrErrorMessage,
-  normalizeAsrBaseUrl
-} from './types'
+import { AsrProviderError, extractAsrErrorMessage, normalizeAsrBaseUrl } from './types'
 import type {
   AsrAudioPayload,
   AsrSpeechProvider,
@@ -137,7 +133,10 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
     wsUrl: string
     model: string
     webSocketFactory: AsrWebSocketFactory
-    fallbackTranscribe: (audio: AsrAudioPayload, signal?: AbortSignal) => Promise<AsrTranscriptResult>
+    fallbackTranscribe: (
+      audio: AsrAudioPayload,
+      signal?: AbortSignal
+    ) => Promise<AsrTranscriptResult>
     allowEmpty?: boolean
   }
 
@@ -147,7 +146,10 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
       wsUrl: string
       model: string
       webSocketFactory: AsrWebSocketFactory
-      fallbackTranscribe: (audio: AsrAudioPayload, signal?: AbortSignal) => Promise<AsrTranscriptResult>
+      fallbackTranscribe: (
+        audio: AsrAudioPayload,
+        signal?: AbortSignal
+      ) => Promise<AsrTranscriptResult>
       allowEmpty?: boolean
     }
   ) {
@@ -178,7 +180,9 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
         }
       })
     })
-    this.socket.onMessage(raw => this.handleMessage(raw))
+    this.socket.onMessage(raw => {
+      this.handleMessage(raw)
+    })
     this.socket.onError(() => {
       this.fail(new AsrProviderError('REQUEST_FAILED', '阿里云百炼实时语音连接失败'))
     })
@@ -516,7 +520,8 @@ export class AliyunBailianAsrProvider implements AsrSpeechProvider {
     this.id = config.id
     this.apiKey = config.apiKey.trim()
     this.baseUrl = normalizeBailianHttpBaseUrl(config.baseUrl || DEFAULT_DASHSCOPE_API_BASE)
-    this.supportsRealtime = config.realtimeStreaming && typeof config.webSocketFactory === 'function'
+    this.supportsRealtime =
+      config.realtimeStreaming && typeof config.webSocketFactory === 'function'
     const fallbackModel = config.realtimeStreaming
       ? ALIYUN_ASR_REALTIME_MODEL
       : ALIYUN_ASR_SYNC_MODEL
@@ -570,7 +575,10 @@ export class AliyunBailianAsrProvider implements AsrSpeechProvider {
     }
   }
 
-  async transcribe(audio: AsrAudioPayload, options: AsrTranscribeOptions): Promise<AsrTranscriptResult> {
+  async transcribe(
+    audio: AsrAudioPayload,
+    options: AsrTranscribeOptions
+  ): Promise<AsrTranscriptResult> {
     if (audio.durationMs > MAX_DURATION_MS) {
       throw new AsrProviderError('INVALID_AUDIO', '阿里云百炼单段音频不能超过 5 分钟')
     }
@@ -581,32 +589,35 @@ export class AliyunBailianAsrProvider implements AsrSpeechProvider {
       throw new AsrProviderError('INVALID_AUDIO', '阿里云百炼音频大小超过 10 MiB 限制')
     }
     const vocabulary = buildBailianVocabulary(options.hotwords)
-    const response = await this.fetchImpl(`${this.baseUrl}/services/aigc/multimodal-generation/generation`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json',
-        'X-DashScope-SSE': 'disable'
-      },
-      body: JSON.stringify({
-        model: this.httpModelId,
-        input: {
-          messages: [
-            {
-              role: 'user',
-              content: [{ type: 'input_audio', input_audio: { data: dataUri } }]
-            }
-          ]
+    const response = await this.fetchImpl(
+      `${this.baseUrl}/services/aigc/multimodal-generation/generation`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json',
+          'X-DashScope-SSE': 'disable'
         },
-        parameters: {
-          format: audioFormatFromMime(audio.mimeType),
-          language_hints: languageHint(options.language),
-          sample_rate: String(audio.sampleRateHz),
-          ...(Object.keys(vocabulary).length > 0 ? { vocabulary } : {})
-        }
-      }),
-      signal: options.signal
-    })
+        body: JSON.stringify({
+          model: this.httpModelId,
+          input: {
+            messages: [
+              {
+                role: 'user',
+                content: [{ type: 'input_audio', input_audio: { data: dataUri } }]
+              }
+            ]
+          },
+          parameters: {
+            format: audioFormatFromMime(audio.mimeType),
+            language_hints: languageHint(options.language),
+            sample_rate: String(audio.sampleRateHz),
+            ...(Object.keys(vocabulary).length > 0 ? { vocabulary } : {})
+          }
+        }),
+        signal: options.signal
+      }
+    )
     const raw = await response.text()
     if (!response.ok) {
       const detail = extractAsrErrorMessage(raw, this.apiKey)

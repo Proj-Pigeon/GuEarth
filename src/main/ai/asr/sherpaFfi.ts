@@ -242,7 +242,12 @@ interface SherpaSymbols {
   destroyOnlineRecognizer: (recognizer: unknown) => void
   createOnlineStream: (recognizer: unknown) => unknown
   destroyOnlineStream: (stream: unknown) => void
-  onlineAcceptWaveform: (stream: unknown, sampleRate: number, samples: Float32Array, n: number) => void
+  onlineAcceptWaveform: (
+    stream: unknown,
+    sampleRate: number,
+    samples: Float32Array,
+    n: number
+  ) => void
   isOnlineStreamReady: (recognizer: unknown, stream: unknown) => number
   decodeOnlineStream: (recognizer: unknown, stream: unknown) => void
   getOnlineStreamResultAsJson: (recognizer: unknown, stream: unknown) => unknown
@@ -254,7 +259,12 @@ interface SherpaSymbols {
   destroyOfflineRecognizer: (recognizer: unknown) => void
   createOfflineStream: (recognizer: unknown) => unknown
   destroyOfflineStream: (stream: unknown) => void
-  offlineAcceptWaveform: (stream: unknown, sampleRate: number, samples: Float32Array, n: number) => void
+  offlineAcceptWaveform: (
+    stream: unknown,
+    sampleRate: number,
+    samples: Float32Array,
+    n: number
+  ) => void
   decodeOfflineStream: (recognizer: unknown, stream: unknown) => void
   getOfflineStreamResultAsJson: (stream: unknown) => unknown
   destroyOfflineStreamResultJson: (ptr: unknown) => void
@@ -526,7 +536,13 @@ export class SherpaAsrEngine {
           seed: 0,
           hotwords: null
         },
-        cohere_transcribe: { encoder: null, decoder: null, language: null, use_punct: 0, use_itn: 0 },
+        cohere_transcribe: {
+          encoder: null,
+          decoder: null,
+          language: null,
+          use_punct: 0,
+          use_itn: 0
+        },
         w2v_bert_ctc: { model: null },
         kaldi: { model_dir: null }
       },
@@ -555,7 +571,10 @@ export class SherpaAsrEngine {
     this.onlineStream = this.symbols.createOnlineStream(this.onlineRecognizer)
   }
 
-  acceptWaveform(samples: Float32Array, sampleRate = 16_000): {
+  acceptWaveform(
+    samples: Float32Array,
+    sampleRate = 16_000
+  ): {
     committedText: string
     partialText: string
   } {

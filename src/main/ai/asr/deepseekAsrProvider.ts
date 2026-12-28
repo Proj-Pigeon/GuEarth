@@ -1,8 +1,4 @@
-import {
-  AsrProviderError,
-  extractAsrErrorMessage,
-  normalizeAsrBaseUrl
-} from './types'
+import { AsrProviderError, extractAsrErrorMessage, normalizeAsrBaseUrl } from './types'
 import type {
   AsrAudioPayload,
   AsrSpeechProvider,
@@ -80,7 +76,10 @@ export class DeepSeekAsrProvider implements AsrSpeechProvider {
     this.fetchImpl = config.fetchImpl ?? fetch
   }
 
-  async transcribe(audio: AsrAudioPayload, options: AsrTranscribeOptions): Promise<AsrTranscriptResult> {
+  async transcribe(
+    audio: AsrAudioPayload,
+    options: AsrTranscribeOptions
+  ): Promise<AsrTranscriptResult> {
     if (!Number.isFinite(audio.durationMs) || audio.durationMs < 0) {
       throw new AsrProviderError('INVALID_AUDIO', '音频时长无效')
     }

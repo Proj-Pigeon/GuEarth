@@ -2443,7 +2443,12 @@ export function registerAiIpcHandlers(
         if (typeof sessionId !== 'string') {
           return Promise.resolve('')
         }
-        return asrManager.stopSession(event.sender, sessionId, tailWavBytes, voiceDetected !== false)
+        return asrManager.stopSession(
+          event.sender,
+          sessionId,
+          tailWavBytes,
+          voiceDetected !== false
+        )
       }
     )
     ipcMain.handle('ai:asr-cancel', (_event, sessionId: unknown) => {
@@ -2456,7 +2461,9 @@ export function registerAiIpcHandlers(
       if (typeof request !== 'object' || request === null) {
         throw new Error('无效的 ASR 测试请求')
       }
-      return asrManager.testConnection(request as Parameters<AsrSessionManager['testConnection']>[0])
+      return asrManager.testConnection(
+        request as Parameters<AsrSessionManager['testConnection']>[0]
+      )
     })
     ipcMain.handle('ai:asr-local-status', () => asrManager.getLocalStatus())
     ipcMain.handle('ai:asr-local-download', (event, modelId: unknown) => {

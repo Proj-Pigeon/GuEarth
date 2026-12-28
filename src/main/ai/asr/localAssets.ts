@@ -59,7 +59,8 @@ export function createDownloadProgressThrottle(
     const isComplete = progress.totalBytes > 0 && progress.receivedBytes >= progress.totalBytes
     const stateChanged = progress.modelId !== lastModelId || progress.phase !== lastPhase
     const completionChanged = isComplete && progress.receivedBytes !== lastReceived
-    const intervalElapsed = timestamp - lastAt >= intervalMs && progress.receivedBytes !== lastReceived
+    const intervalElapsed =
+      timestamp - lastAt >= intervalMs && progress.receivedBytes !== lastReceived
     if (!stateChanged && !completionChanged && !intervalElapsed) {
       return
     }
@@ -97,7 +98,11 @@ export function asrModelDir(userDataPath: string, modelId: AiLocalAsrModelId): s
   return join(asrRootDir(userDataPath), 'models', modelId)
 }
 
-async function stampValid(dir: string, expectedSha256: string, requiredFiles: readonly string[]): Promise<boolean> {
+async function stampValid(
+  dir: string,
+  expectedSha256: string,
+  requiredFiles: readonly string[]
+): Promise<boolean> {
   const stampPath = join(dir, STAMP_FILE)
   if (!existsSync(stampPath)) {
     return false
@@ -311,7 +316,10 @@ async function copyDirectoryContents(sourceDir: string, targetDir: string): Prom
   }
 }
 
-async function findNestedDirectory(baseDir: string, targetFileName: string): Promise<string | null> {
+async function findNestedDirectory(
+  baseDir: string,
+  targetFileName: string
+): Promise<string | null> {
   const entries = await readdir(baseDir, { withFileTypes: true })
   if (entries.some(entry => entry.isFile() && entry.name === targetFileName)) {
     return baseDir
@@ -363,7 +371,12 @@ async function installRuntime(
         })
       }
     )
-    onProgress({ modelId, phase: 'extracting', receivedBytes: baseBytes + runtime.archiveBytes, totalBytes })
+    onProgress({
+      modelId,
+      phase: 'extracting',
+      receivedBytes: baseBytes + runtime.archiveBytes,
+      totalBytes
+    })
     const extractDir = join(workDir, 'out')
     await extractTarBz2(archivePath, extractDir)
     const libDir = await findNestedDirectory(extractDir, runtime.cApiLibraryName)

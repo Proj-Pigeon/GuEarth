@@ -35,7 +35,10 @@ export interface RealtimeAsrSession {
 export interface AsrSpeechProvider {
   readonly id: string
   readonly supportsRealtime: boolean
-  transcribe: (audio: AsrAudioPayload, options: AsrTranscribeOptions) => Promise<AsrTranscriptResult>
+  transcribe: (
+    audio: AsrAudioPayload,
+    options: AsrTranscribeOptions
+  ) => Promise<AsrTranscriptResult>
   createRealtimeSession?: (options: RealtimeAsrSessionOptions) => RealtimeAsrSession
 }
 
@@ -66,15 +69,32 @@ export type AsrWebSocketFactory = (
   headers: Readonly<Record<string, string>>
 ) => AsrWebSocket
 
+function isPrivateIpv4(hostname: string): boolean {
+  const parts = hostname.split('.')
+  if (parts.length !== 4) {
+    return false
+  }
+  const octets: number[] = []
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) {
+      return false
+    }
+    const num = Number(part)
+    if (num < 0 || num > 255) {
+      return false
+    }
+    octets.push(num)
+  }
+  const [a, b] = octets
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)
+}
+
 export function isLocalOrPrivateHost(hostname: string): boolean {
   const normalized = hostname.toLowerCase().replaceAll(/^\[|\]$/g, '')
   return (
     normalized === 'localhost' ||
     normalized === '::1' ||
-    /^127(?:\.\d{1,3}){3}$/.test(normalized) ||
-    /^10(?:\.\d{1,3}){3}$/.test(normalized) ||
-    /^192\.168(?:\.\d{1,3}){2}$/.test(normalized) ||
-    /^172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}$/.test(normalized) ||
+    isPrivateIpv4(normalized) ||
     normalized.endsWith('.local')
   )
 }

@@ -1417,7 +1417,9 @@ export function AiSettingsSection({
             </span>
             <span className={styles.presetContent}>
               <span className={styles.presetName}>自定义服务商</span>
-              <span className={styles.presetDescription}>手动填写名称、协议、接口地址并添加模型</span>
+              <span className={styles.presetDescription}>
+                手动填写名称、协议、接口地址并添加模型
+              </span>
             </span>
           </button>
         </div>

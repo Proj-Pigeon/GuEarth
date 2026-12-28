@@ -180,9 +180,7 @@ export function useVoiceInput({
         }
         return
       }
-      if (event.type === 'error') {
-        toast.error(event.message)
-      }
+      toast.error(event.message)
     })
   }, [applyMergedTranscript, toast])
 
@@ -228,7 +226,11 @@ export function useVoiceInput({
             window.guEarth.ai.asr.pushAudio(activeId, frame.pcm16)
             return
           }
-          const segment = segmenterRef.current.pushPcm16(frame.pcm16, frame.durationMs, frame.isSpeech)
+          const segment = segmenterRef.current.pushPcm16(
+            frame.pcm16,
+            frame.durationMs,
+            frame.isSpeech
+          )
           if (segment) {
             void window.guEarth.ai.asr.commitSegment(activeId, segment.index, segment.wavBytes)
           }

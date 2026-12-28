@@ -124,7 +124,9 @@ function isRecoverableDeviceError(error: unknown): boolean {
   return name === 'NotFoundError' || name === 'OverconstrainedError'
 }
 
-async function openMicrophoneStream(selection?: Partial<MicrophoneSelection>): Promise<MediaStream> {
+async function openMicrophoneStream(
+  selection?: Partial<MicrophoneSelection>
+): Promise<MediaStream> {
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
     throw new Error('当前环境不支持麦克风录音')
   }
@@ -141,7 +143,12 @@ async function openMicrophoneStream(selection?: Partial<MicrophoneSelection>): P
     devices = []
   }
   const resolvedId =
-    devices.length > 0 ? resolveMicrophoneDeviceId({ microphoneDeviceId: wantedId, microphoneLabel: wantedLabel }, devices) : wantedId
+    devices.length > 0
+      ? resolveMicrophoneDeviceId(
+          { microphoneDeviceId: wantedId, microphoneLabel: wantedLabel },
+          devices
+        )
+      : wantedId
 
   if (resolvedId) {
     try {
@@ -381,7 +388,12 @@ export async function startVoiceCapture(
     stop: () => {
       if (!stopped && pendingSamples.length > 0) {
         const durationMs = (pendingSamples.length / ASR_SAMPLE_RATE_HZ) * 1000
-        const observed = vad.observe(pendingSamples, new Float32Array(0), ASR_SAMPLE_RATE_HZ, durationMs)
+        const observed = vad.observe(
+          pendingSamples,
+          new Float32Array(0),
+          ASR_SAMPLE_RATE_HZ,
+          durationMs
+        )
         onFrame({
           samples16k: pendingSamples,
           pcm16: encodePcm16(pendingSamples),

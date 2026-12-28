@@ -32,7 +32,8 @@ registerHooks({
     if (url === 'stub://@renderer/components/ui') {
       return {
         format: 'module',
-        source: 'export function useToast() { return { info() {}, warning() {}, error() {}, success() {} } }',
+        source:
+          'export function useToast() { return { info() {}, warning() {}, error() {}, success() {} } }',
         shortCircuit: true
       }
     }
@@ -64,14 +65,10 @@ registerHooks({
 
 const { formatRecordingDuration, joinTranscriptText } =
   await import('../src/renderer/src/composables/useVoiceInput.ts')
-const { resolveMicrophoneDeviceId } =
-  await import('../src/renderer/src/lib/voiceCapture.ts')
+const { resolveMicrophoneDeviceId } = await import('../src/renderer/src/lib/voiceCapture.ts')
 
 test('EoqComposer renders voice input controls without pulsing dots or sparkles', () => {
-  const source = readFileSync(
-    resolve('src/renderer/src/components/eoq/EoqComposer.tsx'),
-    'utf8'
-  )
+  const source = readFileSync(resolve('src/renderer/src/components/eoq/EoqComposer.tsx'), 'utf8')
   assert.ok(source.includes('MicIcon'))
   assert.ok(source.includes('语音输入'))
   assert.ok(source.includes('停止录音'))
@@ -82,10 +79,7 @@ test('EoqComposer renders voice input controls without pulsing dots or sparkles'
 })
 
 test('VoiceInputSettings exposes cloud reuse, standalone config, and all 4 local models', () => {
-  const source = readFileSync(
-    resolve('src/renderer/src/components/VoiceInputSettings.tsx'),
-    'utf8'
-  )
+  const source = readFileSync(resolve('src/renderer/src/components/VoiceInputSettings.tsx'), 'utf8')
   assert.ok(source.includes('云端模型'))
   assert.ok(source.includes('本地模型'))
   assert.ok(source.includes('zipformer-zh-en-streaming'))

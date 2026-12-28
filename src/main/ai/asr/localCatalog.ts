@@ -120,7 +120,8 @@ export const LOCAL_ASR_MODELS: readonly LocalAsrModelSpec[] = [
         'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05.tar.bz2',
       archiveSha256: 'fa5f63d618e5a01526e275a358bb7772e403f84808a4769fba52cffd8160bf74',
       archiveBytes: 133_895_136,
-      extractedDirName: 'sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05'
+      extractedDirName:
+        'sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05'
     }
   },
   {

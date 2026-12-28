@@ -84,7 +84,7 @@ export function buildOpenAiHotwordPrompt(
 function isSupportedBailianHotword(term: string): boolean {
   let hasNonAscii = false
   let codePointCount = 0
-  for (let index = 0; index < term.length; ) {
+  for (let index = 0; index < term.length;) {
     const codePoint = term.codePointAt(index) ?? 0
     if (codePoint > 0x7f) {
       hasNonAscii = true
@@ -102,18 +102,16 @@ export function buildBailianVocabulary(
   hotwords: readonly string[],
   weight = 4
 ): Record<string, number> {
-  const result: Record<string, number> = {}
-  let count = 0
+  const entries = new Map<string, number>()
   for (const raw of hotwords) {
     const term = raw.normalize('NFKC').trim().replaceAll(/\s+/g, ' ')
-    if (!term || !isSupportedBailianHotword(term) || term in result) {
+    if (!term || !isSupportedBailianHotword(term) || entries.has(term)) {
       continue
     }
-    result[term] = weight
-    count += 1
-    if (count >= 2000) {
+    entries.set(term, weight)
+    if (entries.size >= 2000) {
       break
     }
   }
-  return result
+  return Object.fromEntries(entries)
 }

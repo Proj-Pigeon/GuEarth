@@ -16,11 +16,8 @@ registerHooks({
   }
 })
 
-const {
-  AliyunBailianAsrProvider,
-  bailianRealtimeWsUrl,
-  normalizeBailianHttpBaseUrl
-} = await import('../src/main/ai/asr/aliyunBailianProvider.ts')
+const { AliyunBailianAsrProvider, bailianRealtimeWsUrl, normalizeBailianHttpBaseUrl } =
+  await import('../src/main/ai/asr/aliyunBailianProvider.ts')
 const { DeepSeekAsrProvider, normalizeDeepSeekAsrBaseUrl } =
   await import('../src/main/ai/asr/deepseekAsrProvider.ts')
 const { buildBailianVocabulary, buildOpenAiHotwordPrompt, GEOGRAPHY_HOTWORDS } =
@@ -51,7 +48,11 @@ test('hotword builders obey UTF-8 byte budget and Bailian vocabulary constraints
   assert.ok(new TextEncoder().encode(prompt).byteLength <= 200)
   assert.ok(prompt.includes('喀斯特'))
 
-  const vocab = buildBailianVocabulary(['喀斯特', '这是一个超级超级超级超级超级长的无效热词测试条目', 'El Nino'])
+  const vocab = buildBailianVocabulary([
+    '喀斯特',
+    '这是一个超级超级超级超级超级长的无效热词测试条目',
+    'El Nino'
+  ])
   assert.equal(vocab['喀斯特'], 4)
   assert.equal(vocab['El Nino'], 4)
   assert.equal(vocab['这是一个超级超级超级超级超级长的无效热词测试条目'], undefined)
@@ -221,8 +222,7 @@ test('DeepSeekAsrProvider rejects invalid non-WAV audio and maps HTTP error hint
     id: 'ds',
     apiKey: 'sk-ds-secret',
     baseUrl: 'https://api.deepseek.com',
-    fetchImpl: async () =>
-      Response.json({ message: 'bad key sk-ds-secret' }, { status: 401 })
+    fetchImpl: async () => Response.json({ message: 'bad key sk-ds-secret' }, { status: 401 })
   })
 
   await assert.rejects(

@@ -219,7 +219,7 @@ export function VoiceInputSettings({
   }, [active, refreshLocalStatus, refreshMicrophones, refreshStandaloneKey, stopMicTest])
 
   useEffect(() => {
-    if (!active || typeof navigator === 'undefined' || !navigator.mediaDevices?.addEventListener) {
+    if (!active || typeof navigator === 'undefined' || !navigator.mediaDevices) {
       return
     }
     const handleDeviceChange = () => {
@@ -235,7 +235,12 @@ export function VoiceInputSettings({
     stopMicTest()
   }, [stopMicTest, value.microphoneDeviceId, value.microphoneLabel])
 
-  useEffect(() => () => stopMicTest(), [stopMicTest])
+  useEffect(
+    () => () => {
+      stopMicTest()
+    },
+    [stopMicTest]
+  )
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.guEarth?.ai?.asr) {
@@ -277,10 +282,7 @@ export function VoiceInputSettings({
     [providers]
   )
 
-  const localModels = useMemo(
-    () => localStatus?.models ?? FALLBACK_LOCAL_MODELS,
-    [localStatus]
-  )
+  const localModels = useMemo(() => localStatus?.models ?? FALLBACK_LOCAL_MODELS, [localStatus])
 
   const localModelOptions = useMemo(
     () =>
@@ -538,7 +540,9 @@ export function VoiceInputSettings({
           options={MODE_OPTIONS}
           disabled={disabled}
           aria-label='语音识别方式'
-          onChange={mode => onChange({ ...value, mode })}
+          onChange={mode => {
+            onChange({ ...value, mode })
+          }}
         />
       </div>
 
@@ -576,7 +580,9 @@ export function VoiceInputSettings({
                   disabled={disabled}
                   placeholder={endpointPlaceholder(value.protocol)}
                   aria-label='语音接口地址'
-                  onChange={event => onChange({ ...value, baseUrl: event.target.value })}
+                  onChange={event => {
+                    onChange({ ...value, baseUrl: event.target.value })
+                  }}
                 />
               </div>
 
@@ -586,10 +592,14 @@ export function VoiceInputSettings({
                   <PasswordInput
                     value={apiKeyDraft}
                     disabled={disabled || savingKey || clearingKey}
-                    placeholder={standaloneCredential.configured ? '已保存，留空保持不变' : '输入 API Key'}
+                    placeholder={
+                      standaloneCredential.configured ? '已保存，留空保持不变' : '输入 API Key'
+                    }
                     autoComplete='off'
                     aria-label='语音 API Key'
-                    onChange={event => setApiKeyDraft(event.target.value)}
+                    onChange={event => {
+                      setApiKeyDraft(event.target.value)
+                    }}
                     onPressEnter={() => void saveStandaloneKey()}
                   />
                   <Button
@@ -621,7 +631,9 @@ export function VoiceInputSettings({
                 disabled={disabled || value.protocol === 'deepseek-asr'}
                 placeholder={modelPlaceholder(value.protocol, value.realtimeStreaming)}
                 aria-label='语音模型代号'
-                onChange={event => onChange({ ...value, modelId: event.target.value })}
+                onChange={event => {
+                  onChange({ ...value, modelId: event.target.value })
+                }}
               />
               <Button
                 loading={testing}
@@ -645,7 +657,7 @@ export function VoiceInputSettings({
                       size='sm'
                       disabled={disabled}
                       aria-label='阿里云百炼实时流式'
-                      onChange={realtimeStreaming =>
+                      onChange={realtimeStreaming => {
                         onChange({
                           ...value,
                           realtimeStreaming,
@@ -653,7 +665,7 @@ export function VoiceInputSettings({
                             ? ALIYUN_ASR_REALTIME_MODEL
                             : ALIYUN_ASR_SYNC_MODEL
                         })
-                      }
+                      }}
                     />
                   </span>
                 </Tooltip>
@@ -694,7 +706,7 @@ export function VoiceInputSettings({
           <div className={styles.fieldRow}>
             <label className={styles.fieldLabel}>模型状态</label>
             <div className={styles.localActions}>
-              {isDownloadingSelected && activeDownload ? (
+              {isDownloadingSelected ? (
                 <>
                   <div className={styles.progressWrap}>
                     <Progress percent={downloadPercent} />
@@ -746,7 +758,7 @@ export function VoiceInputSettings({
             </div>
           </div>
 
-          {isDownloadingOther && activeDownload && (
+          {isDownloadingOther && (
             <div className={styles.fieldRow}>
               <span className={styles.fieldLabel} />
               <div className={`${styles.controlFill} ${styles.downloadBanner}`}>
@@ -800,11 +812,7 @@ export function VoiceInputSettings({
             loading={startingMicTest}
             disabled={disabled}
             icon={
-              testingMic ? (
-                <SquareIcon className='size-3.5' />
-              ) : (
-                <MicIcon className='size-3.5' />
-              )
+              testingMic ? <SquareIcon className='size-3.5' /> : <MicIcon className='size-3.5' />
             }
             onClick={() => void toggleMicTest()}
           >
