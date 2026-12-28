@@ -274,6 +274,15 @@ export interface AiAsrSessionStartResult {
   streaming: boolean
 }
 
+export type AiLocalAsrDownloadPhase = 'downloading' | 'verifying' | 'extracting'
+
+export interface AiLocalAsrActiveDownload {
+  modelId: AiLocalAsrModelId
+  phase: AiLocalAsrDownloadPhase
+  receivedBytes: number
+  totalBytes: number
+}
+
 export interface AiLocalAsrModelStatus {
   id: AiLocalAsrModelId
   label: string
@@ -288,6 +297,7 @@ export interface AiLocalAsrStatus {
   platformKey: string
   runtimeInstalled: boolean
   models: AiLocalAsrModelStatus[]
+  activeDownload?: AiLocalAsrActiveDownload | null
 }
 
 export type AiAsrEvent =
@@ -302,9 +312,14 @@ export type AiAsrEvent =
   | {
       type: 'local-download-progress'
       modelId: AiLocalAsrModelId
-      phase: 'downloading' | 'verifying' | 'extracting'
+      phase: AiLocalAsrDownloadPhase
       receivedBytes: number
       totalBytes: number
+    }
+  | {
+      type: 'local-download-done'
+      modelId: AiLocalAsrModelId
+      ok: boolean
     }
 
 export interface AiSettings {

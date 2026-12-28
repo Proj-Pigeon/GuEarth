@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
+import { resolve } from 'node:path'
 
 import { test } from 'vite-plus/test'
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'electron') {
+      return { url: 'stub://electron', shortCircuit: true }
+    }
     try {
       return nextResolve(specifier, context)
     } catch (error) {
@@ -13,9 +18,20 @@ registerHooks({
       }
       throw error
     }
+  },
+  load(url, context, nextLoad) {
+    if (url === 'stub://electron') {
+      return {
+        format: 'module',
+        source: 'export const net = { request() { throw new Error("stub") } }',
+        shortCircuit: true
+      }
+    }
+    return nextLoad(url, context)
   }
 })
 
+const { createDownloadProgressThrottle } = await import('../src/main/ai/asr/localAssets.ts')
 const {
   isApprovedAsrDownloadUrl,
   LOCAL_ASR_MODELS,
@@ -73,9 +89,45 @@ test('isApprovedAsrDownloadUrl rejects non-HTTPS, credentials, and untrusted ori
   assert.equal(isApprovedAsrDownloadUrl('https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/a.tar.bz2'), true)
   assert.equal(isApprovedAsrDownloadUrl('https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/a.onnx'), true)
   assert.equal(isApprovedAsrDownloadUrl('https://cdn-lfs-us-1.hf.co/repos/file'), true)
+  assert.equal(isApprovedAsrDownloadUrl('https://us.aws.cdn.hf.co/xet-bridge-us/file'), true)
   assert.equal(isApprovedAsrDownloadUrl('http://github.com/file'), false)
   assert.equal(isApprovedAsrDownloadUrl('https://user:pass@github.com/file'), false)
   assert.equal(isApprovedAsrDownloadUrl('https://evil.example.com/model.onnx'), false)
+})
+
+test('localAssets uses net.request redirect interception instead of net.fetch manual redirect', () => {
+  const source = readFileSync(resolve('src/main/ai/asr/localAssets.ts'), 'utf8')
+  assert.ok(source.includes('net.request'))
+  assert.ok(source.includes('request.followRedirect()'))
+  assert.ok(!source.includes('net.fetch('))
+})
+
+test('createDownloadProgressThrottle coalesces rapid updates and emits phase changes and completion', () => {
+  let currentTime = 1000
+  const emitted = []
+  const report = createDownloadProgressThrottle(progress => emitted.push(progress), 120, () => currentTime)
+
+  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 0, totalBytes: 1000 })
+  currentTime = 1020
+  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 100, totalBytes: 1000 })
+  currentTime = 1080
+  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 250, totalBytes: 1000 })
+  currentTime = 1130
+  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 400, totalBytes: 1000 })
+  currentTime = 1150
+  report({ modelId: 'whisper-small-int8', phase: 'downloading', receivedBytes: 1000, totalBytes: 1000 })
+  currentTime = 1155
+  report({ modelId: 'whisper-small-int8', phase: 'verifying', receivedBytes: 1000, totalBytes: 1000 })
+
+  assert.deepEqual(
+    emitted.map(item => [item.phase, item.receivedBytes]),
+    [
+      ['downloading', 0],
+      ['downloading', 400],
+      ['downloading', 1000],
+      ['verifying', 1000]
+    ]
+  )
 })
 
 test('normalizeWhisperChinese converts common Traditional geography terms to Simplified', () => {

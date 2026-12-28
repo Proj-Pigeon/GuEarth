@@ -207,15 +207,29 @@ export class AsrSessionManager {
   }
 
   async downloadLocalModel(sender: WebContents, modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> {
-    return this.assets.downloadModel(modelId, progress => {
-      emitEvent(sender, {
-        type: 'local-download-progress',
-        modelId: progress.modelId,
-        phase: progress.phase,
-        receivedBytes: progress.receivedBytes,
-        totalBytes: progress.totalBytes
+    let ok = false
+    try {
+      const nextStatus = await this.assets.downloadModel(modelId, progress => {
+        emitEvent(sender, {
+          type: 'local-download-progress',
+          modelId: progress.modelId,
+          phase: progress.phase,
+          receivedBytes: progress.receivedBytes,
+          totalBytes: progress.totalBytes
+        })
       })
-    })
+      ok = true
+      return {
+        ...nextStatus,
+        activeDownload: null
+      }
+    } finally {
+      emitEvent(sender, {
+        type: 'local-download-done',
+        modelId,
+        ok
+      })
+    }
   }
 
   cancelLocalDownload(): void {

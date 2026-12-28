@@ -13,12 +13,16 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { join } from 'node:path'
-import { Readable } from 'node:stream'
 import { promisify } from 'node:util'
 
 import { net } from 'electron'
 
-import type { AiLocalAsrModelId, AiLocalAsrStatus } from '../../../preload'
+import type {
+  AiLocalAsrActiveDownload,
+  AiLocalAsrDownloadPhase,
+  AiLocalAsrModelId,
+  AiLocalAsrStatus
+} from '../../../preload'
 import {
   currentPlatformKey,
   findLocalAsrModelSpec,
@@ -32,12 +36,39 @@ import type { LocalAsrModelSpec, SherpaRuntimeBuild } from './localCatalog'
 const runFile = promisify(execFile)
 const MAX_REDIRECTS = 6
 const STAMP_FILE = '.stamp.json'
+export const LOCAL_DOWNLOAD_PROGRESS_INTERVAL_MS = 120
 
 export interface LocalDownloadProgress {
   modelId: AiLocalAsrModelId
-  phase: 'downloading' | 'verifying' | 'extracting'
+  phase: AiLocalAsrDownloadPhase
   receivedBytes: number
   totalBytes: number
+}
+
+export function createDownloadProgressThrottle(
+  emit: (progress: LocalDownloadProgress) => void,
+  intervalMs = LOCAL_DOWNLOAD_PROGRESS_INTERVAL_MS,
+  now: () => number = () => Date.now()
+): (progress: LocalDownloadProgress) => void {
+  let lastModelId: AiLocalAsrModelId | null = null
+  let lastPhase: AiLocalAsrDownloadPhase | null = null
+  let lastReceived = -1
+  let lastAt = 0
+  return (progress: LocalDownloadProgress) => {
+    const timestamp = now()
+    const isComplete = progress.totalBytes > 0 && progress.receivedBytes >= progress.totalBytes
+    const stateChanged = progress.modelId !== lastModelId || progress.phase !== lastPhase
+    const completionChanged = isComplete && progress.receivedBytes !== lastReceived
+    const intervalElapsed = timestamp - lastAt >= intervalMs && progress.receivedBytes !== lastReceived
+    if (!stateChanged && !completionChanged && !intervalElapsed) {
+      return
+    }
+    lastModelId = progress.modelId
+    lastPhase = progress.phase
+    lastReceived = progress.receivedBytes
+    lastAt = timestamp
+    emit(progress)
+  }
 }
 
 interface AssetStamp {
@@ -126,31 +157,6 @@ export async function getLocalAsrStatus(userDataPath: string): Promise<AiLocalAs
   }
 }
 
-async function fetchApprovedResponse(url: string, signal: AbortSignal): Promise<Response> {
-  let current = url
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    if (!isApprovedAsrDownloadUrl(current)) {
-      throw new Error(`拒绝下载未经验证的地址：${current}`)
-    }
-    const response = await net.fetch(current, {
-      redirect: 'manual',
-      headers: { 'User-Agent': 'GuEarth-ASR-Fetch' },
-      signal
-    })
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get('location')
-      await response.body?.cancel().catch(() => {})
-      if (!location) {
-        throw new Error('下载重定向缺少目标地址')
-      }
-      current = new URL(location, current).href
-      continue
-    }
-    return response
-  }
-  throw new Error('下载重定向次数过多')
-}
-
 async function downloadAndVerifyFile(
   url: string,
   destination: string,
@@ -159,41 +165,121 @@ async function downloadAndVerifyFile(
   signal: AbortSignal,
   onBytes: (received: number) => void
 ): Promise<void> {
+  if (!isApprovedAsrDownloadUrl(url)) {
+    throw new Error(`拒绝下载未经验证的地址：${url}`)
+  }
   const partPath = `${destination}.part`
   await rm(partPath, { force: true })
-  const response = await fetchApprovedResponse(url, signal)
-  if (!response.ok || !response.body) {
-    throw new Error(`下载失败（HTTP ${response.status}）`)
-  }
   const hash = createHash('sha256')
   const writer = createWriteStream(partPath)
   let received = 0
+
   try {
-    const stream = Readable.fromWeb(response.body)
-    for await (const chunk of stream) {
-      if (signal.aborted) {
-        throw new Error('下载已取消')
-      }
-      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array)
-      hash.update(buffer)
-      received += buffer.byteLength
-      if (!writer.write(buffer)) {
-        await new Promise<void>((resolve, reject) => {
-          writer.once('drain', resolve)
-          writer.once('error', reject)
-        })
-      }
-      onBytes(received)
-    }
     await new Promise<void>((resolve, reject) => {
-      writer.end((error?: Error | null) => {
-        if (error) {
-          reject(error)
-        } else {
-          resolve()
+      let settled = false
+      let redirectCount = 0
+      const request = net.request({ url, redirect: 'manual' })
+      request.setHeader('User-Agent', 'GuEarth-ASR-Fetch')
+
+      const fail = (error: Error): void => {
+        if (settled) {
+          return
         }
+        settled = true
+        signal.removeEventListener('abort', onAbort)
+        try {
+          request.abort()
+        } catch {
+          void 0
+        }
+        reject(error)
+      }
+
+      const succeed = (): void => {
+        if (settled) {
+          return
+        }
+        settled = true
+        signal.removeEventListener('abort', onAbort)
+        resolve()
+      }
+
+      const onAbort = (): void => {
+        fail(new Error('下载已取消'))
+      }
+
+      if (signal.aborted) {
+        onAbort()
+        return
+      }
+      signal.addEventListener('abort', onAbort, { once: true })
+
+      request.on('redirect', (_statusCode, _method, redirectUrl) => {
+        redirectCount += 1
+        if (redirectCount > MAX_REDIRECTS) {
+          fail(new Error('下载重定向次数过多'))
+          return
+        }
+        let resolvedUrl: string
+        try {
+          resolvedUrl = new URL(redirectUrl, url).href
+        } catch {
+          fail(new Error(`下载重定向地址无效：${redirectUrl}`))
+          return
+        }
+        if (!isApprovedAsrDownloadUrl(resolvedUrl)) {
+          fail(new Error(`拒绝下载未经验证的重定向地址：${resolvedUrl}`))
+          return
+        }
+        request.followRedirect()
       })
+
+      request.on('error', error => {
+        fail(error instanceof Error ? error : new Error(String(error)))
+      })
+
+      request.on('response', response => {
+        const statusCode = response.statusCode ?? 0
+        if (statusCode < 200 || statusCode >= 300) {
+          response.on('data', () => {})
+          fail(new Error(`下载失败（HTTP ${statusCode}）`))
+          return
+        }
+        writer.on('error', error => {
+          fail(error)
+        })
+        response.on('data', (chunk: Buffer) => {
+          if (settled || signal.aborted) {
+            return
+          }
+          hash.update(chunk)
+          received += chunk.byteLength
+          onBytes(received)
+          writer.write(chunk)
+        })
+        response.on('error', error => {
+          fail(error instanceof Error ? error : new Error(String(error)))
+        })
+        response.on('aborted', () => {
+          fail(new Error('下载连接意外中断'))
+        })
+        response.on('end', () => {
+          if (settled) {
+            return
+          }
+          writer.end((error?: Error | null) => {
+            if (error) {
+              fail(error)
+            } else {
+              succeed()
+            }
+          })
+        })
+      })
+
+      request.end()
     })
+
     const actualBytes = (await stat(partPath)).size
     if (expectedBytes > 0 && actualBytes !== expectedBytes) {
       throw new Error(`文件大小校验失败（期望 ${expectedBytes}，实际 ${actualBytes}）`)
@@ -390,13 +476,18 @@ async function installModel(
 export class LocalAsrAssetManager {
   private readonly userDataPath: string
   private activeAbort: AbortController | null = null
+  private activeDownload: AiLocalAsrActiveDownload | null = null
 
   constructor(userDataPath: string) {
     this.userDataPath = userDataPath
   }
 
-  status(): Promise<AiLocalAsrStatus> {
-    return getLocalAsrStatus(this.userDataPath)
+  async status(): Promise<AiLocalAsrStatus> {
+    const base = await getLocalAsrStatus(this.userDataPath)
+    return {
+      ...base,
+      activeDownload: this.activeDownload ? { ...this.activeDownload } : null
+    }
   }
 
   cancelDownload(): void {
@@ -449,6 +540,18 @@ export class LocalAsrAssetManager {
     const totalBytes = (needRuntime ? runtime.archiveBytes : 0) + (needModel ? spec.sizeBytes : 0)
     const controller = new AbortController()
     this.activeAbort = controller
+    const initialProgress: LocalDownloadProgress = {
+      modelId,
+      phase: 'downloading',
+      receivedBytes: 0,
+      totalBytes
+    }
+    this.activeDownload = initialProgress
+    const reportProgress = createDownloadProgressThrottle(progress => {
+      this.activeDownload = { ...progress }
+      onProgress(progress)
+    })
+    reportProgress(initialProgress)
     try {
       let baseBytes = 0
       if (needRuntime) {
@@ -459,7 +562,7 @@ export class LocalAsrAssetManager {
           controller.signal,
           baseBytes,
           totalBytes,
-          onProgress
+          reportProgress
         )
         baseBytes += runtime.archiveBytes
       }
@@ -470,14 +573,15 @@ export class LocalAsrAssetManager {
           controller.signal,
           baseBytes,
           totalBytes,
-          onProgress
+          reportProgress
         )
       }
-      return await this.status()
+      return await getLocalAsrStatus(this.userDataPath)
     } finally {
       if (this.activeAbort === controller) {
         this.activeAbort = null
       }
+      this.activeDownload = null
     }
   }
 
