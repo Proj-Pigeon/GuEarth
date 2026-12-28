@@ -153,7 +153,7 @@ test('a missing drawing buffer is reported once after the layout stays visible',
 })
 
 test('context attempts keep the screenshot buffer first, then relax WebGL version and attributes', () => {
-  assert.equal(WEBGL_CONTEXT_ATTEMPTS.length, 4)
+  assert.equal(WEBGL_CONTEXT_ATTEMPTS.length, 5)
   assert.deepEqual(contextOptionsForAttempt(WEBGL_CONTEXT_ATTEMPTS[0]), {
     webgl: {
       preserveDrawingBuffer: true,
@@ -163,16 +163,37 @@ test('context attempts keep the screenshot buffer first, then relax WebGL versio
     }
   })
   assert.equal(contextOptionsForAttempt(WEBGL_CONTEXT_ATTEMPTS[0]).requestWebgl1, undefined)
-  const fallback = contextOptionsForAttempt(WEBGL_CONTEXT_ATTEMPTS[3])
-  assert.equal(fallback.requestWebgl1, true)
-  assert.equal(fallback.webgl.preserveDrawingBuffer, false)
-  assert.equal(fallback.webgl.antialias, false)
-  assert.equal(fallback.webgl.powerPreference, 'low-power')
+  assert.ok(WEBGL_CONTEXT_ATTEMPTS.slice(0, 3).every(attempt => attempt.preserveDrawingBuffer))
+  const fallbackOptions = WEBGL_CONTEXT_ATTEMPTS.slice(3).map(contextOptionsForAttempt)
+  assert.deepEqual(
+    fallbackOptions.map(options => options.requestWebgl1),
+    [undefined, true]
+  )
+  for (const fallback of fallbackOptions) {
+    assert.equal(fallback.webgl.preserveDrawingBuffer, false)
+    assert.equal(fallback.webgl.antialias, false)
+    assert.equal(fallback.webgl.powerPreference, 'low-power')
+  }
   assert.deepEqual(
     WEBGL_CONTEXT_ATTEMPTS.map((_, index) => webGlRetryDelayMs(index)),
-    [0, 700, 1800, 4000]
+    [0, 700, 1800, 2000, 2000]
   )
-  assert.equal(webGlRetryDelayMs(99), 4000)
+  assert.equal(webGlRetryDelayMs(99), 2000)
+})
+
+test('view capture copies the drawing buffer during a requested render', async () => {
+  const toolsSource = await readFile(
+    new URL('../src/renderer/src/ai/registerGlobeTools.ts', import.meta.url),
+    'utf8'
+  )
+  const captureStart = toolsSource.indexOf("name: 'capture_view'")
+  const captureEnd = toolsSource.indexOf('aiStore.registerTool(', captureStart)
+  assert.ok(captureStart !== -1 && captureEnd > captureStart)
+  const capture = toolsSource.slice(captureStart, captureEnd)
+  assert.match(capture, /scene\.postRender\.addEventListener\(\(\) => \{[\s\S]*?context\.drawImage/)
+  assert.match(capture, /setTimeout\(\(\) => \{\s*stopListening\(\)\s*resolve\(false\)/)
+  assert.match(capture, /scene\.requestRender\(\)/)
+  assert.doesNotMatch(capture, /current\.render\(\)/)
 })
 
 test('software renderers are recognized from the Basic Render Driver string', () => {

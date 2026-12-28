@@ -25,14 +25,14 @@ function activeTerrainMirrorEndpoint(): MirrorEndpointId | null {
 }
 
 async function createArcGisTerrain(): Promise<Cesium.ArcGISTiledElevationTerrainProvider> {
+  const createProvider = async (url: string): Promise<Cesium.ArcGISTiledElevationTerrainProvider> =>
+    withoutTileAvailability(await Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(url))
   const createOrigin = (): Promise<Cesium.ArcGISTiledElevationTerrainProvider> =>
-    Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(arcgisTerrainUrl)
+    createProvider(arcgisTerrainUrl)
   const mirrorEndpoint = activeTerrainMirrorEndpoint()
   if (mirrorEndpoint) {
     try {
-      const mirrorProvider = await Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(
-        mirrorArcGisTerrainUrl(mirrorEndpoint)
-      )
+      const mirrorProvider = await createProvider(mirrorArcGisTerrainUrl(mirrorEndpoint))
       return attachOriginTerrainFallback<
         Cesium.TerrainData,
         Cesium.Request,
@@ -82,7 +82,7 @@ async function createTiandituTerrain(): Promise<TiandituTerrainProvider> {
 
 export const terrainRegistry: Record<TerrainProviderId, () => Promise<Cesium.TerrainProvider>> = {
   ellipsoid: async () => new Cesium.EllipsoidTerrainProvider(),
-  'arcgis-terrain': async () => withoutTileAvailability(await createArcGisTerrain()),
+  'arcgis-terrain': createArcGisTerrain,
   'tianditu-terrain': () => createTiandituTerrain(),
   'cesium-world-terrain': () =>
     Cesium.CesiumTerrainProvider.fromUrl(Cesium.IonResource.fromAssetId(1), {

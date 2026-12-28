@@ -20,7 +20,7 @@ export type SurfaceFrameKind = 'rendered' | 'awaiting-layout' | 'buffer-missing'
 export type RenderFaultKind = 'recover' | 'report'
 
 export interface WebGlContextAttempt {
-  id: 'webgl2' | 'webgl2-relaxed' | 'webgl1' | 'webgl1-fallback'
+  id: 'webgl2' | 'webgl2-relaxed' | 'webgl1' | 'webgl2-fallback' | 'webgl1-fallback'
   requestWebgl1: boolean
   preserveDrawingBuffer: boolean
   antialias: boolean
@@ -77,6 +77,14 @@ export const WEBGL_CONTEXT_ATTEMPTS: readonly WebGlContextAttempt[] = [
     failIfMajorPerformanceCaveat: false
   },
   {
+    id: 'webgl2-fallback',
+    requestWebgl1: false,
+    preserveDrawingBuffer: false,
+    antialias: false,
+    powerPreference: 'low-power',
+    failIfMajorPerformanceCaveat: false
+  },
+  {
     id: 'webgl1-fallback',
     requestWebgl1: true,
     preserveDrawingBuffer: false,
@@ -86,7 +94,7 @@ export const WEBGL_CONTEXT_ATTEMPTS: readonly WebGlContextAttempt[] = [
   }
 ]
 
-const WEBGL_RETRY_DELAYS_MS = [0, 700, 1800, 4000]
+const WEBGL_RETRY_DELAYS_MS = [0, 700, 1800, 2000, 2000]
 
 export function webGlRetryDelayMs(attempt: number): number {
   return (

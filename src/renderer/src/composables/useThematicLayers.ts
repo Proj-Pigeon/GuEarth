@@ -45,7 +45,7 @@ import {
 } from '@renderer/thematic/populationCensus'
 import {
   beltCenter,
-  beltRingDegrees,
+  beltRectangle,
   pressureBelts,
   windBeltLatitude,
   windBelts
@@ -669,7 +669,13 @@ function attachThematicLayers(
     }
   }
 
-  const beltLinks: { entity: Cesium.Entity; spec: PressureBeltSpec }[] = []
+  const beltLinks: {
+    spec: PressureBeltSpec
+    coordinates: Cesium.ConstantProperty
+    southEdge: Cesium.ConstantProperty
+    northEdge: Cesium.ConstantProperty
+    labelPosition: Cesium.ConstantPositionProperty
+  }[] = []
   const windArrowLinks: { entity: Cesium.Entity; spec: WindBeltSpec; lon: number }[] = []
   const windLabelLinks: { entity: Cesium.Entity; spec: WindBeltSpec }[] = []
 
@@ -679,18 +685,19 @@ function attachThematicLayers(
     windLabelLinks.length = 0
   }
 
+  function pressureBeltParallel(latitude: number): Cesium.Cartesian3[] {
+    return Array.from({ length: 13 }, (_, index) =>
+      Cesium.Cartesian3.fromRadians((index * Math.PI) / 6 - Math.PI, latitude)
+    )
+  }
+
   function refreshPressureBeltGeometry(month: number): void {
     for (const link of beltLinks) {
-      const cartesians = Cesium.Cartesian3.fromDegreesArray(beltRingDegrees(link.spec, month))
-      if (link.entity.polygon) {
-        link.entity.polygon.hierarchy = new Cesium.ConstantProperty(
-          new Cesium.PolygonHierarchy(cartesians)
-        )
-      }
-      if (link.entity.polyline) {
-        link.entity.polyline.positions = new Cesium.ConstantProperty(cartesians)
-      }
-      link.entity.position = new Cesium.ConstantPositionProperty(
+      const rectangle = beltRectangle(link.spec, month)
+      link.coordinates.setValue(rectangle)
+      link.southEdge.setValue(pressureBeltParallel(rectangle.south))
+      link.northEdge.setValue(pressureBeltParallel(rectangle.north))
+      link.labelPosition.setValue(
         Cesium.Cartesian3.fromDegrees(BELT_LABEL_LON, beltCenter(link.spec, month))
       )
     }
@@ -724,39 +731,42 @@ function attachThematicLayers(
   function buildPressureBelts(dataSource: Cesium.CustomDataSource): void {
     for (const spec of pressureBelts) {
       const color = Cesium.Color.fromCssColorString(spec.kind === 'low' ? COLD_COLOR : WARM_COLOR)
-      beltLinks.push({
-        spec,
-        entity: dataSource.entities.add({
-          properties: new Cesium.PropertyBag({
-            name: spec.name,
-            layerId: 'pressure-belts',
-            summary: spec.summary
-          }),
-          polygon: {
-            hierarchy: new Cesium.PolygonHierarchy([]),
-            material: new Cesium.ColorMaterialProperty(
-              color.withAlpha(spec.kind === 'low' ? 0.14 : 0.1)
-            )
-          },
-          polyline: {
-            positions: [],
-            clampToGround: true,
-            width: 1.5,
-            material: color.withAlpha(0.55)
-          },
-          position: Cesium.Cartesian3.fromDegrees(BELT_LABEL_LON, 0),
-          label: {
-            text: spec.name,
-            font: labelFont(13, 600),
-            fillColor: color,
-            outlineColor: Cesium.Color.WHITE,
-            outlineWidth: 2,
-            style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY
-          }
-        })
+      const properties = new Cesium.PropertyBag({
+        name: spec.name,
+        layerId: 'pressure-belts',
+        summary: spec.summary
       })
+      const coordinates = new Cesium.ConstantProperty()
+      const southEdge = new Cesium.ConstantProperty()
+      const northEdge = new Cesium.ConstantProperty()
+      const labelPosition = new Cesium.ConstantPositionProperty()
+      const edgeStyle = {
+        arcType: Cesium.ArcType.RHUMB,
+        clampToGround: true,
+        width: 1.5,
+        material: color.withAlpha(0.55)
+      }
+      dataSource.entities.add({
+        properties,
+        rectangle: {
+          coordinates,
+          material: color.withAlpha(spec.kind === 'low' ? 0.14 : 0.1)
+        },
+        polyline: { ...edgeStyle, positions: southEdge },
+        position: labelPosition,
+        label: {
+          text: spec.name,
+          font: labelFont(13, 600),
+          fillColor: color,
+          outlineColor: Cesium.Color.WHITE,
+          outlineWidth: 2,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY
+        }
+      })
+      dataSource.entities.add({ properties, polyline: { ...edgeStyle, positions: northEdge } })
+      beltLinks.push({ spec, coordinates, southEdge, northEdge, labelPosition })
     }
     for (const spec of windBelts) {
       const color = Cesium.Color.fromCssColorString(WIND_BELT_COLOR)
