@@ -11,20 +11,30 @@ import {
   useToast
 } from '@renderer/components/ui'
 import { ipcErrorMessage } from '@renderer/lib/ipcError'
+import { listMicrophoneDevices, startMicrophoneLevelMonitor } from '@renderer/lib/voiceCapture'
+import type {
+  MicrophoneDeviceOption,
+  MicrophoneLevelMonitorController
+} from '@renderer/lib/voiceCapture'
 import {
   DownloadIcon,
+  MicIcon,
+  RefreshCwIcon,
   SaveIcon,
+  SquareIcon,
   Trash2Icon,
   XIcon,
   ZapIcon
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type {
   AiAsrEvent,
   AiAsrMode,
   AiAsrProtocol,
   AiAsrSettings,
+  AiLocalAsrActiveDownload,
+  AiLocalAsrDownloadPhase,
   AiLocalAsrModelId,
   AiLocalAsrStatus,
   AiProviderConfig,
@@ -40,6 +50,7 @@ import {
 import styles from './VoiceInputSettings.module.css'
 
 const ASR_STANDALONE_CREDENTIAL_ID = 'ai-asr-standalone'
+const DEFAULT_MIC_VALUE = '__default__'
 
 const MODE_OPTIONS: { value: AiAsrMode; label: string }[] = [
   { value: 'cloud', label: '云端模型' },
@@ -103,7 +114,7 @@ function endpointPlaceholder(protocol: AiAsrProtocol): string {
   return 'https://api.siliconflow.cn/v1 或 http://127.0.0.1:8000/v1'
 }
 
-function downloadPhaseLabel(phase: 'downloading' | 'verifying' | 'extracting'): string {
+function downloadPhaseLabel(phase: AiLocalAsrDownloadPhase): string {
   if (phase === 'extracting') {
     return '解压中'
   }
@@ -111,6 +122,13 @@ function downloadPhaseLabel(phase: 'downloading' | 'verifying' | 'extracting'): 
     return '校验中'
   }
   return '下载中'
+}
+
+function calcDownloadPercent(download: AiLocalAsrActiveDownload | null): number {
+  if (!download || download.totalBytes <= 0) {
+    return 0
+  }
+  return Math.min(100, Math.round((download.receivedBytes / download.totalBytes) * 100))
 }
 
 export function VoiceInputSettings({
@@ -130,12 +148,27 @@ export function VoiceInputSettings({
   const [clearingKey, setClearingKey] = useState(false)
   const [testing, setTesting] = useState(false)
   const [localStatus, setLocalStatus] = useState<AiLocalAsrStatus | null>(null)
-  const [downloadingModelId, setDownloadingModelId] = useState<AiLocalAsrModelId | null>(null)
-  const [downloadPhase, setDownloadPhase] = useState<'downloading' | 'verifying' | 'extracting'>(
-    'downloading'
-  )
-  const [downloadPercent, setDownloadPercent] = useState(0)
+  const [activeDownload, setActiveDownload] = useState<AiLocalAsrActiveDownload | null>(null)
+  const [cancellingDownload, setCancellingDownload] = useState(false)
   const [deletingModelId, setDeletingModelId] = useState<AiLocalAsrModelId | null>(null)
+  const [micDevices, setMicDevices] = useState<MicrophoneDeviceOption[]>([])
+  const [refreshingMics, setRefreshingMics] = useState(false)
+  const [startingMicTest, setStartingMicTest] = useState(false)
+  const [testingMic, setTestingMic] = useState(false)
+  const [micLevel, setMicLevel] = useState(0)
+
+  const micMonitorRef = useRef<MicrophoneLevelMonitorController | null>(null)
+  const micMonitorSeqRef = useRef(0)
+
+  const stopMicTest = useCallback(() => {
+    micMonitorSeqRef.current += 1
+    const controller = micMonitorRef.current
+    micMonitorRef.current = null
+    controller?.stop()
+    setStartingMicTest(false)
+    setTestingMic(false)
+    setMicLevel(0)
+  }, [])
 
   const refreshStandaloneKey = useCallback(async () => {
     try {
@@ -151,34 +184,80 @@ export function VoiceInputSettings({
       return
     }
     try {
-      setLocalStatus(await window.guEarth.ai.asr.getLocalStatus())
+      const status = await window.guEarth.ai.asr.getLocalStatus()
+      setLocalStatus(status)
+      setActiveDownload(status.activeDownload ?? null)
     } catch {
       void 0
     }
   }, [])
 
+  const refreshMicrophones = useCallback(
+    async (requestPermission = false) => {
+      setRefreshingMics(true)
+      try {
+        setMicDevices(await listMicrophoneDevices({ requestPermission }))
+      } catch (error) {
+        if (requestPermission) {
+          toast.warning(ipcErrorMessage(error, '无法读取麦克风列表，请检查系统麦克风权限'))
+        }
+      } finally {
+        setRefreshingMics(false)
+      }
+    },
+    [toast]
+  )
+
   useEffect(() => {
     if (!active) {
+      stopMicTest()
       return
     }
     void refreshStandaloneKey()
     void refreshLocalStatus()
-  }, [active, refreshLocalStatus, refreshStandaloneKey])
+    void refreshMicrophones(false)
+  }, [active, refreshLocalStatus, refreshMicrophones, refreshStandaloneKey, stopMicTest])
+
+  useEffect(() => {
+    if (!active || typeof navigator === 'undefined' || !navigator.mediaDevices?.addEventListener) {
+      return
+    }
+    const handleDeviceChange = () => {
+      void refreshMicrophones(false)
+    }
+    navigator.mediaDevices.addEventListener('devicechange', handleDeviceChange)
+    return () => {
+      navigator.mediaDevices.removeEventListener('devicechange', handleDeviceChange)
+    }
+  }, [active, refreshMicrophones])
+
+  useEffect(() => {
+    stopMicTest()
+  }, [stopMicTest, value.microphoneDeviceId, value.microphoneLabel])
+
+  useEffect(() => () => stopMicTest(), [stopMicTest])
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.guEarth?.ai?.asr) {
       return
     }
     return window.guEarth.ai.asr.onEvent((event: AiAsrEvent) => {
-      if (event.type !== 'local-download-progress') {
+      if (event.type === 'local-download-progress') {
+        setActiveDownload({
+          modelId: event.modelId,
+          phase: event.phase,
+          receivedBytes: event.receivedBytes,
+          totalBytes: event.totalBytes
+        })
         return
       }
-      setDownloadPhase(event.phase)
-      if (event.totalBytes > 0) {
-        setDownloadPercent(Math.min(100, Math.round((event.receivedBytes / event.totalBytes) * 100)))
+      if (event.type === 'local-download-done') {
+        setActiveDownload(null)
+        setCancellingDownload(false)
+        void refreshLocalStatus()
       }
     })
-  }, [])
+  }, [refreshLocalStatus])
 
   const sourceSelectValue =
     value.credentialSource === 'standalone'
@@ -198,17 +277,51 @@ export function VoiceInputSettings({
     [providers]
   )
 
-  const localModelOptions = useMemo(() => {
-    const items = localStatus?.models ?? FALLBACK_LOCAL_MODELS
-    return items.map(model => ({
-      value: model.id,
-      label: model.label
-    }))
-  }, [localStatus])
+  const localModels = useMemo(
+    () => localStatus?.models ?? FALLBACK_LOCAL_MODELS,
+    [localStatus]
+  )
+
+  const localModelOptions = useMemo(
+    () =>
+      localModels.map(model => ({
+        value: model.id,
+        label: model.label
+      })),
+    [localModels]
+  )
 
   const selectedLocalModel = localStatus?.models.find(item => item.id === value.localModelId)
   const selectedLocalMeta =
     selectedLocalModel ?? FALLBACK_LOCAL_MODELS.find(item => item.id === value.localModelId)
+  const downloadingModelMeta = activeDownload
+    ? (localModels.find(item => item.id === activeDownload.modelId) ??
+      FALLBACK_LOCAL_MODELS.find(item => item.id === activeDownload.modelId))
+    : undefined
+  const downloadPercent = calcDownloadPercent(activeDownload)
+  const isDownloadingSelected = activeDownload?.modelId === value.localModelId
+  const isDownloadingOther = activeDownload !== null && !isDownloadingSelected
+
+  const micSelectValue = value.microphoneDeviceId || DEFAULT_MIC_VALUE
+  const micOptions = useMemo(() => {
+    const items = [
+      { value: DEFAULT_MIC_VALUE, label: '系统默认' },
+      ...micDevices.map(device => ({
+        value: device.deviceId,
+        label: device.label
+      }))
+    ]
+    if (
+      value.microphoneDeviceId &&
+      !micDevices.some(device => device.deviceId === value.microphoneDeviceId)
+    ) {
+      items.push({
+        value: value.microphoneDeviceId,
+        label: `${value.microphoneLabel || value.microphoneDeviceId}（未连接）`
+      })
+    }
+    return items
+  }, [micDevices, value.microphoneDeviceId, value.microphoneLabel])
 
   const handleSourceChange = (selected: string | null | undefined) => {
     if (!selected) {
@@ -249,6 +362,57 @@ export function VoiceInputSettings({
       modelId: nextModel,
       realtimeStreaming: protocol === 'aliyun-bailian'
     })
+  }
+
+  const handleMicrophoneChange = (selected: string | null | undefined) => {
+    if (!selected || selected === DEFAULT_MIC_VALUE) {
+      onChange({ ...value, microphoneDeviceId: '', microphoneLabel: '' })
+      return
+    }
+    const matched = micDevices.find(device => device.deviceId === selected)
+    onChange({
+      ...value,
+      microphoneDeviceId: selected,
+      microphoneLabel: matched?.label ?? value.microphoneLabel
+    })
+  }
+
+  const toggleMicTest = async () => {
+    if (testingMic || startingMicTest) {
+      stopMicTest()
+      return
+    }
+    const seq = ++micMonitorSeqRef.current
+    setStartingMicTest(true)
+    setMicLevel(0)
+    try {
+      const controller = await startMicrophoneLevelMonitor(
+        {
+          microphoneDeviceId: value.microphoneDeviceId,
+          microphoneLabel: value.microphoneLabel
+        },
+        level => {
+          if (micMonitorSeqRef.current === seq) {
+            setMicLevel(level)
+          }
+        }
+      )
+      if (micMonitorSeqRef.current !== seq) {
+        controller.stop()
+        return
+      }
+      micMonitorRef.current = controller
+      setTestingMic(true)
+      void refreshMicrophones(false)
+    } catch (error) {
+      if (micMonitorSeqRef.current === seq) {
+        toast.warning(ipcErrorMessage(error, '无法启动麦克风测试，请检查设备与权限'))
+      }
+    } finally {
+      if (micMonitorSeqRef.current === seq) {
+        setStartingMicTest(false)
+      }
+    }
   }
 
   const saveStandaloneKey = async () => {
@@ -312,29 +476,45 @@ export function VoiceInputSettings({
   }
 
   const downloadLocalModel = async () => {
-    if (downloadingModelId || !window.guEarth?.ai?.asr) {
+    if (activeDownload || !window.guEarth?.ai?.asr) {
       return
     }
-    setDownloadingModelId(value.localModelId)
-    setDownloadPhase('downloading')
-    setDownloadPercent(0)
+    const targetModelId = value.localModelId
+    setActiveDownload({
+      modelId: targetModelId,
+      phase: 'downloading',
+      receivedBytes: 0,
+      totalBytes: selectedLocalModel?.sizeBytes ?? 0
+    })
+    setCancellingDownload(false)
     try {
-      const nextStatus = await window.guEarth.ai.asr.downloadLocalModel(value.localModelId)
+      const nextStatus = await window.guEarth.ai.asr.downloadLocalModel(targetModelId)
       setLocalStatus(nextStatus)
+      setActiveDownload(null)
       toast.success('本地语音模型已就绪')
     } catch (error) {
+      setActiveDownload(null)
+      void refreshLocalStatus()
       toast.error(ipcErrorMessage(error, '本地模型下载失败'))
     } finally {
-      setDownloadingModelId(null)
+      setCancellingDownload(false)
     }
   }
 
   const cancelLocalDownload = async () => {
-    await window.guEarth?.ai?.asr.cancelLocalDownload()
+    if (cancellingDownload || !window.guEarth?.ai?.asr) {
+      return
+    }
+    setCancellingDownload(true)
+    try {
+      await window.guEarth.ai.asr.cancelLocalDownload()
+    } catch {
+      setCancellingDownload(false)
+    }
   }
 
   const deleteLocalModel = async () => {
-    if (deletingModelId || !window.guEarth?.ai?.asr) {
+    if (deletingModelId || activeDownload || !window.guEarth?.ai?.asr) {
       return
     }
     setDeletingModelId(value.localModelId)
@@ -348,8 +528,6 @@ export function VoiceInputSettings({
       setDeletingModelId(null)
     }
   }
-
-  const isDownloadingSelected = downloadingModelId === value.localModelId
 
   return (
     <section className={styles.voiceSettings} aria-label='语音输入设置'>
@@ -500,7 +678,7 @@ export function VoiceInputSettings({
                 <Select
                   value={value.localModelId}
                   className='w-full'
-                  disabled={disabled || Boolean(downloadingModelId)}
+                  disabled={disabled}
                   options={localModelOptions}
                   aria-label='本地离线语音模型'
                   onChange={nextId => {
@@ -516,16 +694,18 @@ export function VoiceInputSettings({
           <div className={styles.fieldRow}>
             <label className={styles.fieldLabel}>模型状态</label>
             <div className={styles.localActions}>
-              {isDownloadingSelected ? (
+              {isDownloadingSelected && activeDownload ? (
                 <>
                   <div className={styles.progressWrap}>
                     <Progress percent={downloadPercent} />
                     <span className={styles.progressText}>
-                      {downloadPhaseLabel(downloadPhase)} {downloadPercent}%
+                      {downloadPhaseLabel(activeDownload.phase)} {downloadPercent}%
                     </span>
                   </div>
                   <Button
                     size='sm'
+                    loading={cancellingDownload}
+                    disabled={cancellingDownload}
                     icon={<XIcon className='size-3.5' />}
                     onClick={() => void cancelLocalDownload()}
                   >
@@ -539,7 +719,7 @@ export function VoiceInputSettings({
                     size='sm'
                     danger
                     loading={deletingModelId === value.localModelId}
-                    disabled={disabled || Boolean(downloadingModelId)}
+                    disabled={disabled || activeDownload !== null}
                     icon={<Trash2Icon className='size-3.5' />}
                     onClick={() => void deleteLocalModel()}
                   >
@@ -553,7 +733,7 @@ export function VoiceInputSettings({
                     size='sm'
                     disabled={
                       disabled ||
-                      Boolean(downloadingModelId) ||
+                      activeDownload !== null ||
                       (localStatus !== null && !localStatus.supported)
                     }
                     icon={<DownloadIcon className='size-3.5' />}
@@ -565,7 +745,93 @@ export function VoiceInputSettings({
               )}
             </div>
           </div>
+
+          {isDownloadingOther && activeDownload && (
+            <div className={styles.fieldRow}>
+              <span className={styles.fieldLabel} />
+              <div className={`${styles.controlFill} ${styles.downloadBanner}`}>
+                <span className={styles.downloadBannerMeta}>
+                  正在下载：{downloadingModelMeta?.label ?? activeDownload.modelId}
+                </span>
+                <div className={styles.localActions}>
+                  <div className={styles.progressWrap}>
+                    <Progress percent={downloadPercent} />
+                    <span className={styles.progressText}>
+                      {downloadPhaseLabel(activeDownload.phase)} {downloadPercent}%
+                    </span>
+                  </div>
+                  <Button
+                    size='sm'
+                    loading={cancellingDownload}
+                    disabled={cancellingDownload}
+                    icon={<XIcon className='size-3.5' />}
+                    onClick={() => void cancelLocalDownload()}
+                  >
+                    取消
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </>
+      )}
+
+      <div className={styles.fieldRow}>
+        <label className={styles.fieldLabel}>麦克风</label>
+        <div className={styles.micRow}>
+          <Select
+            value={micSelectValue}
+            className={styles.controlFill}
+            disabled={disabled}
+            options={micOptions}
+            aria-label='选择麦克风'
+            onChange={handleMicrophoneChange}
+          />
+          <Tooltip title='刷新麦克风列表'>
+            <Button
+              loading={refreshingMics}
+              disabled={disabled || refreshingMics}
+              aria-label='刷新麦克风列表'
+              icon={<RefreshCwIcon className='size-3.5' />}
+              onClick={() => void refreshMicrophones(true)}
+            />
+          </Tooltip>
+          <Button
+            loading={startingMicTest}
+            disabled={disabled}
+            icon={
+              testingMic ? (
+                <SquareIcon className='size-3.5' />
+              ) : (
+                <MicIcon className='size-3.5' />
+              )
+            }
+            onClick={() => void toggleMicTest()}
+          >
+            {testingMic ? '停止' : '测试'}
+          </Button>
+        </div>
+      </div>
+
+      {testingMic && (
+        <div className={styles.fieldRow}>
+          <label className={styles.fieldLabel}>输入音量</label>
+          <div className={styles.meterRow}>
+            <div
+              className={styles.meterTrack}
+              role='meter'
+              aria-label='输入音量'
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(micLevel * 100)}
+            >
+              <div
+                className={styles.meterFill}
+                style={{ clipPath: `inset(0 ${100 - Math.round(micLevel * 100)}% 0 0)` }}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </section>
   )

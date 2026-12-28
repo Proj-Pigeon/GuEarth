@@ -9,6 +9,7 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     if (
       specifier === '@renderer/components/ui' ||
+      specifier === '@renderer/stores/ai' ||
       specifier === '@renderer/stores/settingsWindow' ||
       specifier === '@renderer/lib/ipcError'
     ) {
@@ -35,6 +36,14 @@ registerHooks({
         shortCircuit: true
       }
     }
+    if (url === 'stub://@renderer/stores/ai') {
+      return {
+        format: 'module',
+        source:
+          "export const useAiStore = { getState: () => ({ settings: { asr: { microphoneDeviceId: '', microphoneLabel: '' } } }) }",
+        shortCircuit: true
+      }
+    }
     if (url === 'stub://@renderer/stores/settingsWindow') {
       return {
         format: 'module',
@@ -55,6 +64,8 @@ registerHooks({
 
 const { formatRecordingDuration, joinTranscriptText } =
   await import('../src/renderer/src/composables/useVoiceInput.ts')
+const { resolveMicrophoneDeviceId } =
+  await import('../src/renderer/src/lib/voiceCapture.ts')
 
 test('EoqComposer renders voice input controls without pulsing dots or sparkles', () => {
   const source = readFileSync(
@@ -84,6 +95,52 @@ test('VoiceInputSettings exposes cloud reuse, standalone config, and all 4 local
   assert.ok(source.includes('aliyun-bailian'))
   assert.ok(source.includes('openai-compatible'))
   assert.ok(source.includes('deepseek-asr'))
+  assert.ok(source.includes('选择麦克风'))
+  assert.ok(source.includes('刷新麦克风列表'))
+  assert.ok(source.includes('输入音量'))
+  assert.ok(!source.includes('输入电平'))
+  assert.ok(!source.includes('meterPercent'))
+  assert.ok(source.includes("role='meter'"))
+  assert.ok(source.includes('isDownloadingOther'))
+  assert.ok(source.includes('local-download-done'))
+  assert.ok(!source.includes('animate-pulse'))
+  assert.ok(!source.includes('Sparkles'))
+})
+
+test('resolveMicrophoneDeviceId matches exact id, recovers by label, and falls back when missing', () => {
+  const devices = [
+    { deviceId: 'id-usb', label: 'USB Condenser Mic' },
+    { deviceId: 'id-array', label: 'Realtek Microphone Array' }
+  ]
+  assert.equal(
+    resolveMicrophoneDeviceId({ microphoneDeviceId: '', microphoneLabel: '' }, devices),
+    ''
+  )
+  assert.equal(
+    resolveMicrophoneDeviceId({ microphoneDeviceId: 'id-usb', microphoneLabel: 'Other' }, devices),
+    'id-usb'
+  )
+  assert.equal(
+    resolveMicrophoneDeviceId(
+      { microphoneDeviceId: 'stale-id', microphoneLabel: 'USB Condenser Mic' },
+      devices
+    ),
+    'id-usb'
+  )
+  assert.equal(
+    resolveMicrophoneDeviceId(
+      { microphoneDeviceId: 'stale-id', microphoneLabel: 'realtek microphone array' },
+      devices
+    ),
+    'id-array'
+  )
+  assert.equal(
+    resolveMicrophoneDeviceId(
+      { microphoneDeviceId: 'gone-id', microphoneLabel: 'Missing Mic' },
+      devices
+    ),
+    ''
+  )
 })
 
 test('electron-builder.yml includes macOS microphone usage description', () => {

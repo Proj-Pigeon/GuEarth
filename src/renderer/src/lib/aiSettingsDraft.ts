@@ -42,7 +42,9 @@ function asrSignature(asr?: AiAsrSettings): string {
     value.baseUrl.trim().replace(/\/+$/, ''),
     value.modelId.trim(),
     value.realtimeStreaming,
-    value.localModelId
+    value.localModelId,
+    value.microphoneDeviceId.trim(),
+    value.microphoneLabel.trim()
   ])
 }
 

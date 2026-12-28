@@ -1,6 +1,20 @@
 import { ASR_SAMPLE_RATE_HZ, encodePcm16, resampleMonoLinear } from '../../../common/asrWav'
 import { VoiceActivityDetector } from './voiceActivity'
 
+export interface MicrophoneSelection {
+  microphoneDeviceId: string
+  microphoneLabel: string
+}
+
+export interface MicrophoneDeviceOption {
+  deviceId: string
+  label: string
+}
+
+export interface MicrophoneLevelMonitorController {
+  stop: () => void
+}
+
 export interface CapturedAudioFrame {
   samples16k: Float32Array
   pcm16: Uint8Array
@@ -15,6 +29,237 @@ export interface VoiceCaptureController {
 
 const TARGET_FRAME_SAMPLES = 1600
 const PROCESSOR_BUFFER_SIZE = 2048
+const MIC_LEVEL_INTERVAL_MS = 80
+const MIC_LEVEL_FFT_SIZE = 1024
+const MIC_LEVEL_GAIN = 5
+
+const BASE_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  autoGainControl: true,
+  echoCancellation: true,
+  noiseSuppression: true
+}
+
+function isVirtualDefaultDeviceId(deviceId: string): boolean {
+  return deviceId === 'default' || deviceId === 'communications'
+}
+
+function normalizeDeviceLabel(label: string): string {
+  return label.trim().toLowerCase()
+}
+
+export function resolveMicrophoneDeviceId(
+  selection: Partial<MicrophoneSelection> | undefined,
+  devices: readonly MicrophoneDeviceOption[]
+): string {
+  const wantedId = selection?.microphoneDeviceId?.trim() ?? ''
+  const wantedLabel = selection?.microphoneLabel?.trim() ?? ''
+  if (!wantedId && !wantedLabel) {
+    return ''
+  }
+  if (wantedId && devices.some(device => device.deviceId === wantedId)) {
+    return wantedId
+  }
+  if (!wantedLabel) {
+    return ''
+  }
+  const exactMatch = devices.find(device => device.label.trim() === wantedLabel)
+  if (exactMatch) {
+    return exactMatch.deviceId
+  }
+  const lowerWanted = normalizeDeviceLabel(wantedLabel)
+  const fuzzyMatch = devices.find(device => normalizeDeviceLabel(device.label) === lowerWanted)
+  return fuzzyMatch?.deviceId ?? ''
+}
+
+function toMicrophoneOptions(devices: readonly MediaDeviceInfo[]): MicrophoneDeviceOption[] {
+  const seen = new Set<string>()
+  const options: MicrophoneDeviceOption[] = []
+  for (const device of devices) {
+    if (device.kind !== 'audioinput') {
+      continue
+    }
+    const id = device.deviceId.trim()
+    if (!id || isVirtualDefaultDeviceId(id) || seen.has(id)) {
+      continue
+    }
+    seen.add(id)
+    options.push({
+      deviceId: id,
+      label: device.label.trim() || `麦克风 ${options.length + 1}`
+    })
+  }
+  return options
+}
+
+export async function listMicrophoneDevices(options?: {
+  requestPermission?: boolean
+}): Promise<MicrophoneDeviceOption[]> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
+    return []
+  }
+  let devices = await navigator.mediaDevices.enumerateDevices()
+  const needsLabelPermission =
+    Boolean(options?.requestPermission) &&
+    typeof navigator.mediaDevices.getUserMedia === 'function' &&
+    devices.every(device => device.kind !== 'audioinput' || !device.label.trim())
+  if (needsLabelPermission) {
+    const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+    for (const track of tempStream.getTracks()) {
+      try {
+        track.stop()
+      } catch {
+        void 0
+      }
+    }
+    devices = await navigator.mediaDevices.enumerateDevices()
+  }
+  return toMicrophoneOptions(devices)
+}
+
+function isRecoverableDeviceError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false
+  }
+  const name = 'name' in error ? String(error.name) : ''
+  return name === 'NotFoundError' || name === 'OverconstrainedError'
+}
+
+async function openMicrophoneStream(selection?: Partial<MicrophoneSelection>): Promise<MediaStream> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    throw new Error('当前环境不支持麦克风录音')
+  }
+  const wantedId = selection?.microphoneDeviceId?.trim() ?? ''
+  const wantedLabel = selection?.microphoneLabel?.trim() ?? ''
+  if (!wantedId && !wantedLabel) {
+    return navigator.mediaDevices.getUserMedia({ audio: BASE_AUDIO_CONSTRAINTS, video: false })
+  }
+
+  let devices: MicrophoneDeviceOption[]
+  try {
+    devices = await listMicrophoneDevices({ requestPermission: false })
+  } catch {
+    devices = []
+  }
+  const resolvedId =
+    devices.length > 0 ? resolveMicrophoneDeviceId({ microphoneDeviceId: wantedId, microphoneLabel: wantedLabel }, devices) : wantedId
+
+  if (resolvedId) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: {
+          ...BASE_AUDIO_CONSTRAINTS,
+          deviceId: { exact: resolvedId }
+        },
+        video: false
+      })
+    } catch (error) {
+      if (!isRecoverableDeviceError(error)) {
+        throw error
+      }
+      if (wantedLabel) {
+        try {
+          const freshDevices = await listMicrophoneDevices({ requestPermission: false })
+          const recoveredId = resolveMicrophoneDeviceId(
+            { microphoneDeviceId: '', microphoneLabel: wantedLabel },
+            freshDevices
+          )
+          if (recoveredId && recoveredId !== resolvedId) {
+            return await navigator.mediaDevices.getUserMedia({
+              audio: {
+                ...BASE_AUDIO_CONSTRAINTS,
+                deviceId: { exact: recoveredId }
+              },
+              video: false
+            })
+          }
+        } catch {
+          void 0
+        }
+      }
+    }
+  }
+
+  return navigator.mediaDevices.getUserMedia({ audio: BASE_AUDIO_CONSTRAINTS, video: false })
+}
+
+function stopStreamTracks(stream: MediaStream): void {
+  for (const track of stream.getTracks()) {
+    try {
+      track.stop()
+    } catch {
+      void 0
+    }
+  }
+}
+
+export async function startMicrophoneLevelMonitor(
+  selection: Partial<MicrophoneSelection> | undefined,
+  onLevel: (level: number) => void
+): Promise<MicrophoneLevelMonitorController> {
+  const stream = await openMicrophoneStream(selection)
+  let context: AudioContext | null = null
+  let source: MediaStreamAudioSourceNode | null = null
+  let analyser: AnalyserNode | null = null
+  let timer: ReturnType<typeof setInterval> | null = null
+  let stopped = false
+
+  const cleanup = (): void => {
+    if (stopped) {
+      return
+    }
+    stopped = true
+    if (timer !== null) {
+      clearInterval(timer)
+      timer = null
+    }
+    try {
+      source?.disconnect()
+    } catch {
+      void 0
+    }
+    try {
+      analyser?.disconnect()
+    } catch {
+      void 0
+    }
+    stopStreamTracks(stream)
+    if (context) {
+      void context.close().catch(() => {})
+      context = null
+    }
+  }
+
+  try {
+    context = new AudioContext()
+    source = context.createMediaStreamSource(stream)
+    analyser = context.createAnalyser()
+    analyser.fftSize = MIC_LEVEL_FFT_SIZE
+    source.connect(analyser)
+    if (context.state === 'suspended') {
+      await context.resume()
+    }
+    const samples = new Float32Array(analyser.fftSize)
+    timer = setInterval(() => {
+      if (stopped || !analyser) {
+        return
+      }
+      analyser.getFloatTimeDomainData(samples)
+      let sumSquares = 0
+      for (const sample of samples) {
+        sumSquares += sample * sample
+      }
+      const rms = Math.sqrt(sumSquares / Math.max(1, samples.length))
+      onLevel(Math.min(1, rms * MIC_LEVEL_GAIN))
+    }, MIC_LEVEL_INTERVAL_MS)
+  } catch (error) {
+    cleanup()
+    throw error
+  }
+
+  return {
+    stop: cleanup
+  }
+}
 
 function downmixToMono(buffer: AudioBuffer): Float32Array {
   const channels = Math.max(1, buffer.numberOfChannels)
@@ -33,19 +278,10 @@ function downmixToMono(buffer: AudioBuffer): Float32Array {
 }
 
 export async function startVoiceCapture(
-  onFrame: (frame: CapturedAudioFrame) => void
+  onFrame: (frame: CapturedAudioFrame) => void,
+  selection?: Partial<MicrophoneSelection>
 ): Promise<VoiceCaptureController> {
-  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-    throw new Error('当前环境不支持麦克风录音')
-  }
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      autoGainControl: true,
-      echoCancellation: true,
-      noiseSuppression: true
-    },
-    video: false
-  })
+  const stream = await openMicrophoneStream(selection)
 
   let context: AudioContext | null = null
   let source: MediaStreamAudioSourceNode | null = null
@@ -84,13 +320,7 @@ export async function startVoiceCapture(
     } catch {
       void 0
     }
-    for (const track of stream.getTracks()) {
-      try {
-        track.stop()
-      } catch {
-        void 0
-      }
-    }
+    stopStreamTracks(stream)
     if (context) {
       void context.close().catch(() => {})
       context = null

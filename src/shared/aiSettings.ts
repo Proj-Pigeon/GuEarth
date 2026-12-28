@@ -52,7 +52,9 @@ export function defaultAsrSettings(): AiAsrSettings {
     baseUrl: '',
     modelId: '',
     realtimeStreaming: false,
-    localModelId: 'zipformer-zh-en-streaming'
+    localModelId: 'zipformer-zh-en-streaming',
+    microphoneDeviceId: '',
+    microphoneLabel: ''
   }
 }
 

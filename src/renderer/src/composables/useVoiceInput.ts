@@ -3,6 +3,7 @@ import { ipcErrorMessage } from '@renderer/lib/ipcError'
 import { UtteranceSegmenter } from '@renderer/lib/voiceActivity'
 import { startVoiceCapture } from '@renderer/lib/voiceCapture'
 import type { VoiceCaptureController } from '@renderer/lib/voiceCapture'
+import { useAiStore } from '@renderer/stores/ai'
 import { useSettingsWindowStore } from '@renderer/stores/settingsWindow'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -161,7 +162,7 @@ export function useVoiceInput({
       return
     }
     return window.guEarth.ai.asr.onEvent((event: AiAsrEvent) => {
-      if (event.type === 'local-download-progress') {
+      if (!('sessionId' in event)) {
         return
       }
       if (!sessionIdRef.current || event.sessionId !== sessionIdRef.current) {
@@ -216,20 +217,24 @@ export function useVoiceInput({
       startedSessionId = started.sessionId
       sessionIdRef.current = started.sessionId
       streamingRef.current = started.streaming
-      const controller = await startVoiceCapture(frame => {
-        const activeId = sessionIdRef.current
-        if (!activeId) {
-          return
-        }
-        if (streamingRef.current) {
-          window.guEarth.ai.asr.pushAudio(activeId, frame.pcm16)
-          return
-        }
-        const segment = segmenterRef.current.pushPcm16(frame.pcm16, frame.durationMs, frame.isSpeech)
-        if (segment) {
-          void window.guEarth.ai.asr.commitSegment(activeId, segment.index, segment.wavBytes)
-        }
-      })
+      const { microphoneDeviceId, microphoneLabel } = useAiStore.getState().settings.asr
+      const controller = await startVoiceCapture(
+        frame => {
+          const activeId = sessionIdRef.current
+          if (!activeId) {
+            return
+          }
+          if (streamingRef.current) {
+            window.guEarth.ai.asr.pushAudio(activeId, frame.pcm16)
+            return
+          }
+          const segment = segmenterRef.current.pushPcm16(frame.pcm16, frame.durationMs, frame.isSpeech)
+          if (segment) {
+            void window.guEarth.ai.asr.commitSegment(activeId, segment.index, segment.wavBytes)
+          }
+        },
+        { microphoneDeviceId, microphoneLabel }
+      )
       captureRef.current = controller
       startedAtRef.current = Date.now()
       setPhase('recording')

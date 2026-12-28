@@ -183,4 +183,20 @@ test('normalizeAiSettings upgrades legacy configs and isAiDraftDirty tracks ASR 
     ),
     true
   )
+  assert.equal(
+    isAiDraftDirty(
+      {
+        ...baseDraft,
+        asr: { ...defaultAsrSettings(), microphoneDeviceId: 'mic-1', microphoneLabel: 'USB Mic' }
+      },
+      basePersisted
+    ),
+    true
+  )
+
+  const normalizedMic = normalizeAiSettings({
+    asr: { microphoneDeviceId: '  mic-usb-1  ', microphoneLabel: '  USB Microphone  ' }
+  })
+  assert.equal(normalizedMic.asr.microphoneDeviceId, 'mic-usb-1')
+  assert.equal(normalizedMic.asr.microphoneLabel, 'USB Microphone')
 })

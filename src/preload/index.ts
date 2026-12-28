@@ -254,6 +254,8 @@ export interface AiAsrSettings {
   modelId: string
   realtimeStreaming: boolean
   localModelId: AiLocalAsrModelId
+  microphoneDeviceId: string
+  microphoneLabel: string
 }
 
 export interface AiAsrTestRequest {

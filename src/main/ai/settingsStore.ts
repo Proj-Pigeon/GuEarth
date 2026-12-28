@@ -122,6 +122,10 @@ function normalizeAsrSettings(value: unknown, providers: AiProviderConfig[]): Ai
   const localModelId = localAsrModelIds.has(value.localModelId as AiLocalAsrModelId)
     ? (value.localModelId as AiLocalAsrModelId)
     : defaults.localModelId
+  const microphoneDeviceId =
+    typeof value.microphoneDeviceId === 'string' ? value.microphoneDeviceId.trim().slice(0, 256) : ''
+  const microphoneLabel =
+    typeof value.microphoneLabel === 'string' ? value.microphoneLabel.trim().slice(0, 200) : ''
   return {
     mode,
     credentialSource,
@@ -130,7 +134,9 @@ function normalizeAsrSettings(value: unknown, providers: AiProviderConfig[]): Ai
     baseUrl,
     modelId,
     realtimeStreaming,
-    localModelId
+    localModelId,
+    microphoneDeviceId,
+    microphoneLabel
   }
 }
 
