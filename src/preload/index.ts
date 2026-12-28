@@ -236,6 +236,77 @@ export interface AiSearchReference {
   date: string
 }
 
+export type AiAsrMode = 'cloud' | 'local'
+export type AiAsrProtocol = 'aliyun-bailian' | 'openai-compatible' | 'deepseek-asr'
+export type AiAsrCredentialSource = 'reuse' | 'standalone'
+export type AiLocalAsrModelId =
+  | 'zipformer-zh-en-streaming'
+  | 'sense-voice-int8'
+  | 'whisper-base-int8'
+  | 'whisper-small-int8'
+
+export interface AiAsrSettings {
+  mode: AiAsrMode
+  credentialSource: AiAsrCredentialSource
+  reuseProviderId: string
+  protocol: AiAsrProtocol
+  baseUrl: string
+  modelId: string
+  realtimeStreaming: boolean
+  localModelId: AiLocalAsrModelId
+}
+
+export interface AiAsrTestRequest {
+  credentialSource: AiAsrCredentialSource
+  reuseProviderId: string
+  protocol: AiAsrProtocol
+  baseUrl: string
+  modelId: string
+  realtimeStreaming: boolean
+}
+
+export interface AiAsrTestResult {
+  latencyMs: number
+}
+
+export interface AiAsrSessionStartResult {
+  sessionId: string
+  streaming: boolean
+}
+
+export interface AiLocalAsrModelStatus {
+  id: AiLocalAsrModelId
+  label: string
+  description: string
+  sizeBytes: number
+  streaming: boolean
+  installed: boolean
+}
+
+export interface AiLocalAsrStatus {
+  supported: boolean
+  platformKey: string
+  runtimeInstalled: boolean
+  models: AiLocalAsrModelStatus[]
+}
+
+export type AiAsrEvent =
+  | {
+      sessionId: string
+      type: 'transcript'
+      committedText: string
+      partialText: string
+    }
+  | { sessionId: string; type: 'done'; text: string; noSpeech?: boolean }
+  | { sessionId: string; type: 'error'; message: string }
+  | {
+      type: 'local-download-progress'
+      modelId: AiLocalAsrModelId
+      phase: 'downloading' | 'verifying' | 'extracting'
+      receivedBytes: number
+      totalBytes: number
+    }
+
 export interface AiSettings {
   providers: AiProviderConfig[]
   activeProviderId: string
@@ -245,6 +316,7 @@ export interface AiSettings {
   skipDeleteConversationConfirm: boolean
   memoryEnabled: boolean
   socraticEnabled: boolean
+  asr: AiAsrSettings
 }
 
 export interface AgentMemory {
@@ -866,6 +938,41 @@ const api = {
         ipcRenderer.invoke('ai:memory-recall', query, limit)
     },
     hawdbStatus: (): Promise<AiHawdbStatus> => ipcRenderer.invoke('ai:hawdb-status'),
+    asr: {
+      startSession: (): Promise<AiAsrSessionStartResult> => ipcRenderer.invoke('ai:asr-start'),
+      pushAudio: (sessionId: string, pcm16: Uint8Array): void =>
+        ipcRenderer.send('ai:asr-push-audio', sessionId, pcm16),
+      commitSegment: (
+        sessionId: string,
+        segmentIndex: number,
+        wavBytes: Uint8Array
+      ): Promise<void> =>
+        ipcRenderer.invoke('ai:asr-commit-segment', sessionId, segmentIndex, wavBytes),
+      stopSession: (
+        sessionId: string,
+        tailWavBytes?: Uint8Array,
+        voiceDetected?: boolean
+      ): Promise<string> =>
+        ipcRenderer.invoke('ai:asr-stop', sessionId, tailWavBytes, voiceDetected),
+      cancelSession: (sessionId: string): Promise<void> =>
+        ipcRenderer.invoke('ai:asr-cancel', sessionId),
+      testConnection: (request: AiAsrTestRequest): Promise<AiAsrTestResult> =>
+        ipcRenderer.invoke('ai:asr-test', request),
+      getLocalStatus: (): Promise<AiLocalAsrStatus> => ipcRenderer.invoke('ai:asr-local-status'),
+      downloadLocalModel: (modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> =>
+        ipcRenderer.invoke('ai:asr-local-download', modelId),
+      cancelLocalDownload: (): Promise<void> => ipcRenderer.invoke('ai:asr-local-cancel-download'),
+      deleteLocalModel: (modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> =>
+        ipcRenderer.invoke('ai:asr-local-delete', modelId),
+      onEvent: (listener: (event: AiAsrEvent) => void): (() => void) => {
+        const wrapped = (_event: Electron.IpcRendererEvent, payload: AiAsrEvent): void =>
+          listener(payload)
+        ipcRenderer.on('ai:asr-event', wrapped)
+        return () => {
+          ipcRenderer.removeListener('ai:asr-event', wrapped)
+        }
+      }
+    },
     onEvent: (listener: (event: AiChatEvent) => void): (() => void) => {
       const wrapped = (_event: Electron.IpcRendererEvent, payload: AiChatEvent): void =>
         listener(payload)

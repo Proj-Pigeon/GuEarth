@@ -1,0 +1,128 @@
+export interface AsrAudioPayload {
+  bytes: Uint8Array
+  channels: number
+  durationMs: number
+  mimeType: string
+  sampleRateHz: number
+}
+
+export interface AsrTranscriptResult {
+  text: string
+  durationMs: number
+}
+
+export interface AsrTranscribeOptions {
+  hotwords: readonly string[]
+  language: 'zh' | 'en' | 'auto'
+  signal?: AbortSignal
+}
+
+export interface AsrTranscriptSnapshot {
+  committedText: string
+  partialText: string
+}
+
+export interface RealtimeAsrSessionOptions extends AsrTranscribeOptions {
+  onTranscript: (snapshot: AsrTranscriptSnapshot) => void
+}
+
+export interface RealtimeAsrSession {
+  appendPcm16: (chunk: Uint8Array) => void
+  finish: (durationMs: number) => Promise<AsrTranscriptResult>
+  abort: () => void
+}
+
+export interface AsrSpeechProvider {
+  readonly id: string
+  readonly supportsRealtime: boolean
+  transcribe: (audio: AsrAudioPayload, options: AsrTranscribeOptions) => Promise<AsrTranscriptResult>
+  createRealtimeSession?: (options: RealtimeAsrSessionOptions) => RealtimeAsrSession
+}
+
+export class AsrProviderError extends Error {
+  readonly code: 'EMPTY_RESULT' | 'INVALID_AUDIO' | 'INVALID_CONFIG' | 'REQUEST_FAILED' | 'ABORTED'
+
+  constructor(
+    code: 'EMPTY_RESULT' | 'INVALID_AUDIO' | 'INVALID_CONFIG' | 'REQUEST_FAILED' | 'ABORTED',
+    message: string
+  ) {
+    super(message)
+    this.name = 'AsrProviderError'
+    this.code = code
+  }
+}
+
+export interface AsrWebSocket {
+  send: (data: string | Uint8Array) => void
+  close: () => void
+  onOpen: (listener: () => void) => void
+  onMessage: (listener: (data: unknown) => void) => void
+  onError: (listener: () => void) => void
+  onClose: (listener: () => void) => void
+}
+
+export type AsrWebSocketFactory = (
+  url: string,
+  headers: Readonly<Record<string, string>>
+) => AsrWebSocket
+
+export function isLocalOrPrivateHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replaceAll(/^\[|\]$/g, '')
+  return (
+    normalized === 'localhost' ||
+    normalized === '::1' ||
+    /^127(?:\.\d{1,3}){3}$/.test(normalized) ||
+    /^10(?:\.\d{1,3}){3}$/.test(normalized) ||
+    /^192\.168(?:\.\d{1,3}){2}$/.test(normalized) ||
+    /^172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}$/.test(normalized) ||
+    normalized.endsWith('.local')
+  )
+}
+
+export function normalizeAsrBaseUrl(rawBaseUrl: string): string {
+  const trimmed = rawBaseUrl.trim()
+  if (!trimmed) {
+    throw new AsrProviderError('INVALID_CONFIG', '请填写 ASR 接口地址')
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    throw new AsrProviderError('INVALID_CONFIG', 'ASR 接口地址格式无效')
+  }
+  if (parsed.username || parsed.password) {
+    throw new AsrProviderError('INVALID_CONFIG', 'ASR 接口地址不允许包含账号密码')
+  }
+  const allowedHttp = parsed.protocol === 'http:' && isLocalOrPrivateHost(parsed.hostname)
+  if (parsed.protocol !== 'https:' && !allowedHttp) {
+    throw new AsrProviderError('INVALID_CONFIG', '公网 ASR 接口地址必须使用 HTTPS')
+  }
+  parsed.pathname = parsed.pathname.replace(/\/+$/, '')
+  parsed.search = ''
+  parsed.hash = ''
+  return parsed.toString().replace(/\/$/, '')
+}
+
+export function extractAsrErrorMessage(raw: string, apiKey: string): string {
+  let detail = raw.trim()
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed === 'object' && parsed !== null) {
+      const record = parsed as Record<string, unknown>
+      if (typeof record.message === 'string' && record.message.trim()) {
+        detail = record.message.trim()
+      } else if (typeof record.error === 'string' && record.error.trim()) {
+        detail = record.error.trim()
+      } else if (typeof record.error === 'object' && record.error !== null) {
+        const message = (record.error as Record<string, unknown>).message
+        if (typeof message === 'string' && message.trim()) {
+          detail = message.trim()
+        }
+      }
+    }
+  } catch {
+    void 0
+  }
+  const sanitized = apiKey ? detail.replaceAll(apiKey, '[redacted]') : detail
+  return sanitized.replaceAll(/\s+/g, ' ').trim().slice(0, 180)
+}

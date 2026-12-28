@@ -35,6 +35,8 @@ extraResources:
     to: licenses/LICENSE
 mac:
   category: public.app-category.education
+  extendInfo:
+    NSMicrophoneUsageDescription: 咕咕地球使用麦克风进行 EOQ 助手语音提问转写。
   target:
     - target: dmg
       arch:

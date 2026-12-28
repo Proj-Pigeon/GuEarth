@@ -141,6 +141,7 @@ import type {
 import { initAccount, shutdownAccount } from './account'
 import { registerAiIpcHandlers } from './ai/agent'
 import { poiStatistics, searchPlaces } from './ai/amap'
+import { AsrSessionManager } from './ai/asr/sessionManager'
 import { searchBaiduPlaces } from './ai/baidu'
 import { AiChatHistoryStore } from './ai/chatHistoryStore'
 import { EoqHawdbClient } from './ai/hawdb/client'
@@ -337,6 +338,7 @@ const aiSettings = new AiSettingsStore()
 const aiChatHistory = new AiChatHistoryStore()
 const aiMemories = new AiMemoryStore()
 const eoqHawdb = new EoqHawdbClient()
+let asrManager: AsrSessionManager | null = null
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -3599,8 +3601,44 @@ void app.whenReady().then(async () => {
     }
   })
   ;[annotations, scenes] = loaded
+  asrManager = new AsrSessionManager(aiSettings, userDataPath)
+  const isTrustedMainMediaUrl = (url: string | undefined): boolean => {
+    if (!url) {
+      return false
+    }
+    const devUrl = process.env.ELECTRON_RENDERER_URL
+    if (devUrl) {
+      try {
+        return new URL(url).origin === new URL(devUrl).origin
+      } catch {
+        return false
+      }
+    }
+    return url.startsWith('file://')
+  }
+  session.defaultSession.setPermissionCheckHandler(
+    (webContents, permission, requestingOrigin, details) =>
+      permission === 'media' &&
+      webContents?.id === mainWindow?.webContents.id &&
+      details.mediaType !== 'video' &&
+      isTrustedMainMediaUrl(details.requestingUrl ?? requestingOrigin)
+  )
+  session.defaultSession.setPermissionRequestHandler(
+    (webContents, permission, callback, details) => {
+      const mediaTypes = 'mediaTypes' in details ? details.mediaTypes : undefined
+      const audioOnly =
+        mediaTypes === undefined || (mediaTypes.includes('audio') && !mediaTypes.includes('video'))
+      const allowed =
+        permission === 'media' &&
+        audioOnly &&
+        webContents?.id === mainWindow?.webContents.id &&
+        isTrustedMainMediaUrl(webContents.getURL())
+      // oxlint-disable-next-line promise/no-callback-in-promise -- Electron permission handler requires invoking its callback parameter
+      callback(allowed)
+    }
+  )
   registerIpcHandlers()
-  registerAiIpcHandlers(aiSettings, aiChatHistory, aiMemories, eoqHawdb)
+  registerAiIpcHandlers(aiSettings, aiChatHistory, aiMemories, eoqHawdb, asrManager)
   initUpdater(join(userDataPath, 'updates'))
   initAccount()
   logger.info('app', '主进程服务就绪')
@@ -3630,7 +3668,11 @@ app.on('before-quit', event => {
   }
   event.preventDefault()
   quitting = true
-  void Promise.all([shutdownPosthog(), shutdownPosthogLogs()])
+  void Promise.all([
+    shutdownPosthog(),
+    shutdownPosthogLogs(),
+    asrManager ? asrManager.dispose() : Promise.resolve()
+  ])
     .catch(() => {})
     .then(() => flushJsonWrites())
     .then(() => eoqHawdb.close())

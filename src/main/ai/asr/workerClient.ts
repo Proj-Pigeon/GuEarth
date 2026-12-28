@@ -1,0 +1,182 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { Worker } from 'node:worker_threads'
+
+import type { AiLocalAsrModelId } from '../../../preload'
+import type { SherpaModelLoadOptions } from './sherpaFfi'
+import type { AsrWorkerRequest, AsrWorkerResponse } from './worker'
+
+const REQUEST_TIMEOUT_MS = 60_000
+const IDLE_UNLOAD_MS = 5 * 60_000
+
+type AsrWorkerRequestBody =
+  | { op: 'load'; payload: SherpaModelLoadOptions }
+  | { op: 'startStream' }
+  | { op: 'acceptWaveform'; payload: { pcm16: Uint8Array; sampleRate: number } }
+  | { op: 'finishStream' }
+  | { op: 'transcribeOffline'; payload: { pcm16: Uint8Array; sampleRate: number } }
+  | { op: 'unload' }
+
+interface PendingRequest {
+  resolve: (value: unknown) => void
+  reject: (error: Error) => void
+  timer: NodeJS.Timeout
+}
+
+function defaultWorkerPath(): string {
+  if (typeof __dirname === 'string') {
+    return join(__dirname, 'asrWorker.js')
+  }
+  return join(import.meta.dirname, 'asrWorker.js')
+}
+
+export class AsrWorkerClient {
+  private readonly workerPath: string
+  private worker: Worker | null = null
+  private loadedModelId: AiLocalAsrModelId | null = null
+  private idleTimer: NodeJS.Timeout | null = null
+  private nextRequestId = 1
+  private readonly pending = new Map<number, PendingRequest>()
+
+  constructor(workerPath = defaultWorkerPath()) {
+    this.workerPath = workerPath
+  }
+
+  private clearIdleTimer(): void {
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer)
+      this.idleTimer = null
+    }
+  }
+
+  private scheduleIdleUnload(): void {
+    this.clearIdleTimer()
+    this.idleTimer = setTimeout(() => {
+      void this.unload()
+    }, IDLE_UNLOAD_MS)
+    this.idleTimer.unref?.()
+  }
+
+  private rejectAllPending(error: Error): void {
+    for (const [id, entry] of this.pending) {
+      clearTimeout(entry.timer)
+      this.pending.delete(id)
+      entry.reject(error)
+    }
+  }
+
+  private ensureWorker(): Worker {
+    if (this.worker) {
+      return this.worker
+    }
+    if (!existsSync(this.workerPath)) {
+      throw new Error('本地语音工作线程文件缺失，请重新构建应用')
+    }
+    const worker = new Worker(this.workerPath)
+    worker.on('message', (response: AsrWorkerResponse) => {
+      const entry = this.pending.get(response.id)
+      if (!entry) {
+        return
+      }
+      clearTimeout(entry.timer)
+      this.pending.delete(response.id)
+      if (response.ok) {
+        entry.resolve(response.result)
+      } else {
+        entry.reject(new Error(response.error))
+      }
+    })
+    worker.on('error', error => {
+      this.worker = null
+      this.loadedModelId = null
+      this.rejectAllPending(error instanceof Error ? error : new Error(String(error)))
+    })
+    worker.on('exit', code => {
+      if (this.worker === worker) {
+        this.worker = null
+        this.loadedModelId = null
+      }
+      if (this.pending.size > 0) {
+        this.rejectAllPending(new Error(`本地语音工作线程已退出（code=${code}）`))
+      }
+    })
+    this.worker = worker
+    return worker
+  }
+
+  private send<T>(body: AsrWorkerRequestBody, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+    const worker = this.ensureWorker()
+    const id = this.nextRequestId
+    this.nextRequestId += 1
+    const request: AsrWorkerRequest = { ...body, id }
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new Error(`本地语音识别超时（${body.op}）`))
+      }, timeoutMs)
+      timer.unref?.()
+      this.pending.set(id, {
+        resolve: value => resolve(value as T),
+        reject,
+        timer
+      })
+      worker.postMessage(request)
+    })
+  }
+
+  async ensureLoaded(modelId: AiLocalAsrModelId, options: SherpaModelLoadOptions): Promise<void> {
+    this.clearIdleTimer()
+    if (this.worker && this.loadedModelId === modelId) {
+      return
+    }
+    await this.send<boolean>({ op: 'load', payload: options })
+    this.loadedModelId = modelId
+  }
+
+  async startStream(): Promise<void> {
+    this.clearIdleTimer()
+    await this.send<boolean>({ op: 'startStream' })
+  }
+
+  async acceptWaveform(
+    pcm16: Uint8Array,
+    sampleRate = 16_000
+  ): Promise<{ committedText: string; partialText: string }> {
+    return this.send<{ committedText: string; partialText: string }>({
+      op: 'acceptWaveform',
+      payload: { pcm16, sampleRate }
+    })
+  }
+
+  async finishStream(): Promise<string> {
+    const text = await this.send<string>({ op: 'finishStream' })
+    this.scheduleIdleUnload()
+    return text
+  }
+
+  async transcribeOffline(pcm16: Uint8Array, sampleRate = 16_000): Promise<string> {
+    const text = await this.send<string>({
+      op: 'transcribeOffline',
+      payload: { pcm16, sampleRate }
+    })
+    this.scheduleIdleUnload()
+    return text
+  }
+
+  async unload(): Promise<void> {
+    this.clearIdleTimer()
+    this.loadedModelId = null
+    const worker = this.worker
+    if (!worker) {
+      return
+    }
+    try {
+      await this.send<boolean>({ op: 'unload' }, 3000)
+    } catch {
+      void 0
+    } finally {
+      this.worker = null
+      await worker.terminate().catch(() => {})
+    }
+  }
+}

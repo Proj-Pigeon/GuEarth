@@ -1,9 +1,10 @@
 import { AuiIf, ComposerPrimitive, useAui, useAuiState } from '@assistant-ui/react'
-import { DropdownMenu } from '@renderer/components/ui'
+import { DropdownMenu, Spinner } from '@renderer/components/ui'
 import type { DropdownMenuEntry } from '@renderer/components/ui'
+import { useVoiceInput } from '@renderer/composables/useVoiceInput'
 import { cn } from '@renderer/lib/utils'
 import { useAiStore } from '@renderer/stores/ai'
-import { ArrowUpIcon, ChevronUpIcon, SquareIcon } from 'lucide-react'
+import { ArrowUpIcon, ChevronUpIcon, MicIcon, SquareIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -46,6 +47,22 @@ export function EoqComposer({ commands }: EoqComposerProps) {
   const [commandDismissed, setCommandDismissed] = useState(false)
   const [activeCommandIndex, setActiveCommandIndex] = useState(0)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const composerTextRef = useRef(composerText)
+  composerTextRef.current = composerText
+
+  const voice = useVoiceInput({
+    getText: () => composerTextRef.current,
+    setText: text => aui.composer().setText(text),
+    getSelection: () => {
+      const el = inputRef.current
+      if (!el || typeof el.selectionStart !== 'number' || typeof el.selectionEnd !== 'number') {
+        return null
+      }
+      return { start: el.selectionStart, end: el.selectionEnd }
+    },
+    focusInput: () => inputRef.current?.focus(),
+    disabled: isRunning
+  })
 
   const trimmedStart = composerText.trimStart()
   const commandQuery = trimmedStart.startsWith('/')
@@ -296,8 +313,52 @@ export function EoqComposer({ commands }: EoqComposerProps) {
               </DropdownMenu>
             </div>
 
-            <div className='flex shrink-0 items-center'>
+            <div className='flex shrink-0 items-center gap-1.5'>
               <AuiIf condition={state => !state.thread.isRunning}>
+                {voice.phase === 'idle' ? (
+                  <EoqIconButton
+                    type='button'
+                    variant='ghost'
+                    size='md'
+                    tooltip='语音输入'
+                    aria-label='语音输入'
+                    onClick={() => void voice.start()}
+                  >
+                    <MicIcon className='size-4' />
+                  </EoqIconButton>
+                ) : (
+                  <>
+                    <span
+                      className='text-ink-secondary font-mono text-[12px] leading-5 tabular-nums select-none'
+                      aria-live='off'
+                    >
+                      {voice.formattedDuration}
+                    </span>
+                    {voice.phase === 'finalizing' ? (
+                      <EoqIconButton
+                        type='button'
+                        variant='ghost'
+                        size='md'
+                        tooltip='正在转写'
+                        aria-label='正在转写'
+                        disabled
+                      >
+                        <Spinner size='sm' />
+                      </EoqIconButton>
+                    ) : (
+                      <EoqIconButton
+                        type='button'
+                        variant='ink'
+                        size='md'
+                        tooltip='停止录音'
+                        aria-label='停止录音'
+                        onClick={() => void voice.stop()}
+                      >
+                        <SquareIcon className='size-3 fill-current' />
+                      </EoqIconButton>
+                    )}
+                  </>
+                )}
                 <ComposerPrimitive.Send asChild>
                   <EoqIconButton
                     type='submit'
@@ -305,7 +366,7 @@ export function EoqComposer({ commands }: EoqComposerProps) {
                     size='md'
                     tooltip='发送'
                     aria-label='发送'
-                    disabled={!composerText.trim()}
+                    disabled={!composerText.trim() || voice.isBusy}
                   >
                     <ArrowUpIcon className='size-4' />
                   </EoqIconButton>
