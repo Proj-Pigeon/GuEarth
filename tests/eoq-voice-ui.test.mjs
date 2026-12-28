@@ -182,4 +182,24 @@ test('duration formatter and transcript merger produce expected output', () => {
     editedBefore.suffix
   )
   assert.equal(third.fullText, '快带我飞到珠穆朗玛峰海拔8848米？')
+
+  const initialSelection = {
+    prefix: '飞到',
+    inserted: '黄山',
+    suffix: '看日出',
+    fullText: '飞到黄山看日出'
+  }
+  const selectionReconciled = reconcileTranscriptEdit(initialSelection, '飞到黄山看日出')
+  const replacedSelection = buildTranscriptInsertion(
+    selectionReconciled.prefix,
+    '泰山',
+    selectionReconciled.suffix
+  )
+  assert.equal(replacedSelection.fullText, '飞到泰山看日出')
+
+  const hookSource = readFileSync(resolve('src/renderer/src/composables/useVoiceInput.ts'), 'utf8')
+  const stopIdx = hookSource.indexOf('const stop = useCallback')
+  const releaseIdx = hookSource.indexOf('releaseCapture()', stopIdx)
+  const seqIdx = hookSource.indexOf('startSeqRef.current += 1', stopIdx)
+  assert.ok(stopIdx !== -1 && releaseIdx !== -1 && seqIdx !== -1 && releaseIdx < seqIdx)
 })

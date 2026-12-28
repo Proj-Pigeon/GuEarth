@@ -2450,35 +2450,36 @@ export function registerAiIpcHandlers(
         )
       }
     )
-    ipcMain.handle('ai:asr-cancel', (_event, sessionId: unknown) => {
+    ipcMain.handle('ai:asr-cancel', (event, sessionId: unknown) => {
       if (typeof sessionId !== 'string') {
         return Promise.resolve()
       }
-      return asrManager.cancelSession(sessionId)
+      return asrManager.cancelSession(sessionId, event.sender)
     })
-    ipcMain.handle('ai:asr-test', (_event, request: unknown) => {
+    ipcMain.handle('ai:asr-test', (event, request: unknown) => {
       if (typeof request !== 'object' || request === null) {
         throw new Error('无效的 ASR 测试请求')
       }
       return asrManager.testConnection(
-        request as Parameters<AsrSessionManager['testConnection']>[0]
+        request as Parameters<AsrSessionManager['testConnection']>[0],
+        event.sender
       )
     })
-    ipcMain.handle('ai:asr-local-status', () => asrManager.getLocalStatus())
+    ipcMain.handle('ai:asr-local-status', event => asrManager.getLocalStatus(event.sender))
     ipcMain.handle('ai:asr-local-download', (event, modelId: unknown) => {
       if (!isLocalAsrModelId(modelId)) {
         throw new TypeError('无效的本地模型标识')
       }
       return asrManager.downloadLocalModel(event.sender, modelId)
     })
-    ipcMain.handle('ai:asr-local-cancel-download', () => {
-      asrManager.cancelLocalDownload()
+    ipcMain.handle('ai:asr-local-cancel-download', event => {
+      asrManager.cancelLocalDownload(event.sender)
     })
-    ipcMain.handle('ai:asr-local-delete', (_event, modelId: unknown) => {
+    ipcMain.handle('ai:asr-local-delete', (event, modelId: unknown) => {
       if (!isLocalAsrModelId(modelId)) {
         throw new TypeError('无效的本地模型标识')
       }
-      return asrManager.deleteLocalModel(modelId)
+      return asrManager.deleteLocalModel(modelId, event.sender)
     })
   }
 }

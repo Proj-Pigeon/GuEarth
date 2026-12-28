@@ -265,6 +265,7 @@ export interface AiAsrTestRequest {
   baseUrl: string
   modelId: string
   realtimeStreaming: boolean
+  apiKey?: string
 }
 
 export interface AiAsrTestResult {

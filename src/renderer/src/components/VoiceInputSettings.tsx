@@ -49,8 +49,16 @@ import {
 
 import styles from './VoiceInputSettings.module.css'
 
-const ASR_STANDALONE_CREDENTIAL_ID = 'ai-asr-standalone'
+const ASR_STANDALONE_CREDENTIAL_ID = 'asr-standalone'
 const DEFAULT_MIC_VALUE = '__default__'
+
+function getAsrBridge(): Window['guEarth']['ai']['asr'] | undefined {
+  if (typeof window === 'undefined') {
+    return undefined
+  }
+  const maybeWindow = window as Partial<Window>
+  return maybeWindow.guEarth?.ai.asr
+}
 
 const MODE_OPTIONS: { value: AiAsrMode; label: string }[] = [
   { value: 'cloud', label: '云端模型' },
@@ -60,29 +68,29 @@ const MODE_OPTIONS: { value: AiAsrMode; label: string }[] = [
 const PROTOCOL_OPTIONS: { value: AiAsrProtocol; label: string }[] = [
   { value: 'aliyun-bailian', label: '阿里云百炼' },
   { value: 'openai-compatible', label: 'OpenAI 兼容' },
-  { value: 'deepseek-asr', label: 'DeepSeek ASR' }
+  { value: 'deepseek-asr', label: 'DeepSeek' }
 ]
 
 const FALLBACK_LOCAL_MODELS: { id: AiLocalAsrModelId; label: string; description: string }[] = [
   {
     id: 'zipformer-zh-en-streaming',
-    label: '中英双语实时流式（Zipformer，128 MB）',
-    description: '480ms 低延迟逐字实时上屏，内置标点预测'
+    label: '中英实时（Zipformer，128 MB）',
+    description: '边说边出字，反应快，自带标点'
   },
   {
     id: 'sense-voice-int8',
-    label: '多语种高精度（SenseVoiceSmall，158 MB）',
-    description: '中文准确度高，支持标点与数字规范化，按停顿分段上屏'
+    label: '中文高准度（SenseVoice，158 MB）',
+    description: '中文与多语种识别准，停顿时自动出字'
   },
   {
     id: 'whisper-base-int8',
-    label: 'OpenAI Whisper Base（int8，153 MB）',
-    description: '轻量通用多语种，按停顿分段上屏并自动简繁归一'
+    label: 'Whisper 轻量版（Base，153 MB）',
+    description: '体积小、多语种通用，停顿时自动出字'
   },
   {
     id: 'whisper-small-int8',
-    label: 'OpenAI Whisper Small（int8，358 MB）',
-    description: '更高地理术语识别精度，按停顿分段上屏并自动简繁归一'
+    label: 'Whisper 增强版（Small，358 MB）',
+    description: '地理专有名词识别更准，停顿时自动出字'
   }
 ]
 
@@ -116,10 +124,10 @@ function endpointPlaceholder(protocol: AiAsrProtocol): string {
 
 function downloadPhaseLabel(phase: AiLocalAsrDownloadPhase): string {
   if (phase === 'extracting') {
-    return '解压中'
+    return '正在安装'
   }
   if (phase === 'verifying') {
-    return '校验中'
+    return '检查文件'
   }
   return '下载中'
 }
@@ -180,11 +188,12 @@ export function VoiceInputSettings({
   }, [])
 
   const refreshLocalStatus = useCallback(async () => {
-    if (!window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (!asr) {
       return
     }
     try {
-      const status = await window.guEarth.ai.asr.getLocalStatus()
+      const status = await asr.getLocalStatus()
       setLocalStatus(status)
       setActiveDownload(status.activeDownload ?? null)
     } catch {
@@ -219,15 +228,19 @@ export function VoiceInputSettings({
   }, [active, refreshLocalStatus, refreshMicrophones, refreshStandaloneKey, stopMicTest])
 
   useEffect(() => {
-    if (!active || typeof navigator === 'undefined' || !navigator.mediaDevices) {
+    if (!active || typeof navigator === 'undefined') {
+      return
+    }
+    const mediaDevices = (navigator as Partial<Navigator>).mediaDevices
+    if (!mediaDevices) {
       return
     }
     const handleDeviceChange = () => {
       void refreshMicrophones(false)
     }
-    navigator.mediaDevices.addEventListener('devicechange', handleDeviceChange)
+    mediaDevices.addEventListener('devicechange', handleDeviceChange)
     return () => {
-      navigator.mediaDevices.removeEventListener('devicechange', handleDeviceChange)
+      mediaDevices.removeEventListener('devicechange', handleDeviceChange)
     }
   }, [active, refreshMicrophones])
 
@@ -243,10 +256,11 @@ export function VoiceInputSettings({
   )
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (!asr) {
       return
     }
-    return window.guEarth.ai.asr.onEvent((event: AiAsrEvent) => {
+    return asr.onEvent((event: AiAsrEvent) => {
       if (event.type === 'local-download-progress') {
         setActiveDownload({
           modelId: event.modelId,
@@ -275,7 +289,7 @@ export function VoiceInputSettings({
     const items: { value: string; label: string; disabled?: boolean }[] = providers.map(
       provider => ({
         value: `reuse:${provider.id}`,
-        label: `复用：${provider.name}`
+        label: `使用 ${provider.name}`
       })
     )
     if (
@@ -285,11 +299,11 @@ export function VoiceInputSettings({
     ) {
       items.push({
         value: `reuse:${value.reuseProviderId}`,
-        label: '原复用服务商（已删除，请重新选择）',
+        label: '原服务商已删除，请重新选择',
         disabled: true
       })
     }
-    items.push({ value: 'standalone', label: '独立配置' })
+    items.push({ value: 'standalone', label: '单独配置' })
     return items
   }, [providers, value.credentialSource, value.reuseProviderId])
 
@@ -351,9 +365,9 @@ export function VoiceInputSettings({
       ...value,
       credentialSource: 'reuse',
       reuseProviderId: providerId,
-      protocol: inferred?.protocol ?? value.protocol,
-      baseUrl: inferred?.baseUrl ?? matched?.baseUrl ?? value.baseUrl,
-      modelId: inferred?.modelId ?? value.modelId,
+      protocol: inferred?.protocol ?? 'openai-compatible',
+      baseUrl: inferred?.baseUrl || matched?.baseUrl || '',
+      modelId: inferred?.modelId ?? '',
       realtimeStreaming: inferred?.realtimeStreaming ?? false
     })
   }
@@ -441,9 +455,9 @@ export function VoiceInputSettings({
       )
       setStandaloneCredential(status)
       setApiKeyDraft('')
-      toast.success('语音 API Key 已保存')
+      toast.success('API Key 已保存')
     } catch {
-      toast.error('保存失败，请检查系统安全存储')
+      toast.error('保存失败，请稍后重试')
     } finally {
       setSavingKey(false)
     }
@@ -458,7 +472,7 @@ export function VoiceInputSettings({
       const status = await window.guEarth.settings.clearProviderApiKey(ASR_STANDALONE_CREDENTIAL_ID)
       setStandaloneCredential(status)
       setApiKeyDraft('')
-      toast.success('语音 API Key 已清除')
+      toast.success('API Key 已清除')
     } catch {
       toast.error('清除失败，请重试')
     } finally {
@@ -467,29 +481,33 @@ export function VoiceInputSettings({
   }
 
   const testCloudConnection = async () => {
-    if (testing || !window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (testing || !asr) {
       return
     }
     setTesting(true)
     try {
-      const result = await window.guEarth.ai.asr.testConnection({
+      const draftKey = apiKeyDraft.trim()
+      const result = await asr.testConnection({
         credentialSource: value.credentialSource,
         reuseProviderId: value.reuseProviderId,
         protocol: value.protocol,
         baseUrl: value.baseUrl,
         modelId: value.modelId,
-        realtimeStreaming: value.realtimeStreaming
+        realtimeStreaming: value.realtimeStreaming,
+        ...(value.credentialSource === 'standalone' && draftKey ? { apiKey: draftKey } : {})
       })
-      toast.success(`连接正常，${result.latencyMs} ms`)
+      toast.success(`连接正常（${result.latencyMs} ms）`)
     } catch (error) {
-      toast.error(ipcErrorMessage(error, 'ASR 连接测试失败'))
+      toast.error(ipcErrorMessage(error, '连接测试失败'))
     } finally {
       setTesting(false)
     }
   }
 
   const downloadLocalModel = async () => {
-    if (activeDownload || !window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (activeDownload || deletingModelId || !asr) {
       return
     }
     const targetModelId = value.localModelId
@@ -501,42 +519,44 @@ export function VoiceInputSettings({
     })
     setCancellingDownload(false)
     try {
-      const nextStatus = await window.guEarth.ai.asr.downloadLocalModel(targetModelId)
+      const nextStatus = await asr.downloadLocalModel(targetModelId)
       setLocalStatus(nextStatus)
       setActiveDownload(null)
-      toast.success('本地语音模型已就绪')
+      toast.success('本地模型已下载完成')
     } catch (error) {
       setActiveDownload(null)
       void refreshLocalStatus()
-      toast.error(ipcErrorMessage(error, '本地模型下载失败'))
+      toast.error(ipcErrorMessage(error, '模型下载失败'))
     } finally {
       setCancellingDownload(false)
     }
   }
 
   const cancelLocalDownload = async () => {
-    if (cancellingDownload || !window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (cancellingDownload || !asr) {
       return
     }
     setCancellingDownload(true)
     try {
-      await window.guEarth.ai.asr.cancelLocalDownload()
+      await asr.cancelLocalDownload()
     } catch {
       setCancellingDownload(false)
     }
   }
 
   const deleteLocalModel = async () => {
-    if (deletingModelId || activeDownload || !window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (deletingModelId || activeDownload || !asr) {
       return
     }
     setDeletingModelId(value.localModelId)
     try {
-      const nextStatus = await window.guEarth.ai.asr.deleteLocalModel(value.localModelId)
+      const nextStatus = await asr.deleteLocalModel(value.localModelId)
       setLocalStatus(nextStatus)
-      toast.success('已删除本地语音模型文件')
+      toast.success('本地模型已删除')
     } catch (error) {
-      toast.error(ipcErrorMessage(error, '删除本地模型失败'))
+      toast.error(ipcErrorMessage(error, '删除模型失败'))
     } finally {
       setDeletingModelId(null)
     }
@@ -560,25 +580,25 @@ export function VoiceInputSettings({
       {value.mode === 'cloud' ? (
         <>
           <div className={styles.fieldRow}>
-            <label className={styles.fieldLabel}>凭证来源</label>
+            <label className={styles.fieldLabel}>服务来源</label>
             <Select
               value={sourceSelectValue}
               className={styles.controlFill}
               disabled={disabled}
-              placeholder='请选择要复用的 AI 服务商或独立配置'
+              placeholder='选择已配置的服务商或单独填写'
               options={sourceOptions}
-              aria-label='语音凭证来源'
+              aria-label='语音服务来源'
               onChange={handleSourceChange}
             />
           </div>
 
           <div className={styles.fieldRow}>
-            <label className={styles.fieldLabel}>接口类型</label>
+            <label className={styles.fieldLabel}>协议</label>
             <Segmented<AiAsrProtocol>
               value={value.protocol}
               options={PROTOCOL_OPTIONS}
               disabled={disabled}
-              aria-label='语音接口类型'
+              aria-label='语音协议'
               onChange={handleProtocolChange}
             />
           </div>
@@ -636,13 +656,13 @@ export function VoiceInputSettings({
           )}
 
           <div className={styles.fieldRow}>
-            <label className={styles.fieldLabel}>模型代号</label>
+            <label className={styles.fieldLabel}>识别模型</label>
             <div className={styles.modelRow}>
               <Input
                 value={value.protocol === 'deepseek-asr' ? DEEPSEEK_ASR_MODEL : value.modelId}
                 disabled={disabled || value.protocol === 'deepseek-asr'}
                 placeholder={modelPlaceholder(value.protocol, value.realtimeStreaming)}
-                aria-label='语音模型代号'
+                aria-label='语音识别模型'
                 onChange={event => {
                   onChange({ ...value, modelId: event.target.value })
                 }}
@@ -660,15 +680,15 @@ export function VoiceInputSettings({
 
           {value.protocol === 'aliyun-bailian' && (
             <div className={styles.fieldRow}>
-              <label className={styles.fieldLabel}>实时流式</label>
+              <label className={styles.fieldLabel}>实时出字</label>
               <div className={styles.switchWrap}>
-                <Tooltip title='开启后通过 WebSocket 逐字实时输出；失败时自动降级为同步接口'>
+                <Tooltip title='说话时实时显示文字；网络不支持时自动切换为停顿后显示'>
                   <span className='inline-flex'>
                     <Switch
                       checked={value.realtimeStreaming}
                       size='sm'
                       disabled={disabled}
-                      aria-label='阿里云百炼实时流式'
+                      aria-label='阿里云百炼实时出字'
                       onChange={realtimeStreaming => {
                         onChange({
                           ...value,
@@ -691,12 +711,12 @@ export function VoiceInputSettings({
             <Alert
               type='warning'
               showIcon
-              title={`当前平台（${localStatus.platformKey}）暂不支持本地离线语音模型，请切换为云端模式。`}
+              title='当前设备暂不支持本地语音模型，请切换为「云端模型」。'
             />
           )}
 
           <div className={styles.fieldRow}>
-            <label className={styles.fieldLabel}>离线模型</label>
+            <label className={styles.fieldLabel}>本地模型</label>
             <Tooltip title={selectedLocalMeta?.description ?? ''}>
               <div className={styles.controlFill}>
                 <Select
@@ -704,7 +724,7 @@ export function VoiceInputSettings({
                   className='w-full'
                   disabled={disabled}
                   options={localModelOptions}
-                  aria-label='本地离线语音模型'
+                  aria-label='本地语音模型'
                   onChange={nextId => {
                     if (nextId) {
                       onChange({ ...value, localModelId: nextId })
@@ -738,7 +758,7 @@ export function VoiceInputSettings({
                 </>
               ) : selectedLocalModel?.installed ? (
                 <>
-                  <span className={`${styles.statusText} ${styles.statusReady}`}>已就绪</span>
+                  <span className={`${styles.statusText} ${styles.statusReady}`}>已下载</span>
                   <Button
                     size='sm'
                     danger
@@ -747,7 +767,7 @@ export function VoiceInputSettings({
                     icon={<Trash2Icon className='size-3.5' />}
                     onClick={() => void deleteLocalModel()}
                   >
-                    删除本地文件
+                    删除
                   </Button>
                 </>
               ) : (
@@ -758,6 +778,7 @@ export function VoiceInputSettings({
                     disabled={
                       disabled ||
                       activeDownload !== null ||
+                      deletingModelId !== null ||
                       (localStatus !== null && !localStatus.supported)
                     }
                     icon={<DownloadIcon className='size-3.5' />}

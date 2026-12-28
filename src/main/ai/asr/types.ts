@@ -42,6 +42,10 @@ export interface AsrSpeechProvider {
   createRealtimeSession?: (options: RealtimeAsrSessionOptions) => RealtimeAsrSession
 }
 
+function isAborted(signal: AbortSignal): boolean {
+  return signal.aborted
+}
+
 export async function readResponseText(response: Response, signal?: AbortSignal): Promise<string> {
   if (!signal || !response.body) {
     return response.text()
@@ -51,7 +55,7 @@ export async function readResponseText(response: Response, signal?: AbortSignal)
       ? signal.reason
       : new AsrProviderError('ABORTED', '语音识别请求已超时或取消')
   const reader = response.body.getReader()
-  if (signal.aborted) {
+  if (isAborted(signal)) {
     await reader.cancel().catch(() => {})
     reader.releaseLock()
     throw toAbortError()
@@ -65,7 +69,7 @@ export async function readResponseText(response: Response, signal?: AbortSignal)
   try {
     for (;;) {
       const { done, value } = await reader.read()
-      if (signal.aborted) {
+      if (isAborted(signal)) {
         throw toAbortError()
       }
       if (done) {
@@ -141,20 +145,20 @@ export function isLocalOrPrivateHost(hostname: string): boolean {
 export function normalizeAsrBaseUrl(rawBaseUrl: string): string {
   const trimmed = rawBaseUrl.trim()
   if (!trimmed) {
-    throw new AsrProviderError('INVALID_CONFIG', '请填写 ASR 接口地址')
+    throw new AsrProviderError('INVALID_CONFIG', '请填写接口地址')
   }
   let parsed: URL
   try {
     parsed = new URL(trimmed)
   } catch {
-    throw new AsrProviderError('INVALID_CONFIG', 'ASR 接口地址格式无效')
+    throw new AsrProviderError('INVALID_CONFIG', '接口地址格式不正确')
   }
   if (parsed.username || parsed.password) {
-    throw new AsrProviderError('INVALID_CONFIG', 'ASR 接口地址不允许包含账号密码')
+    throw new AsrProviderError('INVALID_CONFIG', '接口地址不能包含账号或密码')
   }
   const allowedHttp = parsed.protocol === 'http:' && isLocalOrPrivateHost(parsed.hostname)
   if (parsed.protocol !== 'https:' && !allowedHttp) {
-    throw new AsrProviderError('INVALID_CONFIG', '公网 ASR 接口地址必须使用 HTTPS')
+    throw new AsrProviderError('INVALID_CONFIG', '接口地址需以 https:// 开头')
   }
   parsed.pathname = parsed.pathname.replace(/\/+$/, '')
   parsed.search = ''

@@ -16,18 +16,18 @@ import type {
 import { inferAsrDefaultsForProvider } from '../../../shared/aiSettings'
 import { readProviderKey } from '../../keyVault'
 import type { AiSettingsStore } from '../settingsStore'
-import { AliyunBailianAsrProvider } from './aliyunBailianProvider'
-import { DeepSeekAsrProvider } from './deepseekAsrProvider'
+import { AliyunBailianAsrProvider, normalizeBailianHttpBaseUrl } from './aliyunBailianProvider'
+import { DeepSeekAsrProvider, normalizeDeepSeekAsrBaseUrl } from './deepseekAsrProvider'
 import { GEOGRAPHY_HOTWORDS } from './geographyHotwords'
 import { LocalAsrAssetManager } from './localAssets'
 import { findLocalAsrModelSpec } from './localCatalog'
 import { OpenAiCompatibleAsrProvider } from './openaiCompatibleProvider'
-import { AsrProviderError } from './types'
+import { AsrProviderError, normalizeAsrBaseUrl } from './types'
 import type { AsrSpeechProvider, AsrWebSocketFactory, RealtimeAsrSession } from './types'
 import { ASR_SAMPLE_RATE_HZ, createTestToneWav, readWavLayout, wavDurationMs } from './wav'
 import { AsrWorkerClient } from './workerClient'
 
-export const ASR_STANDALONE_CREDENTIAL_ID = 'ai-asr-standalone'
+export const ASR_STANDALONE_CREDENTIAL_ID = 'asr-standalone'
 const MAX_AUDIO_BUFFER_BYTES = 25 * 1024 * 1024
 const SEGMENT_TIMEOUT_MS = 60_000
 const STOP_FINISH_TIMEOUT_MS = 20_000
@@ -59,7 +59,7 @@ const createElectronWebSocket: AsrWebSocketFactory = (url, headers) => {
   }
 }
 
-interface ResolvedCloudConfig {
+export interface ResolvedCloudConfig {
   id: string
   protocol: AiAsrSettings['protocol']
   baseUrl: string
@@ -68,67 +68,146 @@ interface ResolvedCloudConfig {
   realtimeStreaming: boolean
 }
 
-function resolveCloudConfig(
-  settings: AiSettings,
-  override?: Partial<
-    Pick<
-      AiAsrSettings,
-      | 'credentialSource'
-      | 'reuseProviderId'
-      | 'protocol'
-      | 'baseUrl'
-      | 'modelId'
-      | 'realtimeStreaming'
-    >
-  >
-): ResolvedCloudConfig {
-  const asr = { ...settings.asr, ...override }
-  if (asr.credentialSource === 'reuse') {
-    if (settings.providers.length === 0) {
-      throw new AsrProviderError('INVALID_CONFIG', '尚未配置可复用的 AI 服务商，请先在设置中配置')
-    }
-    const targetId = asr.reuseProviderId.trim()
-    if (!targetId) {
-      throw new AsrProviderError(
-        'INVALID_CONFIG',
-        '尚未选择语音输入复用的 AI 服务商，请在设置 → AI → 语音输入中选择'
-      )
-    }
-    const provider = settings.providers.find(item => item.id === targetId)
-    if (!provider) {
-      throw new AsrProviderError(
-        'INVALID_CONFIG',
-        '语音输入原复用的 AI 服务商已不存在，请在设置中重新选择服务商'
-      )
-    }
-    const inferred = inferAsrDefaultsForProvider(provider)
-    const apiKey = readProviderKey(`ai-${provider.id}`) ?? ''
-    if (!apiKey) {
-      throw new AsrProviderError('INVALID_CONFIG', `服务商「${provider.name}」尚未保存 API Key`)
-    }
-    const { protocol } = asr
-    const baseUrl =
-      protocol === 'aliyun-bailian'
-        ? asr.baseUrl.trim() || inferred?.baseUrl || 'https://dashscope.aliyuncs.com/api/v1'
-        : asr.baseUrl.trim() || provider.baseUrl || inferred?.baseUrl || ''
-    const modelId = asr.modelId.trim() || inferred?.modelId || ''
-    return {
-      id: provider.id,
-      protocol,
-      baseUrl,
-      modelId,
-      apiKey,
-      realtimeStreaming: protocol === 'aliyun-bailian' && asr.realtimeStreaming
-    }
+function originOfEndpoint(rawUrl: string): string {
+  const normalized = normalizeAsrBaseUrl(rawUrl)
+  return new URL(normalized).origin.toLowerCase()
+}
+
+function normalizeEndpointForProtocol(rawUrl: string, protocol: AiAsrSettings['protocol']): string {
+  if (protocol === 'aliyun-bailian') {
+    return normalizeBailianHttpBaseUrl(rawUrl)
   }
-  const apiKey = readProviderKey(ASR_STANDALONE_CREDENTIAL_ID) ?? ''
+  if (protocol === 'deepseek-asr') {
+    return normalizeDeepSeekAsrBaseUrl(rawUrl)
+  }
+  return normalizeAsrBaseUrl(rawUrl)
+}
+
+function resolveReusedProviderConfig(
+  settings: AiSettings,
+  reuseProviderId: string,
+  protocol: AiAsrSettings['protocol'],
+  preferredBaseUrl: string,
+  modelId: string,
+  realtimeStreaming: boolean,
+  readKey: (id: string) => string | undefined
+): ResolvedCloudConfig {
+  if (settings.providers.length === 0) {
+    throw new AsrProviderError('INVALID_CONFIG', '请先添加 AI 服务商，或改用单独配置')
+  }
+  const targetId = reuseProviderId.trim()
+  if (!targetId) {
+    throw new AsrProviderError('INVALID_CONFIG', '请先在设置中选择语音输入使用的服务商')
+  }
+  const provider = settings.providers.find(item => item.id === targetId)
+  if (!provider) {
+    throw new AsrProviderError('INVALID_CONFIG', '原服务商已删除，请在设置中重新选择')
+  }
+  if (!provider.baseUrl.trim()) {
+    throw new AsrProviderError('INVALID_CONFIG', `服务商「${provider.name}」尚未填写接口地址`)
+  }
+  const providerOrigin = originOfEndpoint(provider.baseUrl)
+  const inferred = inferAsrDefaultsForProvider(provider)
+  const candidateBaseUrl = preferredBaseUrl.trim() || inferred?.baseUrl || provider.baseUrl
+  const resolvedBaseUrl = normalizeEndpointForProtocol(candidateBaseUrl, protocol)
+  if (originOfEndpoint(resolvedBaseUrl) !== providerOrigin) {
+    throw new AsrProviderError(
+      'INVALID_CONFIG',
+      `当前协议或接口地址与服务商「${provider.name}」不匹配，请切换协议或改用单独配置`
+    )
+  }
+  const apiKey = readKey(`ai-${provider.id}`) ?? ''
+  if (!apiKey) {
+    throw new AsrProviderError('INVALID_CONFIG', `服务商「${provider.name}」尚未保存 API Key`)
+  }
   return {
-    id: 'asr-standalone',
+    id: provider.id,
+    protocol,
+    baseUrl: resolvedBaseUrl,
+    modelId: modelId.trim() || inferred?.modelId || '',
+    apiKey,
+    realtimeStreaming: protocol === 'aliyun-bailian' && realtimeStreaming
+  }
+}
+
+export function resolvePersistedCloudConfig(
+  settings: AiSettings,
+  readKey: (id: string) => string | undefined = readProviderKey
+): ResolvedCloudConfig {
+  const { asr } = settings
+  if (asr.credentialSource === 'reuse') {
+    return resolveReusedProviderConfig(
+      settings,
+      asr.reuseProviderId,
+      asr.protocol,
+      asr.baseUrl,
+      asr.modelId,
+      asr.realtimeStreaming,
+      readKey
+    )
+  }
+  const apiKey = readKey(ASR_STANDALONE_CREDENTIAL_ID) ?? ''
+  return {
+    id: ASR_STANDALONE_CREDENTIAL_ID,
     protocol: asr.protocol,
     baseUrl: asr.baseUrl.trim(),
     modelId: asr.modelId.trim(),
     apiKey,
     realtimeStreaming: asr.protocol === 'aliyun-bailian' && asr.realtimeStreaming
+  }
+}
+
+export function resolveTestCloudConfig(
+  settings: AiSettings,
+  request: AiAsrTestRequest,
+  readKey: (id: string) => string | undefined = readProviderKey
+): ResolvedCloudConfig {
+  if (request.credentialSource === 'reuse') {
+    return resolveReusedProviderConfig(
+      settings,
+      request.reuseProviderId,
+      request.protocol,
+      request.baseUrl,
+      request.modelId,
+      request.realtimeStreaming,
+      readKey
+    )
+  }
+  const draftKey = typeof request.apiKey === 'string' ? request.apiKey.trim() : ''
+  if (draftKey) {
+    const resolvedBaseUrl = normalizeEndpointForProtocol(request.baseUrl, request.protocol)
+    return {
+      id: ASR_STANDALONE_CREDENTIAL_ID,
+      protocol: request.protocol,
+      baseUrl: resolvedBaseUrl,
+      modelId: request.modelId.trim(),
+      apiKey: draftKey,
+      realtimeStreaming: request.protocol === 'aliyun-bailian' && request.realtimeStreaming
+    }
+  }
+  const persisted = settings.asr
+  if (persisted.credentialSource !== 'standalone' || !persisted.baseUrl.trim()) {
+    throw new AsrProviderError('INVALID_CONFIG', '请先点击右下角「保存设置」，再测试已保存的密钥')
+  }
+  if (request.protocol !== persisted.protocol) {
+    throw new AsrProviderError('INVALID_CONFIG', '协议已修改，请先点击右下角「保存设置」再测试')
+  }
+  const persistedBaseUrl = normalizeEndpointForProtocol(persisted.baseUrl, persisted.protocol)
+  const requestedBaseUrl = normalizeEndpointForProtocol(
+    request.baseUrl.trim() || persisted.baseUrl,
+    request.protocol
+  )
+  if (requestedBaseUrl !== persistedBaseUrl) {
+    throw new AsrProviderError('INVALID_CONFIG', '接口地址已修改，请先点击右下角「保存设置」再测试')
+  }
+  const apiKey = readKey(ASR_STANDALONE_CREDENTIAL_ID) ?? ''
+  return {
+    id: ASR_STANDALONE_CREDENTIAL_ID,
+    protocol: persisted.protocol,
+    baseUrl: persistedBaseUrl,
+    modelId: request.modelId.trim() || persisted.modelId.trim(),
+    apiKey,
+    realtimeStreaming: persisted.protocol === 'aliyun-bailian' && request.realtimeStreaming
   }
 }
 
@@ -199,6 +278,7 @@ interface ActiveSession {
   detachSender: () => void
   mode: 'cloud' | 'local'
   streaming: boolean
+  localStreamGen: number
   startedAt: number
   abortController: AbortController
   receivedBytes: number
@@ -259,16 +339,53 @@ export class AsrSessionManager {
   private readonly settingsStore: AiSettingsStore
   private readonly assets: LocalAsrAssetManager
   private readonly workerClient = new AsrWorkerClient()
+  private readonly isAuthorizedSender: (sender: WebContents) => boolean
   private active: ActiveSession | null = null
   private pendingStartup: PendingStartup | null = null
   private startupSeq = 0
+  private localEngineQueue: Promise<void> = Promise.resolve()
+  private nextLocalStreamGen = 0
+  private openLocalStreamGen = 0
 
-  constructor(settingsStore: AiSettingsStore, userDataPath: string) {
+  constructor(
+    settingsStore: AiSettingsStore,
+    userDataPath: string,
+    isAuthorizedSender: (sender: WebContents) => boolean = sender => !sender.isDestroyed()
+  ) {
     this.settingsStore = settingsStore
     this.assets = new LocalAsrAssetManager(userDataPath)
+    this.isAuthorizedSender = isAuthorizedSender
   }
 
-  getLocalStatus(): Promise<AiLocalAsrStatus> {
+  private assertAuthorizedSender(sender?: WebContents): void {
+    if (sender && !this.isAuthorizedSender(sender)) {
+      throw new AsrProviderError('INVALID_CONFIG', '当前窗口无权调用语音识别服务')
+    }
+  }
+
+  private currentActive(): ActiveSession | null {
+    return this.active
+  }
+
+  private enqueueLocalEngine<T>(operation: () => Promise<T>): Promise<T> {
+    const run = this.localEngineQueue.then(operation, operation)
+    this.localEngineQueue = run.then(
+      () => {},
+      () => {}
+    )
+    return run
+  }
+
+  private async closeLocalStreamGen(streamGen: number): Promise<string> {
+    if (streamGen <= 0 || this.openLocalStreamGen !== streamGen) {
+      return ''
+    }
+    this.openLocalStreamGen = 0
+    return (await this.workerClient.finishStream()).trim()
+  }
+
+  getLocalStatus(sender?: WebContents): Promise<AiLocalAsrStatus> {
+    this.assertAuthorizedSender(sender)
     return this.assets.status()
   }
 
@@ -276,6 +393,7 @@ export class AsrSessionManager {
     sender: WebContents,
     modelId: AiLocalAsrModelId
   ): Promise<AiLocalAsrStatus> {
+    this.assertAuthorizedSender(sender)
     const spec = findLocalAsrModelSpec(modelId)
     let ok = false
     try {
@@ -302,21 +420,27 @@ export class AsrSessionManager {
     }
   }
 
-  cancelLocalDownload(): void {
+  cancelLocalDownload(sender?: WebContents): void {
+    this.assertAuthorizedSender(sender)
     this.assets.cancelDownload()
   }
 
-  async deleteLocalModel(modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> {
+  async deleteLocalModel(
+    modelId: AiLocalAsrModelId,
+    sender?: WebContents
+  ): Promise<AiLocalAsrStatus> {
+    this.assertAuthorizedSender(sender)
     const spec = findLocalAsrModelSpec(modelId)
     if (this.active?.mode === 'local') {
       await this.cancelSession(this.active.id)
     }
-    await this.workerClient.unload()
+    await this.enqueueLocalEngine(() => this.workerClient.unload())
     return this.assets.deleteModel(spec.id)
   }
 
-  async testConnection(request: AiAsrTestRequest): Promise<AiAsrTestResult> {
-    const config = resolveCloudConfig(this.settingsStore.snapshot(), request)
+  async testConnection(request: AiAsrTestRequest, sender?: WebContents): Promise<AiAsrTestResult> {
+    this.assertAuthorizedSender(sender)
+    const config = resolveTestCloudConfig(this.settingsStore.snapshot(), request)
     const provider = buildCloudProvider(config)
     const wav = createTestToneWav(500, ASR_SAMPLE_RATE_HZ)
     const audio = {
@@ -358,6 +482,7 @@ export class AsrSessionManager {
   }
 
   async startSession(sender: WebContents): Promise<AiAsrSessionStartResult> {
+    this.assertAuthorizedSender(sender)
     if (sender.isDestroyed()) {
       throw new AsrProviderError('ABORTED', '页面已关闭，语音会话已取消')
     }
@@ -384,8 +509,6 @@ export class AsrSessionManager {
       }
     }
 
-    let localLoaded = false
-    let localStreamStarted = false
     let promoted = false
 
     try {
@@ -400,27 +523,45 @@ export class AsrSessionManager {
       if (settings.asr.mode === 'local') {
         const paths = await this.assets.resolveReadyPaths(settings.asr.localModelId)
         assertAlive()
-        await this.workerClient.ensureLoaded(settings.asr.localModelId, {
-          runtimeDir: paths.runtimeDir,
-          cApiLibraryPath: paths.cApiLibraryPath,
-          onnxRuntimePrefix: paths.onnxRuntimePrefix,
-          modelDir: paths.modelDir,
-          family: paths.spec.family,
-          requiredFiles: paths.spec.requiredFiles
-        })
-        localLoaded = true
-        assertAlive()
-        if (paths.spec.streaming) {
-          await this.workerClient.startStream()
-          localStreamStarted = true
+        const localStart = await this.enqueueLocalEngine(async () => {
           assertAlive()
-        }
+          let loaded = false
+          let streamGen = 0
+          try {
+            await this.workerClient.ensureLoaded(settings.asr.localModelId, {
+              runtimeDir: paths.runtimeDir,
+              cApiLibraryPath: paths.cApiLibraryPath,
+              onnxRuntimePrefix: paths.onnxRuntimePrefix,
+              modelDir: paths.modelDir,
+              family: paths.spec.family,
+              requiredFiles: paths.spec.requiredFiles
+            })
+            loaded = true
+            assertAlive()
+            if (paths.spec.streaming) {
+              await this.workerClient.startStream()
+              streamGen = ++this.nextLocalStreamGen
+              this.openLocalStreamGen = streamGen
+              assertAlive()
+            }
+            return { streamGen }
+          } catch (error) {
+            if (streamGen > 0) {
+              await this.closeLocalStreamGen(streamGen).catch(() => '')
+            }
+            if (loaded && !this.currentActive()) {
+              this.workerClient.releaseSession()
+            }
+            throw error
+          }
+        })
         this.active = {
           id: sessionId,
           sender,
           detachSender,
           mode: 'local',
           streaming: paths.spec.streaming,
+          localStreamGen: localStart.streamGen,
           startedAt: Date.now(),
           abortController,
           receivedBytes: 0,
@@ -437,7 +578,7 @@ export class AsrSessionManager {
         return { sessionId, streaming: paths.spec.streaming }
       }
 
-      const config = resolveCloudConfig(settings)
+      const config = resolvePersistedCloudConfig(settings)
       const provider = buildCloudProvider(config)
       const session: ActiveSession = {
         id: sessionId,
@@ -445,6 +586,7 @@ export class AsrSessionManager {
         detachSender,
         mode: 'cloud',
         streaming: provider.supportsRealtime,
+        localStreamGen: 0,
         startedAt: Date.now(),
         abortController,
         receivedBytes: 0,
@@ -464,7 +606,7 @@ export class AsrSessionManager {
           language: 'zh',
           signal: abortController.signal,
           onTranscript: snapshot => {
-            if (session.cancelled || this.active?.id !== sessionId) {
+            if (session.cancelled || this.currentActive()?.id !== sessionId) {
               return
             }
             session.committedText = snapshot.committedText
@@ -487,17 +629,14 @@ export class AsrSessionManager {
       }
       if (!promoted) {
         detachSender()
-        if (localStreamStarted) {
-          await this.workerClient.finishStream().catch(() => {})
-        }
-        if (localLoaded && !this.active) {
-          this.workerClient.releaseSession()
-        }
       }
     }
   }
 
   pushAudio(sender: WebContents, sessionId: string, rawPcm: unknown): void {
+    if (!this.isAuthorizedSender(sender)) {
+      return
+    }
     const session = this.active
     if (
       !session ||
@@ -516,7 +655,7 @@ export class AsrSessionManager {
       emitEvent(sender, {
         sessionId,
         type: 'error',
-        message: '录音时长超出内存上限，请缩短单次口述'
+        message: '单次录音过长，请分段输入'
       })
       void this.cancelSession(sessionId)
       return
@@ -527,31 +666,43 @@ export class AsrSessionManager {
     }
     if (session.mode === 'local' && session.streaming) {
       const copy = Uint8Array.from(pcm16)
+      const expectedGen = session.localStreamGen
       session.localStreamingQueue = session.localStreamingQueue
-        .then(async () => {
-          if (session.cancelled || this.active?.id !== sessionId) {
-            return
-          }
-          const result = await this.workerClient.acceptWaveform(copy, ASR_SAMPLE_RATE_HZ)
-          if (this.active?.id !== sessionId || this.active.cancelled) {
-            return
-          }
-          if (
-            result.committedText !== session.committedText ||
-            result.partialText !== session.partialText
-          ) {
-            session.committedText = result.committedText
-            session.partialText = result.partialText
-            emitEvent(sender, {
-              sessionId,
-              type: 'transcript',
-              committedText: result.committedText,
-              partialText: result.partialText
-            })
-          }
-        })
+        .then(() =>
+          this.enqueueLocalEngine(async () => {
+            if (
+              session.cancelled ||
+              this.currentActive()?.id !== sessionId ||
+              this.openLocalStreamGen !== expectedGen
+            ) {
+              return
+            }
+            const result = await this.workerClient.acceptWaveform(copy, ASR_SAMPLE_RATE_HZ)
+            const latest = this.currentActive()
+            if (
+              latest?.id !== sessionId ||
+              latest.cancelled ||
+              this.openLocalStreamGen !== expectedGen
+            ) {
+              return
+            }
+            if (
+              result.committedText !== session.committedText ||
+              result.partialText !== session.partialText
+            ) {
+              session.committedText = result.committedText
+              session.partialText = result.partialText
+              emitEvent(sender, {
+                sessionId,
+                type: 'transcript',
+                committedText: result.committedText,
+                partialText: result.partialText
+              })
+            }
+          })
+        )
         .catch(error => {
-          if (!session.cancelled && this.active?.id === sessionId) {
+          if (!session.cancelled && this.currentActive()?.id === sessionId) {
             emitEvent(sender, {
               sessionId,
               type: 'error',
@@ -594,7 +745,9 @@ export class AsrSessionManager {
         let text = ''
         if (session.mode === 'local') {
           const { pcm16, sampleRateHz } = extractPcmFromWav(copy)
-          text = await this.workerClient.transcribeOffline(pcm16, sampleRateHz)
+          text = await this.enqueueLocalEngine(() =>
+            this.workerClient.transcribeOffline(pcm16, sampleRateHz)
+          )
         } else if (session.cloudProvider) {
           const signal = AbortSignal.any([
             session.abortController.signal,
@@ -630,11 +783,11 @@ export class AsrSessionManager {
       }
     })()
     const tracked = task.catch(error => {
-      if (!session.cancelled && this.active?.id === session.id) {
+      if (!session.cancelled && this.currentActive()?.id === session.id) {
         emitEvent(session.sender, {
           sessionId: session.id,
           type: 'error',
-          message: error instanceof Error ? error.message : '语音转写失败'
+          message: error instanceof Error ? error.message : '语音识别失败'
         })
       }
     })
@@ -651,6 +804,9 @@ export class AsrSessionManager {
     segmentIndex: number,
     rawWav: unknown
   ): Promise<void> {
+    if (!this.isAuthorizedSender(sender)) {
+      return
+    }
     const session = this.active
     if (
       !session ||
@@ -678,6 +834,7 @@ export class AsrSessionManager {
     rawTailWav?: unknown,
     voiceDetected = true
   ): Promise<string> {
+    this.assertAuthorizedSender(sender)
     const session = this.active
     if (!session || session.id !== sessionId || session.sender.id !== sender.id) {
       return ''
@@ -702,8 +859,10 @@ export class AsrSessionManager {
           throw error
         }
       } else if (session.mode === 'local' && session.streaming) {
-        await session.localStreamingQueue
-        finalText = (await this.workerClient.finishStream()).trim()
+        await session.localStreamingQueue.catch(() => {})
+        finalText = await this.enqueueLocalEngine(() =>
+          this.closeLocalStreamGen(session.localStreamGen)
+        )
       } else {
         const tailBytes = rawTailWav ? toUint8Array(rawTailWav) : null
         if (tailBytes && tailBytes.byteLength > 44 && voiceDetected) {
@@ -726,24 +885,30 @@ export class AsrSessionManager {
         emitEvent(sender, {
           sessionId,
           type: 'error',
-          message: error instanceof Error ? error.message : '语音转写失败'
+          message: error instanceof Error ? error.message : '语音识别失败'
         })
       }
       return session.committedText
     } finally {
       session.detachSender()
-      if (this.active?.id === sessionId) {
+      if (this.currentActive()?.id === sessionId) {
         this.active = null
       }
-      if (session.mode === 'local' && !this.active) {
+      if (session.mode === 'local' && !this.currentActive() && !this.pendingStartup) {
         this.workerClient.releaseSession()
       }
     }
   }
 
-  async cancelSession(sessionId: string): Promise<void> {
+  async cancelSession(sessionId: string, sender?: WebContents): Promise<void> {
+    if (sender) {
+      this.assertAuthorizedSender(sender)
+    }
     const session = this.active
     if (!session || session.id !== sessionId) {
+      return
+    }
+    if (sender && session.sender.id !== sender.id) {
       return
     }
     session.cancelled = true
@@ -755,9 +920,11 @@ export class AsrSessionManager {
     if (session.mode === 'local') {
       if (session.streaming) {
         await session.localStreamingQueue.catch(() => {})
-        await this.workerClient.finishStream().catch(() => {})
+        await this.enqueueLocalEngine(() =>
+          this.closeLocalStreamGen(session.localStreamGen).catch(() => '')
+        )
       }
-      if (!this.active) {
+      if (!this.currentActive() && !this.pendingStartup) {
         this.workerClient.releaseSession()
       }
     }
@@ -774,6 +941,6 @@ export class AsrSessionManager {
     if (this.active) {
       await this.cancelSession(this.active.id)
     }
-    await this.workerClient.unload()
+    await this.enqueueLocalEngine(() => this.workerClient.unload())
   }
 }

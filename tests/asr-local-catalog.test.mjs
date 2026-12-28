@@ -10,6 +10,9 @@ registerHooks({
     if (specifier === 'electron') {
       return { url: 'stub://electron', shortCircuit: true }
     }
+    if (specifier.endsWith('/keyVault') || specifier.endsWith('/keyVault.ts')) {
+      return { url: 'stub://keyVault', shortCircuit: true }
+    }
     try {
       return nextResolve(specifier, context)
     } catch (error) {
@@ -23,7 +26,17 @@ registerHooks({
     if (url === 'stub://electron') {
       return {
         format: 'module',
-        source: 'export const net = { request() { throw new Error("stub") } }',
+        source: [
+          'export const net = { request() { throw new Error("stub") }, fetch() { throw new Error("stub") }, WebSocket: class {} }',
+          'export const systemPreferences = { getMediaAccessStatus() { return "granted" }, askForMediaAccess() { return Promise.resolve(true) } }'
+        ].join('\n'),
+        shortCircuit: true
+      }
+    }
+    if (url === 'stub://keyVault') {
+      return {
+        format: 'module',
+        source: 'export function readProviderKey() { return undefined }',
         shortCircuit: true
       }
     }
@@ -33,6 +46,12 @@ registerHooks({
 
 const { asrModelDir, createDownloadProgressThrottle, LocalAsrAssetManager } =
   await import('../src/main/ai/asr/localAssets.ts')
+const {
+  ASR_STANDALONE_CREDENTIAL_ID,
+  AsrSessionManager,
+  resolvePersistedCloudConfig,
+  resolveTestCloudConfig
+} = await import('../src/main/ai/asr/sessionManager.ts')
 const { AsrWorkerClient } = await import('../src/main/ai/asr/workerClient.ts')
 const {
   isApprovedAsrDownloadUrl,
@@ -334,4 +353,268 @@ test('LocalAsrAssetManager registers cancellation before the first await and rej
   manager.cancelDownload()
   await assert.rejects(promise, /下载已取消/)
   await assert.rejects(manager.deleteModel('../../evil'), /未知本地语音模型/)
+
+  manager.deletingCount = 1
+  await assert.rejects(
+    manager.downloadModel('whisper-base-int8', () => {}),
+    /正在删除本地语音模型/
+  )
+  manager.deletingCount = 0
+})
+
+test('standalone ASR credential ID is isolated from ai-* provider keys and test endpoints are bound to persisted configs', () => {
+  assert.equal(ASR_STANDALONE_CREDENTIAL_ID, 'asr-standalone')
+  assert.equal(ASR_STANDALONE_CREDENTIAL_ID.startsWith('ai-'), false)
+
+  const keys = new Map([
+    ['ai-p1', 'sk-openai-saved'],
+    ['asr-standalone', 'sk-standalone-saved']
+  ])
+  const readKey = id => keys.get(id)
+
+  const settings = normalizeAiSettings({
+    providers: [
+      {
+        id: 'p1',
+        name: 'OpenAI',
+        protocol: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+        models: []
+      }
+    ],
+    asr: {
+      mode: 'cloud',
+      credentialSource: 'standalone',
+      protocol: 'openai-compatible',
+      baseUrl: 'https://asr.trusted.example.com/v1',
+      modelId: 'whisper-1'
+    }
+  })
+
+  const reusedTest = resolveTestCloudConfig(
+    settings,
+    {
+      credentialSource: 'reuse',
+      reuseProviderId: 'p1',
+      protocol: 'openai-compatible',
+      baseUrl: '',
+      modelId: 'gpt-4o-mini-transcribe',
+      realtimeStreaming: false
+    },
+    readKey
+  )
+  assert.equal(reusedTest.baseUrl, 'https://api.openai.com/v1')
+  assert.equal(reusedTest.apiKey, 'sk-openai-saved')
+
+  assert.throws(
+    () =>
+      resolveTestCloudConfig(
+        settings,
+        {
+          credentialSource: 'reuse',
+          reuseProviderId: 'p1',
+          protocol: 'openai-compatible',
+          baseUrl: 'https://evil.example.com/v1',
+          modelId: 'gpt-4o-mini-transcribe',
+          realtimeStreaming: false
+        },
+        readKey
+      ),
+    /不匹配/
+  )
+
+  assert.throws(
+    () =>
+      resolvePersistedCloudConfig(
+        {
+          ...settings,
+          asr: {
+            ...settings.asr,
+            credentialSource: 'reuse',
+            reuseProviderId: 'p1',
+            baseUrl: 'https://evil.example.com/v1'
+          }
+        },
+        readKey
+      ),
+    /不匹配/
+  )
+
+  assert.throws(
+    () =>
+      resolveTestCloudConfig(
+        settings,
+        {
+          credentialSource: 'standalone',
+          reuseProviderId: '',
+          protocol: 'openai-compatible',
+          baseUrl: 'https://evil.example.com/v1',
+          modelId: 'whisper-1',
+          realtimeStreaming: false
+        },
+        readKey
+      ),
+    /保存设置/
+  )
+
+  const confirmedStandalone = resolveTestCloudConfig(
+    settings,
+    {
+      credentialSource: 'standalone',
+      reuseProviderId: '',
+      protocol: 'openai-compatible',
+      baseUrl: 'https://asr.trusted.example.com/v1/',
+      modelId: 'whisper-1',
+      realtimeStreaming: false
+    },
+    readKey
+  )
+  assert.equal(confirmedStandalone.baseUrl, 'https://asr.trusted.example.com/v1')
+  assert.equal(confirmedStandalone.apiKey, 'sk-standalone-saved')
+
+  let storedKeyRead = false
+  const draftStandalone = resolveTestCloudConfig(
+    settings,
+    {
+      credentialSource: 'standalone',
+      reuseProviderId: '',
+      protocol: 'openai-compatible',
+      baseUrl: 'https://draft.example.com/v1',
+      modelId: 'whisper-1',
+      realtimeStreaming: false,
+      apiKey: 'sk-draft-only'
+    },
+    id => {
+      storedKeyRead = Boolean(id)
+      return keys.get(id)
+    }
+  )
+  assert.equal(storedKeyRead, false)
+  assert.equal(draftStandalone.apiKey, 'sk-draft-only')
+})
+
+test('AsrWorkerClient waits for in-flight unload and scopes exit errors to the exiting worker', async () => {
+  const client = new AsrWorkerClient('/nonexistent/asrWorker.js')
+  let releaseTerminate
+  const terminateGate = new Promise(resolve => {
+    releaseTerminate = resolve
+  })
+  const oldWorker = {
+    postMessage() {},
+    terminate: () => terminateGate
+  }
+  const newWorker = {
+    postMessage() {},
+    terminate: () => Promise.resolve(0)
+  }
+
+  let newResolved = false
+  const newPromise = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {}, 10_000)
+    timer.unref()
+    client.pending.set(99, {
+      worker: newWorker,
+      resolve: val => {
+        newResolved = true
+        resolve(val)
+      },
+      reject,
+      timer
+    })
+  })
+  client.rejectPendingForWorker(oldWorker, new Error('old exited'))
+  client.pending.get(99).resolve(true)
+  clearTimeout(client.pending.get(99).timer)
+  client.pending.delete(99)
+  await newPromise
+  assert.equal(newResolved, true)
+
+  const order = []
+  client.worker = oldWorker
+  client.sendToWorker = async (_worker, body) => {
+    order.push(`send:${body.op}`)
+    return true
+  }
+  client.ensureWorker = () => newWorker
+
+  const unloading = client.unload().then(() => {
+    order.push('unloaded')
+  })
+  const loading = client
+    .ensureLoaded('zipformer-zh-en-streaming', {
+      runtimeDir: '/rt',
+      cApiLibraryPath: '/rt/lib',
+      onnxRuntimePrefix: 'onnxruntime',
+      modelDir: '/m1',
+      family: 'zipformer-streaming',
+      requiredFiles: ['a']
+    })
+    .then(() => {
+      order.push('loaded')
+    })
+
+  await Promise.resolve()
+  assert.equal(order.includes('loaded'), false)
+  releaseTerminate(0)
+  await Promise.all([unloading, loading])
+  assert.deepEqual(order, ['send:unload', 'unloaded', 'send:load', 'loaded'])
+})
+
+test('AsrSessionManager blocks unauthorized windows and serializes local stream handoff', async () => {
+  const localSettings = normalizeAiSettings({
+    asr: { mode: 'local', localModelId: 'zipformer-zh-en-streaming' }
+  })
+  const makeSender = id => ({
+    id,
+    isDestroyed: () => false,
+    on() {},
+    off() {},
+    send() {}
+  })
+  const mainSender = makeSender(1)
+  const offscreenSender = makeSender(2)
+
+  const manager = new AsrSessionManager(
+    { snapshot: () => localSettings },
+    '/tmp/guearth-session-test',
+    sender => sender.id === 1
+  )
+  const ops = []
+  let finishCount = 0
+  manager.assets.resolveReadyPaths = async () => ({
+    runtimeDir: '/rt',
+    cApiLibraryPath: '/rt/lib',
+    onnxRuntimePrefix: 'onnxruntime',
+    modelDir: '/m1',
+    spec: {
+      id: 'zipformer-zh-en-streaming',
+      family: 'zipformer-streaming',
+      streaming: true,
+      requiredFiles: ['a']
+    }
+  })
+  manager.workerClient.ensureLoaded = async () => {
+    ops.push('load')
+  }
+  manager.workerClient.startStream = async () => {
+    ops.push('startStream')
+  }
+  manager.workerClient.finishStream = async () => {
+    finishCount += 1
+    ops.push(`finishStream:${finishCount}`)
+    return ''
+  }
+  manager.workerClient.releaseSession = () => {}
+
+  const first = await manager.startSession(mainSender)
+  await assert.rejects(manager.startSession(offscreenSender), /无权/)
+  await assert.rejects(manager.cancelSession(first.sessionId, offscreenSender), /无权/)
+  assert.equal(manager.active?.id, first.sessionId)
+
+  const cancelling = manager.cancelSession(first.sessionId, mainSender)
+  const second = await manager.startSession(mainSender)
+  await cancelling
+  assert.equal(manager.active?.id, second.sessionId)
+  assert.equal(manager.openLocalStreamGen, 2)
+  assert.deepEqual(ops, ['load', 'startStream', 'finishStream:1', 'load', 'startStream'])
 })

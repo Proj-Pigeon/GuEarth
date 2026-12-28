@@ -56,7 +56,7 @@ export class OpenAiCompatibleAsrProvider implements AsrSpeechProvider {
 
   constructor(config: OpenAiCompatibleAsrConfig) {
     if (!config.modelId.trim()) {
-      throw new AsrProviderError('INVALID_CONFIG', '请填写 ASR 模型代号')
+      throw new AsrProviderError('INVALID_CONFIG', '请填写识别模型名称')
     }
     this.id = config.id
     this.apiKey = config.apiKey.trim()
@@ -103,14 +103,14 @@ export class OpenAiCompatibleAsrProvider implements AsrSpeechProvider {
       const detail = extractAsrErrorMessage(raw, this.apiKey)
       throw new AsrProviderError(
         'REQUEST_FAILED',
-        `ASR 识别失败（HTTP ${response.status}）${detail ? `：${detail}` : ''}`
+        `语音识别失败（HTTP ${response.status}）${detail ? `：${detail}` : ''}`
       )
     }
     let payload: OpenAiTranscriptionPayload
     try {
       payload = JSON.parse(raw) as OpenAiTranscriptionPayload
     } catch {
-      throw new AsrProviderError('REQUEST_FAILED', 'ASR 服务返回了无效的 JSON 响应')
+      throw new AsrProviderError('REQUEST_FAILED', '语音服务返回格式异常')
     }
     const text = typeof payload.text === 'string' ? payload.text.trim() : ''
     if (!text) {

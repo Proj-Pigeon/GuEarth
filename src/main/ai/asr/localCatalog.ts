@@ -106,8 +106,8 @@ export interface LocalAsrModelSpec {
 export const LOCAL_ASR_MODELS: readonly LocalAsrModelSpec[] = [
   {
     id: 'zipformer-zh-en-streaming',
-    label: '中英双语实时流式（Zipformer，128 MB）',
-    description: '480ms 低延迟逐字实时上屏，内置标点预测',
+    label: '中英实时（Zipformer，128 MB）',
+    description: '边说边出字，反应快，自带标点',
     family: 'online-transducer',
     streaming: true,
     sizeBytes: 133_895_136,
@@ -126,8 +126,8 @@ export const LOCAL_ASR_MODELS: readonly LocalAsrModelSpec[] = [
   },
   {
     id: 'sense-voice-int8',
-    label: '多语种高精度（SenseVoiceSmall，158 MB）',
-    description: '中文准确度高，支持标点与数字规范化，按停顿分段上屏',
+    label: '中文高准度（SenseVoice，158 MB）',
+    description: '中文与多语种识别准，停顿时自动出字',
     family: 'sense-voice',
     streaming: false,
     sizeBytes: 165_783_878,
@@ -144,8 +144,8 @@ export const LOCAL_ASR_MODELS: readonly LocalAsrModelSpec[] = [
   },
   {
     id: 'whisper-base-int8',
-    label: 'OpenAI Whisper Base（int8，153 MB）',
-    description: '轻量通用多语种，按停顿分段上屏并自动简繁归一',
+    label: 'Whisper 轻量版（Base，153 MB）',
+    description: '体积小、多语种通用，停顿时自动出字',
     family: 'whisper',
     streaming: false,
     sizeBytes: 160_609_290,
@@ -176,8 +176,8 @@ export const LOCAL_ASR_MODELS: readonly LocalAsrModelSpec[] = [
   },
   {
     id: 'whisper-small-int8',
-    label: 'OpenAI Whisper Small（int8，358 MB）',
-    description: '更高地理术语识别精度，按停顿分段上屏并自动简繁归一',
+    label: 'Whisper 增强版（Small，358 MB）',
+    description: '地理专有名词识别更准，停顿时自动出字',
     family: 'whisper',
     streaming: false,
     sizeBytes: 375_485_327,

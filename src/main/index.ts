@@ -3639,7 +3639,11 @@ void app.whenReady().then(async () => {
     }
   })
   ;[annotations, scenes] = loaded
-  asrManager = new AsrSessionManager(aiSettings, userDataPath)
+  asrManager = new AsrSessionManager(
+    aiSettings,
+    userDataPath,
+    sender => !sender.isDestroyed() && sender.id === mainWindow?.webContents.id
+  )
   registerMainMediaPermissionHandlers()
   registerIpcHandlers()
   registerAiIpcHandlers(aiSettings, aiChatHistory, aiMemories, eoqHawdb, asrManager)

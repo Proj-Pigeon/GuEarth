@@ -567,6 +567,7 @@ interface ActiveDownloadTask {
 export class LocalAsrAssetManager {
   private readonly userDataPath: string
   private activeTask: ActiveDownloadTask | null = null
+  private deletingCount = 0
 
   constructor(userDataPath: string) {
     this.userDataPath = userDataPath
@@ -593,14 +594,14 @@ export class LocalAsrAssetManager {
   }> {
     const runtime = sherpaRuntimeBuildFor()
     if (!runtime) {
-      throw new Error(`当前平台（${currentPlatformKey()}）暂不支持本地语音模型`)
+      throw new Error('当前设备暂不支持本地语音模型')
     }
     const spec = findLocalAsrModelSpec(modelId)
     if (!(await isRuntimeInstalled(this.userDataPath, runtime))) {
-      throw new Error('本地语音运行时尚未下载，请在设置 → AI → 语音输入中下载')
+      throw new Error('本地语音组件尚未下载，请在设置中重新下载模型')
     }
     if (!(await isModelInstalled(this.userDataPath, modelId))) {
-      throw new Error(`本地语音模型「${spec.label}」尚未下载，请在设置 → AI → 语音输入中下载`)
+      throw new Error(`模型「${spec.label}」尚未下载，请先在设置中下载`)
     }
     const runtimeDir = asrRuntimeDir(this.userDataPath)
     return {
@@ -616,6 +617,9 @@ export class LocalAsrAssetManager {
     modelId: AiLocalAsrModelId,
     onProgress: (progress: LocalDownloadProgress) => void
   ): Promise<AiLocalAsrStatus> {
+    if (this.deletingCount > 0) {
+      throw new Error('正在删除本地语音模型，请稍后再试')
+    }
     if (this.activeTask) {
       throw new Error('已有本地模型正在下载中')
     }
@@ -691,11 +695,19 @@ export class LocalAsrAssetManager {
 
   async deleteModel(modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> {
     const spec = findLocalAsrModelSpec(modelId)
-    await rm(asrModelDir(this.userDataPath, spec.id), { recursive: true, force: true })
-    const status = await this.status()
-    if (status.models.every(model => !model.installed)) {
-      await rm(asrRuntimeDir(this.userDataPath), { recursive: true, force: true })
+    if (this.activeTask) {
+      throw new Error('正在下载本地语音模型，请先等待完成或取消下载后再删除')
     }
-    return this.status()
+    this.deletingCount += 1
+    try {
+      await rm(asrModelDir(this.userDataPath, spec.id), { recursive: true, force: true })
+      const status = await this.status()
+      if (status.models.every(model => !model.installed)) {
+        await rm(asrRuntimeDir(this.userDataPath), { recursive: true, force: true })
+      }
+      return await this.status()
+    } finally {
+      this.deletingCount -= 1
+    }
   }
 }

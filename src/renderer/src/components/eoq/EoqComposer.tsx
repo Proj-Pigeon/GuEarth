@@ -339,8 +339,8 @@ export function EoqComposer({ commands }: EoqComposerProps) {
                         type='button'
                         variant='ghost'
                         size='md'
-                        tooltip='正在转写'
-                        aria-label='正在转写'
+                        tooltip='正在识别'
+                        aria-label='正在识别'
                         disabled
                       >
                         <Spinner size='sm' />

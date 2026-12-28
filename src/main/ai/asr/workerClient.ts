@@ -18,6 +18,7 @@ type AsrWorkerRequestBody =
   | { op: 'unload' }
 
 interface PendingRequest {
+  worker: Worker
   resolve: (value: unknown) => void
   reject: (error: Error) => void
   timer: NodeJS.Timeout
@@ -33,6 +34,7 @@ function defaultWorkerPath(): string {
 export class AsrWorkerClient {
   private readonly workerPath: string
   private worker: Worker | null = null
+  private unloadPromise: Promise<void> | null = null
   private loadedModelId: AiLocalAsrModelId | null = null
   private idleTimer: NodeJS.Timeout | null = null
   private nextRequestId = 1
@@ -57,12 +59,24 @@ export class AsrWorkerClient {
     this.idleTimer.unref()
   }
 
-  private rejectAllPending(error: Error): void {
+  private rejectPendingForWorker(targetWorker: Worker, error: Error): void {
     for (const [id, entry] of this.pending) {
+      if (entry.worker !== targetWorker) {
+        continue
+      }
       clearTimeout(entry.timer)
       this.pending.delete(id)
       entry.reject(error)
     }
+  }
+
+  private hasPendingForWorker(targetWorker: Worker): boolean {
+    for (const entry of this.pending.values()) {
+      if (entry.worker === targetWorker) {
+        return true
+      }
+    }
+    return false
   }
 
   private ensureWorker(): Worker {
@@ -75,7 +89,7 @@ export class AsrWorkerClient {
     const worker = new Worker(this.workerPath)
     worker.on('message', (response: AsrWorkerResponse) => {
       const entry = this.pending.get(response.id)
-      if (!entry) {
+      if (entry?.worker !== worker) {
         return
       }
       clearTimeout(entry.timer)
@@ -87,25 +101,30 @@ export class AsrWorkerClient {
       }
     })
     worker.on('error', error => {
-      this.worker = null
-      this.loadedModelId = null
-      this.rejectAllPending(error instanceof Error ? error : new Error(String(error)))
+      if (this.worker === worker) {
+        this.worker = null
+        this.loadedModelId = null
+      }
+      this.rejectPendingForWorker(worker, error instanceof Error ? error : new Error(String(error)))
     })
     worker.on('exit', code => {
       if (this.worker === worker) {
         this.worker = null
         this.loadedModelId = null
       }
-      if (this.pending.size > 0) {
-        this.rejectAllPending(new Error(`本地语音工作线程已退出（code=${code}）`))
+      if (this.hasPendingForWorker(worker)) {
+        this.rejectPendingForWorker(worker, new Error(`本地语音工作线程已退出（code=${code}）`))
       }
     })
     this.worker = worker
     return worker
   }
 
-  private send<T>(body: AsrWorkerRequestBody, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
-    const worker = this.ensureWorker()
+  private sendToWorker<T>(
+    worker: Worker,
+    body: AsrWorkerRequestBody,
+    timeoutMs = REQUEST_TIMEOUT_MS
+  ): Promise<T> {
     const id = this.nextRequestId
     this.nextRequestId += 1
     const request: AsrWorkerRequest = { ...body, id }
@@ -116,6 +135,7 @@ export class AsrWorkerClient {
       }, timeoutMs)
       timer.unref()
       this.pending.set(id, {
+        worker,
         resolve: value => {
           resolve(value as T)
         },
@@ -126,8 +146,19 @@ export class AsrWorkerClient {
     })
   }
 
+  private send<T>(body: AsrWorkerRequestBody, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+    return this.sendToWorker<T>(this.ensureWorker(), body, timeoutMs)
+  }
+
+  private async waitForUnload(): Promise<void> {
+    while (this.unloadPromise) {
+      await this.unloadPromise
+    }
+  }
+
   async ensureLoaded(modelId: AiLocalAsrModelId, options: SherpaModelLoadOptions): Promise<void> {
     this.clearIdleTimer()
+    await this.waitForUnload()
     if (this.worker && this.loadedModelId === modelId) {
       return
     }
@@ -137,13 +168,14 @@ export class AsrWorkerClient {
   }
 
   releaseSession(): void {
-    if (this.worker) {
+    if (this.worker && !this.unloadPromise) {
       this.scheduleIdleUnload()
     }
   }
 
   async startStream(): Promise<void> {
     this.clearIdleTimer()
+    await this.waitForUnload()
     await this.send<boolean>({ op: 'startStream' })
   }
 
@@ -151,6 +183,7 @@ export class AsrWorkerClient {
     pcm16: Uint8Array,
     sampleRate = 16_000
   ): Promise<{ committedText: string; partialText: string }> {
+    await this.waitForUnload()
     return this.send<{ committedText: string; partialText: string }>({
       op: 'acceptWaveform',
       payload: { pcm16, sampleRate }
@@ -158,12 +191,14 @@ export class AsrWorkerClient {
   }
 
   async finishStream(): Promise<string> {
+    await this.waitForUnload()
     const text = await this.send<string>({ op: 'finishStream' })
     this.scheduleIdleUnload()
     return text
   }
 
   async transcribeOffline(pcm16: Uint8Array, sampleRate = 16_000): Promise<string> {
+    await this.waitForUnload()
     const text = await this.send<string>({
       op: 'transcribeOffline',
       payload: { pcm16, sampleRate }
@@ -174,18 +209,34 @@ export class AsrWorkerClient {
 
   async unload(): Promise<void> {
     this.clearIdleTimer()
-    this.loadedModelId = null
+    if (this.unloadPromise) {
+      await this.unloadPromise
+      if (!this.worker) {
+        return
+      }
+    }
     const worker = this.worker
+    this.worker = null
+    this.loadedModelId = null
     if (!worker) {
       return
     }
+    const task = (async () => {
+      try {
+        await this.sendToWorker<boolean>(worker, { op: 'unload' }, 3000)
+      } catch {
+        void 0
+      } finally {
+        await worker.terminate().catch(() => {})
+      }
+    })()
+    this.unloadPromise = task
     try {
-      await this.send<boolean>({ op: 'unload' }, 3000)
-    } catch {
-      void 0
+      await task
     } finally {
-      this.worker = null
-      await worker.terminate().catch(() => {})
+      if (this.unloadPromise === task) {
+        this.unloadPromise = null
+      }
     }
   }
 }

@@ -14,6 +14,14 @@ export type VoiceInputPhase = 'idle' | 'starting' | 'recording' | 'finalizing'
 const MAX_RECORDING_DURATION_MS = 5 * 60_000
 const TIMER_INTERVAL_MS = 200
 
+function getAsrBridge(): Window['guEarth']['ai']['asr'] | undefined {
+  if (typeof window === 'undefined') {
+    return undefined
+  }
+  const maybeWindow = window as Partial<Window>
+  return maybeWindow.guEarth?.ai.asr
+}
+
 export function formatRecordingDuration(elapsedMs: number): string {
   const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000))
   const minutes = Math.floor(totalSeconds / 60)
@@ -65,15 +73,18 @@ export function reconcileTranscriptEdit(
   const rangeEnd = rangeStart + state.inserted.length
   let commonPre = 0
   const maxPre = Math.min(currentText.length, state.fullText.length)
-  while (commonPre < maxPre && currentText[commonPre] === state.fullText[commonPre]) {
+  while (
+    commonPre < maxPre &&
+    currentText.charCodeAt(commonPre) === state.fullText.charCodeAt(commonPre)
+  ) {
     commonPre += 1
   }
   let commonSuf = 0
   const maxSuf = Math.min(currentText.length - commonPre, state.fullText.length - commonPre)
   while (
     commonSuf < maxSuf &&
-    currentText[currentText.length - 1 - commonSuf] ===
-      state.fullText[state.fullText.length - 1 - commonSuf]
+    currentText.charCodeAt(currentText.length - 1 - commonSuf) ===
+      state.fullText.charCodeAt(state.fullText.length - 1 - commonSuf)
   ) {
     commonSuf += 1
   }
@@ -211,13 +222,14 @@ export function useVoiceInput({
     if (activePhase !== 'recording' && activePhase !== 'starting') {
       return
     }
-    startSeqRef.current += 1
     const sessionId = sessionIdRef.current
     const streaming = streamingRef.current
     const controller = captureRef.current
     setPhase('finalizing')
     releaseCapture()
-    if (!sessionId || !window.guEarth?.ai?.asr) {
+    startSeqRef.current += 1
+    const asr = getAsrBridge()
+    if (!sessionId || !asr) {
       finishUi()
       return
     }
@@ -231,12 +243,12 @@ export function useVoiceInput({
           voiceDetected = tail.voiceDetected
         }
       }
-      const finalText = await window.guEarth.ai.asr.stopSession(sessionId, tailWav, voiceDetected)
+      const finalText = await asr.stopSession(sessionId, tailWav, voiceDetected)
       if (finalText.trim()) {
         applyMergedTranscript(finalText.trim(), '')
       }
     } catch (error) {
-      toast.error(ipcErrorMessage(error, '语音转写失败'))
+      toast.error(ipcErrorMessage(error, '语音识别失败'))
     } finally {
       finishUi()
     }
@@ -246,10 +258,11 @@ export function useVoiceInput({
   stopRef.current = stop
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (!asr) {
       return
     }
-    return window.guEarth.ai.asr.onEvent((event: AiAsrEvent) => {
+    return asr.onEvent((event: AiAsrEvent) => {
       if (!('sessionId' in event)) {
         return
       }
@@ -262,7 +275,7 @@ export function useVoiceInput({
       }
       if (event.type === 'done') {
         if (event.noSpeech) {
-          toast.info('未检测到有效语音')
+          toast.info('未检测到说话声')
         } else if (event.text.trim()) {
           applyMergedTranscript(event.text.trim(), '')
         }
@@ -276,7 +289,8 @@ export function useVoiceInput({
     if (disabled || phaseRef.current !== 'idle') {
       return
     }
-    if (!window.guEarth?.ai?.asr) {
+    const asr = getAsrBridge()
+    if (!asr) {
       toast.warning('当前环境暂不支持语音输入')
       return
     }
@@ -289,26 +303,28 @@ export function useVoiceInput({
 
     const currentText = getTextRef.current()
     const selection = getSelection()
-    const initialPrefix =
-      selection && selection.start >= 0 && selection.end <= currentText.length
-        ? currentText.slice(0, selection.start)
-        : currentText
-    const initialSuffix =
-      selection && selection.start >= 0 && selection.end <= currentText.length
-        ? currentText.slice(selection.end)
-        : ''
+    const hasValidSelection =
+      selection !== null &&
+      selection.start >= 0 &&
+      selection.end >= selection.start &&
+      selection.end <= currentText.length
+    const initialPrefix = hasValidSelection ? currentText.slice(0, selection.start) : currentText
+    const initialInserted = hasValidSelection
+      ? currentText.slice(selection.start, selection.end)
+      : ''
+    const initialSuffix = hasValidSelection ? currentText.slice(selection.end) : ''
     insertionRef.current = {
       prefix: initialPrefix,
-      inserted: '',
+      inserted: initialInserted,
       suffix: initialSuffix,
-      fullText: `${initialPrefix}${initialSuffix}`
+      fullText: currentText
     }
 
     let startedSessionId = ''
     try {
-      const started = await window.guEarth.ai.asr.startSession()
+      const started = await asr.startSession()
       if (startSeqRef.current !== seq) {
-        void window.guEarth.ai.asr.cancelSession(started.sessionId).catch(() => {})
+        void asr.cancelSession(started.sessionId).catch(() => {})
         return
       }
       startedSessionId = started.sessionId
@@ -321,7 +337,7 @@ export function useVoiceInput({
             return
           }
           if (streamingRef.current) {
-            window.guEarth.ai.asr.pushAudio(started.sessionId, frame.pcm16)
+            asr.pushAudio(started.sessionId, frame.pcm16)
             return
           }
           const segment = segmenterRef.current.pushPcm16(
@@ -330,11 +346,7 @@ export function useVoiceInput({
             frame.isSpeech
           )
           if (segment) {
-            void window.guEarth.ai.asr.commitSegment(
-              started.sessionId,
-              segment.index,
-              segment.wavBytes
-            )
+            void asr.commitSegment(started.sessionId, segment.index, segment.wavBytes)
           }
         },
         { microphoneDeviceId, microphoneLabel }
@@ -345,7 +357,7 @@ export function useVoiceInput({
           sessionIdRef.current = ''
           streamingRef.current = false
         }
-        void window.guEarth.ai.asr.cancelSession(startedSessionId).catch(() => {})
+        void asr.cancelSession(startedSessionId).catch(() => {})
         return
       }
       captureRef.current = controller
@@ -355,13 +367,13 @@ export function useVoiceInput({
         const elapsed = Date.now() - startedAtRef.current
         setElapsedMs(elapsed)
         if (elapsed >= MAX_RECORDING_DURATION_MS) {
-          toast.info('已达到单次 5 分钟录音上限')
+          toast.info('单次录音最长 5 分钟，已自动停止')
           void stopRef.current()
         }
       }, TIMER_INTERVAL_MS)
     } catch (error) {
       if (startedSessionId) {
-        void window.guEarth.ai.asr.cancelSession(startedSessionId).catch(() => {})
+        void asr.cancelSession(startedSessionId).catch(() => {})
       }
       if (startSeqRef.current !== seq) {
         return
@@ -372,7 +384,7 @@ export function useVoiceInput({
       setPhase('idle')
       const message = ipcErrorMessage(error, '无法启动语音输入')
       toast.warning(message)
-      if (/API Key|服务商|尚未下载|运行时尚未|未配置/.test(message)) {
+      if (/API Key|密钥|服务商|尚未下载|未配置|设置/.test(message)) {
         openSettings('ai')
       }
     }
@@ -380,13 +392,14 @@ export function useVoiceInput({
 
   useEffect(
     () => () => {
+      releaseCapture()
       startSeqRef.current += 1
       const activeId = sessionIdRef.current
       sessionIdRef.current = ''
       streamingRef.current = false
-      releaseCapture()
-      if (activeId && window.guEarth?.ai?.asr) {
-        void window.guEarth.ai.asr.cancelSession(activeId).catch(() => {})
+      const asr = getAsrBridge()
+      if (activeId && asr) {
+        void asr.cancelSession(activeId).catch(() => {})
       }
     },
     [releaseCapture]

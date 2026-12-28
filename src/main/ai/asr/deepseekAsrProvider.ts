@@ -123,17 +123,17 @@ export class DeepSeekAsrProvider implements AsrSpeechProvider {
       const detail = extractAsrErrorMessage(raw, this.apiKey)
       throw new AsrProviderError(
         'REQUEST_FAILED',
-        `DeepSeek ASR 识别失败（HTTP ${response.status}）${hint ? `：${hint}` : ''}${detail ? ` (${detail})` : ''}`
+        `DeepSeek 语音识别失败（HTTP ${response.status}）${hint ? `：${hint}` : ''}${detail ? ` (${detail})` : ''}`
       )
     }
     let payload: unknown
     try {
       payload = JSON.parse(raw)
     } catch {
-      throw new AsrProviderError('REQUEST_FAILED', 'DeepSeek ASR 返回了无效的 JSON 响应')
+      throw new AsrProviderError('REQUEST_FAILED', 'DeepSeek 语音服务返回格式异常')
     }
     if (typeof payload !== 'object' || payload === null) {
-      throw new AsrProviderError('REQUEST_FAILED', 'DeepSeek ASR 响应格式错误')
+      throw new AsrProviderError('REQUEST_FAILED', 'DeepSeek 语音服务返回格式异常')
     }
     const record = payload as Record<string, unknown>
     const text = typeof record.text === 'string' ? record.text.trim() : ''
