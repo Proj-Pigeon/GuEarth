@@ -70,6 +70,7 @@
     },
     "katex": "^0.18.2",
     "minimatch": "^11.0.28",
+    "node-gyp": "^13.2.0",
     "tar": "^8.2.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
   },
