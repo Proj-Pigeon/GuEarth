@@ -23,10 +23,67 @@ import { ASR_SAMPLE_RATE_HZ, encodePcm16WavChunks } from './wav'
 const DEFAULT_DASHSCOPE_API_BASE = 'https://dashscope.aliyuncs.com/api/v1'
 const MAX_DURATION_MS = 300_000
 const MAX_ENCODED_AUDIO_BYTES = 10 * 1024 * 1024
+const FALLBACK_SEGMENT_MAX_PCM_BYTES = 3_840_000
 const MAX_PENDING_REALTIME_BYTES = 2 * 1024 * 1024
 const REALTIME_START_TIMEOUT_MS = 10_000
 const REALTIME_WS_FINISH_GRACE_MS = 8000
 const REALTIME_FINISH_TIMEOUT_MS = 20_000
+
+export function splitPcmChunksByMaxBytes(
+  chunks: readonly Uint8Array[],
+  maxPcmBytes = FALLBACK_SEGMENT_MAX_PCM_BYTES
+): Uint8Array[][] {
+  const safeMax = Math.max(2, maxPcmBytes - (maxPcmBytes % 2))
+  const groups: Uint8Array[][] = []
+  let current: Uint8Array[] = []
+  let currentBytes = 0
+  let carryByte: number | null = null
+
+  const pushAligned = (slice: Uint8Array): void => {
+    let offset = 0
+    while (offset < slice.byteLength) {
+      if (currentBytes >= safeMax) {
+        groups.push(current)
+        current = []
+        currentBytes = 0
+      }
+      const remaining = safeMax - currentBytes
+      const take = Math.min(remaining, slice.byteLength - offset)
+      const evenTake = take - (take % 2)
+      if (evenTake <= 0) {
+        break
+      }
+      current.push(slice.subarray(offset, offset + evenTake))
+      currentBytes += evenTake
+      offset += evenTake
+    }
+  }
+
+  for (const rawChunk of chunks) {
+    if (rawChunk.byteLength === 0) {
+      continue
+    }
+    let chunk = rawChunk
+    if (carryByte !== null) {
+      const merged = new Uint8Array(1 + rawChunk.byteLength)
+      merged[0] = carryByte
+      merged.set(rawChunk, 1)
+      carryByte = null
+      chunk = merged
+    }
+    if (chunk.byteLength % 2 !== 0) {
+      carryByte = chunk[chunk.byteLength - 1] ?? null
+      chunk = chunk.subarray(0, chunk.byteLength - 1)
+    }
+    if (chunk.byteLength > 0) {
+      pushAligned(chunk)
+    }
+  }
+  if (current.length > 0) {
+    groups.push(current)
+  }
+  return groups
+}
 
 interface AliyunSpeechResponse {
   output?: {
@@ -459,6 +516,50 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
     }
   }
 
+  private async transcribeFallbackSegments(
+    fallbackSignal: AbortSignal | undefined
+  ): Promise<AsrTranscriptResult> {
+    const segmentGroups = splitPcmChunksByMaxBytes(this.recordedPcmChunks)
+    const texts: string[] = []
+    let totalDurationMs = 0
+    for (const group of segmentGroups) {
+      const pcmBytes = group.reduce((sum, item) => sum + item.byteLength, 0)
+      const segDurationMs = Math.max(1, Math.round((pcmBytes / (ASR_SAMPLE_RATE_HZ * 2)) * 1000))
+      const wav = encodePcm16WavChunks(group, ASR_SAMPLE_RATE_HZ)
+      try {
+        const part = await this.options.fallbackTranscribe(
+          {
+            bytes: wav,
+            channels: 1,
+            durationMs: segDurationMs,
+            mimeType: 'audio/wav',
+            sampleRateHz: ASR_SAMPLE_RATE_HZ
+          },
+          fallbackSignal
+        )
+        if (part.text.trim()) {
+          texts.push(part.text.trim())
+        }
+        totalDurationMs += part.durationMs
+      } catch (segmentError) {
+        if (segmentError instanceof AsrProviderError && segmentError.code === 'EMPTY_RESULT') {
+          totalDurationMs += segDurationMs
+          continue
+        }
+        throw segmentError
+      }
+    }
+    const joiner = this.options.language === 'en' ? ' ' : ''
+    const mergedText = texts.join(joiner).trim()
+    if (!mergedText) {
+      throw new AsrProviderError('EMPTY_RESULT', '未识别到有效语音内容')
+    }
+    return {
+      text: mergedText,
+      durationMs: totalDurationMs || this.audioDurationMs
+    }
+  }
+
   private async settle(): Promise<void> {
     if (!this.finishResolve || !this.finishReject) {
       return
@@ -476,23 +577,20 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
         Boolean(fallbackSignal?.aborted)
       if (!isAbort && this.recordedPcmChunks.length > 0 && !this.options.allowEmpty) {
         try {
-          const wav = encodePcm16WavChunks(this.recordedPcmChunks, ASR_SAMPLE_RATE_HZ)
-          const fallback = await this.options.fallbackTranscribe(
-            {
-              bytes: wav,
-              channels: 1,
-              durationMs: this.audioDurationMs,
-              mimeType: 'audio/wav',
-              sampleRateHz: ASR_SAMPLE_RATE_HZ
-            },
-            fallbackSignal
-          )
+          const fallbackResult = await this.transcribeFallbackSegments(fallbackSignal)
           this.detachFinishAbort?.()
           this.detachFinishAbort = undefined
           this.recordedPcmChunks.length = 0
-          resolve(fallback)
+          resolve(fallbackResult)
           return
         } catch (fallbackError) {
+          if (fallbackError instanceof AsrProviderError && fallbackError.code === 'EMPTY_RESULT') {
+            this.detachFinishAbort?.()
+            this.detachFinishAbort = undefined
+            this.recordedPcmChunks.length = 0
+            reject(fallbackError)
+            return
+          }
           if (this.finishDeadlineExceeded || fallbackSignal?.aborted) {
             this.detachFinishAbort?.()
             this.detachFinishAbort = undefined

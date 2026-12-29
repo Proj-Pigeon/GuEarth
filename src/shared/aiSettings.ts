@@ -72,48 +72,69 @@ export interface InferredAsrDefaults {
 export function inferAsrDefaultsForProvider(
   provider: Pick<AiProviderConfig, 'baseUrl'>
 ): InferredAsrDefaults | null {
-  let hostname: string
+  let parsed: URL
   try {
-    hostname = new URL(provider.baseUrl).hostname.toLowerCase()
+    parsed = new URL(provider.baseUrl)
   } catch {
     return null
   }
-  if (hostname === 'dashscope.aliyuncs.com' || hostname.endsWith('.dashscope.aliyuncs.com')) {
+  const hostname = parsed.hostname.toLowerCase()
+  const origin = parsed.origin
+  const cleanPath = parsed.pathname.replace(/\/+$/, '')
+
+  if (
+    hostname === 'dashscope.aliyuncs.com' ||
+    hostname.endsWith('.dashscope.aliyuncs.com') ||
+    hostname === 'dashscope-intl.aliyuncs.com' ||
+    hostname.endsWith('.dashscope-intl.aliyuncs.com')
+  ) {
+    const bailianPath = cleanPath
+      ? cleanPath.replace(/\/compatible-mode\/v1$/i, '/api/v1')
+      : '/api/v1'
     return {
       protocol: 'aliyun-bailian',
-      baseUrl: 'https://dashscope.aliyuncs.com/api/v1',
+      baseUrl: `${origin}${bailianPath}`,
       modelId: ALIYUN_ASR_REALTIME_MODEL,
       realtimeStreaming: true
     }
   }
-  if (hostname === 'api.siliconflow.cn' || hostname.endsWith('.siliconflow.cn')) {
+  if (
+    hostname === 'api.siliconflow.cn' ||
+    hostname.endsWith('.siliconflow.cn') ||
+    hostname === 'api.siliconflow.com' ||
+    hostname.endsWith('.siliconflow.com')
+  ) {
+    const sfPath = cleanPath || '/v1'
     return {
       protocol: 'openai-compatible',
-      baseUrl: 'https://api.siliconflow.cn/v1',
+      baseUrl: `${origin}${sfPath}`,
       modelId: SILICONFLOW_ASR_MODEL,
       realtimeStreaming: false
     }
   }
-  if (hostname === 'api.deepseek.com') {
+  if (hostname === 'api.deepseek.com' || hostname.endsWith('.deepseek.com')) {
+    const dsPath = cleanPath && /\/v\d+$/i.test(cleanPath) ? cleanPath : `${cleanPath}/v1`
     return {
       protocol: 'deepseek-asr',
-      baseUrl: 'https://api.deepseek.com/v1',
+      baseUrl: `${origin}${dsPath}`,
       modelId: DEEPSEEK_ASR_MODEL,
       realtimeStreaming: false
     }
   }
   if (hostname === 'api.openai.com') {
+    const oaPath = cleanPath || '/v1'
     return {
       protocol: 'openai-compatible',
-      baseUrl: 'https://api.openai.com/v1',
+      baseUrl: `${origin}${oaPath}`,
       modelId: OPENAI_ASR_MODEL,
       realtimeStreaming: false
     }
   }
   if (hostname === 'api.groq.com') {
+    const groqPath = cleanPath || '/openai/v1'
     return {
       protocol: 'openai-compatible',
-      baseUrl: 'https://api.groq.com/openai/v1',
+      baseUrl: `${origin}${groqPath}`,
       modelId: GROQ_ASR_MODEL,
       realtimeStreaming: false
     }

@@ -2191,7 +2191,10 @@ export function registerAiIpcHandlers(
   asrManager?: AsrSessionManager
 ): void {
   ipcMain.handle('ai:get-settings', () => settingsStore.snapshot())
-  ipcMain.handle('ai:update-settings', (_event, value: unknown) => settingsStore.update(value))
+  ipcMain.handle('ai:update-settings', (event, value: unknown) => {
+    asrManager?.assertSenderAuthorized(event.sender)
+    return settingsStore.update(value)
+  })
   ipcMain.handle('ai:import-models', (_event, value: unknown) => importModels(value))
   ipcMain.handle('ai:test-model', (_event, value: unknown) => testModel(value))
   ipcMain.handle('ai:history-list', () => chatHistoryStore.list())
@@ -2465,6 +2468,21 @@ export function registerAiIpcHandlers(
         event.sender
       )
     })
+    ipcMain.handle('ai:asr-standalone-key-status', event =>
+      asrManager.getStandaloneKeyStatus(event.sender)
+    )
+    ipcMain.handle('ai:asr-standalone-set-key', (event, request: unknown) => {
+      if (typeof request !== 'object' || request === null) {
+        throw new Error('无效的语音密钥保存请求')
+      }
+      return asrManager.setStandaloneKey(
+        request as Parameters<AsrSessionManager['setStandaloneKey']>[0],
+        event.sender
+      )
+    })
+    ipcMain.handle('ai:asr-standalone-clear-key', event =>
+      asrManager.clearStandaloneKey(event.sender)
+    )
     ipcMain.handle('ai:asr-local-status', event => asrManager.getLocalStatus(event.sender))
     ipcMain.handle('ai:asr-local-download', (event, modelId: unknown) => {
       if (!isLocalAsrModelId(modelId)) {

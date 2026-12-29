@@ -49,7 +49,6 @@ import {
 
 import styles from './VoiceInputSettings.module.css'
 
-const ASR_STANDALONE_CREDENTIAL_ID = 'asr-standalone'
 const DEFAULT_MIC_VALUE = '__default__'
 
 function getAsrBridge(): Window['guEarth']['ai']['asr'] | undefined {
@@ -179,8 +178,12 @@ export function VoiceInputSettings({
   }, [])
 
   const refreshStandaloneKey = useCallback(async () => {
+    const asr = getAsrBridge()
+    if (!asr) {
+      return
+    }
     try {
-      const status = await window.guEarth.settings.hasProviderApiKey(ASR_STANDALONE_CREDENTIAL_ID)
+      const status = await asr.getStandaloneKeyStatus()
       setStandaloneCredential(status)
     } catch {
       setStandaloneCredential({ configured: false, updatedAt: null })
@@ -443,38 +446,41 @@ export function VoiceInputSettings({
   }
 
   const saveStandaloneKey = async () => {
+    const asr = getAsrBridge()
     const key = apiKeyDraft.trim()
-    if (!key || savingKey || clearingKey) {
+    if (!key || savingKey || clearingKey || !asr) {
       return
     }
     setSavingKey(true)
     try {
-      const status = await window.guEarth.settings.setProviderApiKey(
-        ASR_STANDALONE_CREDENTIAL_ID,
-        key
-      )
+      const status = await asr.setStandaloneKey({
+        apiKey: key,
+        protocol: value.protocol,
+        baseUrl: value.baseUrl
+      })
       setStandaloneCredential(status)
       setApiKeyDraft('')
       toast.success('API Key 已保存')
-    } catch {
-      toast.error('保存失败，请稍后重试')
+    } catch (error) {
+      toast.error(ipcErrorMessage(error, '保存失败，请稍后重试'))
     } finally {
       setSavingKey(false)
     }
   }
 
   const clearStandaloneKey = async () => {
-    if (savingKey || clearingKey) {
+    const asr = getAsrBridge()
+    if (savingKey || clearingKey || !asr) {
       return
     }
     setClearingKey(true)
     try {
-      const status = await window.guEarth.settings.clearProviderApiKey(ASR_STANDALONE_CREDENTIAL_ID)
+      const status = await asr.clearStandaloneKey()
       setStandaloneCredential(status)
       setApiKeyDraft('')
       toast.success('API Key 已清除')
-    } catch {
-      toast.error('清除失败，请重试')
+    } catch (error) {
+      toast.error(ipcErrorMessage(error, '清除失败，请重试'))
     } finally {
       setClearingKey(false)
     }
@@ -682,7 +688,7 @@ export function VoiceInputSettings({
             <div className={styles.fieldRow}>
               <label className={styles.fieldLabel}>实时出字</label>
               <div className={styles.switchWrap}>
-                <Tooltip title='说话时实时显示文字；网络不支持时自动切换为停顿后显示'>
+                <Tooltip title='说话时实时显示文字；实时连接失败时，将在停止录音后识别并显示文字'>
                   <span className='inline-flex'>
                     <Switch
                       checked={value.realtimeStreaming}

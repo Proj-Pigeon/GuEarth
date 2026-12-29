@@ -258,6 +258,12 @@ export interface AiAsrSettings {
   microphoneLabel: string
 }
 
+export interface AiAsrStandaloneKeyRequest {
+  apiKey: string
+  protocol: AiAsrProtocol
+  baseUrl: string
+}
+
 export interface AiAsrTestRequest {
   credentialSource: AiAsrCredentialSource
   reuseProviderId: string
@@ -976,6 +982,12 @@ const api = {
         ipcRenderer.invoke('ai:asr-cancel', sessionId),
       testConnection: (request: AiAsrTestRequest): Promise<AiAsrTestResult> =>
         ipcRenderer.invoke('ai:asr-test', request),
+      getStandaloneKeyStatus: (): Promise<ProviderCredentialStatus> =>
+        ipcRenderer.invoke('ai:asr-standalone-key-status'),
+      setStandaloneKey: (request: AiAsrStandaloneKeyRequest): Promise<ProviderCredentialStatus> =>
+        ipcRenderer.invoke('ai:asr-standalone-set-key', request),
+      clearStandaloneKey: (): Promise<ProviderCredentialStatus> =>
+        ipcRenderer.invoke('ai:asr-standalone-clear-key'),
       getLocalStatus: (): Promise<AiLocalAsrStatus> => ipcRenderer.invoke('ai:asr-local-status'),
       downloadLocalModel: (modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> =>
         ipcRenderer.invoke('ai:asr-local-download', modelId),

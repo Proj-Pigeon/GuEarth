@@ -592,6 +592,9 @@ export class LocalAsrAssetManager {
     modelDir: string
     spec: LocalAsrModelSpec
   }> {
+    if (this.deletingCount > 0) {
+      throw new Error('正在删除本地语音模型，请稍后再试')
+    }
     const runtime = sherpaRuntimeBuildFor()
     if (!runtime) {
       throw new Error('当前设备暂不支持本地语音模型')
@@ -693,13 +696,26 @@ export class LocalAsrAssetManager {
     }
   }
 
-  async deleteModel(modelId: AiLocalAsrModelId): Promise<AiLocalAsrStatus> {
+  async deleteModel(
+    modelId: AiLocalAsrModelId,
+    beforeRemove?: (context: { removingLastModel: boolean }) => Promise<void>
+  ): Promise<AiLocalAsrStatus> {
     const spec = findLocalAsrModelSpec(modelId)
     if (this.activeTask) {
       throw new Error('正在下载本地语音模型，请先等待完成或取消下载后再删除')
     }
+    if (this.deletingCount > 0) {
+      throw new Error('正在删除本地语音模型，请稍后再试')
+    }
     this.deletingCount += 1
     try {
+      const currentStatus = await getLocalAsrStatus(this.userDataPath)
+      const removingLastModel = currentStatus.models.every(
+        model => model.id === spec.id || !model.installed
+      )
+      if (beforeRemove) {
+        await beforeRemove({ removingLastModel })
+      }
       await rm(asrModelDir(this.userDataPath, spec.id), { recursive: true, force: true })
       const status = await this.status()
       if (status.models.every(model => !model.installed)) {

@@ -16,8 +16,12 @@ registerHooks({
   }
 })
 
-const { AliyunBailianAsrProvider, bailianRealtimeWsUrl, normalizeBailianHttpBaseUrl } =
-  await import('../src/main/ai/asr/aliyunBailianProvider.ts')
+const {
+  AliyunBailianAsrProvider,
+  bailianRealtimeWsUrl,
+  normalizeBailianHttpBaseUrl,
+  splitPcmChunksByMaxBytes
+} = await import('../src/main/ai/asr/aliyunBailianProvider.ts')
 const { DeepSeekAsrProvider, normalizeDeepSeekAsrBaseUrl } =
   await import('../src/main/ai/asr/deepseekAsrProvider.ts')
 const { buildBailianVocabulary, buildOpenAiHotwordPrompt, GEOGRAPHY_HOTWORDS } =
@@ -231,6 +235,44 @@ test('AliyunBailianAsrProvider finish deadline aborts stalled HTTP fallback body
   )
   assert.equal(fetchSignalAborted, true)
   assert.equal(bodyCanceled, true)
+})
+
+test('AliyunBailianAsrProvider splits >10 MiB recordings into bounded HTTP fallback segments', async () => {
+  const bigChunk = new Uint8Array(8_400_000)
+  const groups = splitPcmChunksByMaxBytes([bigChunk])
+  assert.equal(groups.length, 3)
+
+  let callCount = 0
+  const provider = new AliyunBailianAsrProvider({
+    id: 'aliyun-chunked-fallback',
+    apiKey: 'sk-test',
+    baseUrl: 'https://dashscope.aliyuncs.com/api/v1',
+    realtimeStreaming: true,
+    fetchImpl: async () => {
+      callCount += 1
+      return Response.json({ output: { text: `第${callCount}段` } }, { status: 200 })
+    },
+    webSocketFactory: () => ({
+      send: () => {},
+      close: () => {},
+      onOpen: () => {},
+      onMessage: () => {},
+      onError: cb => queueMicrotask(cb),
+      onClose: () => {}
+    })
+  })
+
+  const session = provider.createRealtimeSession({
+    hotwords: [],
+    language: 'zh',
+    onTranscript: () => {}
+  })
+  for (let index = 0; index < 42; index += 1) {
+    session.appendPcm16(new Uint8Array(200_000))
+  }
+  const result = await session.finish(262_500)
+  assert.equal(callCount, 3)
+  assert.equal(result.text, '第1段第2段第3段')
 })
 
 test('OpenAiCompatibleAsrProvider sends multipart audio with hotword prompt', async () => {

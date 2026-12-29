@@ -281,9 +281,12 @@ export function useVoiceInput({
         }
         return
       }
+      releaseCapture()
+      startSeqRef.current += 1
+      finishUi()
       toast.error(event.message)
     })
-  }, [applyMergedTranscript, toast])
+  }, [applyMergedTranscript, finishUi, releaseCapture, toast])
 
   const start = useCallback(async (): Promise<void> => {
     if (disabled || phaseRef.current !== 'idle') {

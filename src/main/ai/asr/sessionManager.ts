@@ -5,16 +5,19 @@ import type { WebContents } from 'electron'
 
 import type {
   AiAsrEvent,
+  AiAsrProtocol,
   AiAsrSessionStartResult,
   AiAsrSettings,
+  AiAsrStandaloneKeyRequest,
   AiAsrTestRequest,
   AiAsrTestResult,
   AiLocalAsrModelId,
   AiLocalAsrStatus,
-  AiSettings
+  AiSettings,
+  ProviderCredentialStatus
 } from '../../../preload'
 import { inferAsrDefaultsForProvider } from '../../../shared/aiSettings'
-import { readProviderKey } from '../../keyVault'
+import { clearProviderKey, readProviderKey, writeProviderKey } from '../../keyVault'
 import type { AiSettingsStore } from '../settingsStore'
 import { AliyunBailianAsrProvider, normalizeBailianHttpBaseUrl } from './aliyunBailianProvider'
 import { DeepSeekAsrProvider, normalizeDeepSeekAsrBaseUrl } from './deepseekAsrProvider'
@@ -32,6 +35,19 @@ const MAX_AUDIO_BUFFER_BYTES = 25 * 1024 * 1024
 const SEGMENT_TIMEOUT_MS = 60_000
 const STOP_FINISH_TIMEOUT_MS = 20_000
 const TEST_TIMEOUT_MS = 20_000
+const STANDALONE_PROTOCOLS = new Set<AiAsrProtocol>([
+  'aliyun-bailian',
+  'openai-compatible',
+  'deepseek-asr'
+])
+
+export interface BoundStandaloneCredential {
+  v: 1
+  apiKey: string
+  protocol: AiAsrProtocol
+  baseUrl: string
+  updatedAt: number
+}
 
 const createElectronWebSocket: AsrWebSocketFactory = (url, headers) => {
   const socket = new net.WebSocket(url, { headers: { ...headers } })
@@ -81,6 +97,84 @@ function normalizeEndpointForProtocol(rawUrl: string, protocol: AiAsrSettings['p
     return normalizeDeepSeekAsrBaseUrl(rawUrl)
   }
   return normalizeAsrBaseUrl(rawUrl)
+}
+
+export function serializeStandaloneCredential(input: {
+  apiKey: string
+  protocol: AiAsrProtocol
+  baseUrl: string
+  updatedAt?: number
+}): string {
+  const key = input.apiKey.trim()
+  if (!key) {
+    throw new AsrProviderError('INVALID_CONFIG', '请输入 API Key')
+  }
+  if (!STANDALONE_PROTOCOLS.has(input.protocol)) {
+    throw new AsrProviderError('INVALID_CONFIG', '不支持的语音协议')
+  }
+  const normalizedBaseUrl = normalizeEndpointForProtocol(input.baseUrl, input.protocol)
+  const payload: BoundStandaloneCredential = {
+    v: 1,
+    apiKey: key,
+    protocol: input.protocol,
+    baseUrl: normalizedBaseUrl,
+    updatedAt: input.updatedAt ?? Date.now()
+  }
+  return JSON.stringify(payload)
+}
+
+export function parseStandaloneCredential(
+  raw: string | undefined
+): BoundStandaloneCredential | null {
+  if (!raw) {
+    return null
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return null
+    }
+    const record = parsed as Partial<BoundStandaloneCredential>
+    if (
+      record.v !== 1 ||
+      typeof record.apiKey !== 'string' ||
+      !record.apiKey.trim() ||
+      typeof record.protocol !== 'string' ||
+      !STANDALONE_PROTOCOLS.has(record.protocol) ||
+      typeof record.baseUrl !== 'string' ||
+      !record.baseUrl.trim() ||
+      typeof record.updatedAt !== 'number'
+    ) {
+      return null
+    }
+    return {
+      v: 1,
+      apiKey: record.apiKey.trim(),
+      protocol: record.protocol,
+      baseUrl: normalizeEndpointForProtocol(record.baseUrl, record.protocol),
+      updatedAt: record.updatedAt
+    }
+  } catch {
+    return null
+  }
+}
+
+function verifyBoundStandaloneKey(
+  readKey: (id: string) => string | undefined,
+  protocol: AiAsrProtocol,
+  normalizedBaseUrl: string
+): string {
+  const bound = parseStandaloneCredential(readKey(ASR_STANDALONE_CREDENTIAL_ID))
+  if (!bound) {
+    throw new AsrProviderError('INVALID_CONFIG', '请先输入并保存语音 API Key')
+  }
+  if (bound.protocol !== protocol || bound.baseUrl !== normalizedBaseUrl) {
+    throw new AsrProviderError(
+      'INVALID_CONFIG',
+      '接口地址或协议已变更，请重新输入并保存语音 API Key'
+    )
+  }
+  return bound.apiKey
 }
 
 function resolveReusedProviderConfig(
@@ -146,11 +240,12 @@ export function resolvePersistedCloudConfig(
       readKey
     )
   }
-  const apiKey = readKey(ASR_STANDALONE_CREDENTIAL_ID) ?? ''
+  const resolvedBaseUrl = normalizeEndpointForProtocol(asr.baseUrl, asr.protocol)
+  const apiKey = verifyBoundStandaloneKey(readKey, asr.protocol, resolvedBaseUrl)
   return {
     id: ASR_STANDALONE_CREDENTIAL_ID,
     protocol: asr.protocol,
-    baseUrl: asr.baseUrl.trim(),
+    baseUrl: resolvedBaseUrl,
     modelId: asr.modelId.trim(),
     apiKey,
     realtimeStreaming: asr.protocol === 'aliyun-bailian' && asr.realtimeStreaming
@@ -186,13 +281,21 @@ export function resolveTestCloudConfig(
     }
   }
   const persisted = settings.asr
-  if (persisted.credentialSource !== 'standalone' || !persisted.baseUrl.trim()) {
+  if (persisted.credentialSource !== 'standalone') {
     throw new AsrProviderError('INVALID_CONFIG', '请先点击右下角「保存设置」，再测试已保存的密钥')
   }
   if (request.protocol !== persisted.protocol) {
     throw new AsrProviderError('INVALID_CONFIG', '协议已修改，请先点击右下角「保存设置」再测试')
   }
-  const persistedBaseUrl = normalizeEndpointForProtocol(persisted.baseUrl, persisted.protocol)
+  let persistedBaseUrl: string
+  try {
+    persistedBaseUrl = normalizeEndpointForProtocol(persisted.baseUrl, persisted.protocol)
+  } catch {
+    throw new AsrProviderError(
+      'INVALID_CONFIG',
+      '请先填写接口地址并点击右下角「保存设置」，再测试已保存的密钥'
+    )
+  }
   const requestedBaseUrl = normalizeEndpointForProtocol(
     request.baseUrl.trim() || persisted.baseUrl,
     request.protocol
@@ -200,7 +303,7 @@ export function resolveTestCloudConfig(
   if (requestedBaseUrl !== persistedBaseUrl) {
     throw new AsrProviderError('INVALID_CONFIG', '接口地址已修改，请先点击右下角「保存设置」再测试')
   }
-  const apiKey = readKey(ASR_STANDALONE_CREDENTIAL_ID) ?? ''
+  const apiKey = verifyBoundStandaloneKey(readKey, persisted.protocol, persistedBaseUrl)
   return {
     id: ASR_STANDALONE_CREDENTIAL_ID,
     protocol: persisted.protocol,
@@ -277,6 +380,7 @@ interface ActiveSession {
   sender: WebContents
   detachSender: () => void
   mode: 'cloud' | 'local'
+  localModelId?: AiLocalAsrModelId
   streaming: boolean
   localStreamGen: number
   startedAt: number
@@ -296,6 +400,8 @@ interface ActiveSession {
 
 interface PendingStartup {
   seq: number
+  mode?: 'cloud' | 'local'
+  localModelId?: AiLocalAsrModelId
   abortController: AbortController
   detachSender: () => void
 }
@@ -344,8 +450,10 @@ export class AsrSessionManager {
   private pendingStartup: PendingStartup | null = null
   private startupSeq = 0
   private localEngineQueue: Promise<void> = Promise.resolve()
+  private localEngineEpoch = 0
   private nextLocalStreamGen = 0
   private openLocalStreamGen = 0
+  private disposed = false
 
   constructor(
     settingsStore: AiSettingsStore,
@@ -357,7 +465,7 @@ export class AsrSessionManager {
     this.isAuthorizedSender = isAuthorizedSender
   }
 
-  private assertAuthorizedSender(sender?: WebContents): void {
+  assertSenderAuthorized(sender?: WebContents): void {
     if (sender && !this.isAuthorizedSender(sender)) {
       throw new AsrProviderError('INVALID_CONFIG', '当前窗口无权调用语音识别服务')
     }
@@ -368,7 +476,14 @@ export class AsrSessionManager {
   }
 
   private enqueueLocalEngine<T>(operation: () => Promise<T>): Promise<T> {
-    const run = this.localEngineQueue.then(operation, operation)
+    const epoch = this.localEngineEpoch
+    const guarded = (): Promise<T> => {
+      if (this.disposed || this.localEngineEpoch !== epoch) {
+        return Promise.reject(new AsrProviderError('ABORTED', '语音识别服务已关闭'))
+      }
+      return operation()
+    }
+    const run = this.localEngineQueue.then(guarded, guarded)
     this.localEngineQueue = run.then(
       () => {},
       () => {}
@@ -384,8 +499,39 @@ export class AsrSessionManager {
     return (await this.workerClient.finishStream()).trim()
   }
 
+  getStandaloneKeyStatus(sender?: WebContents): ProviderCredentialStatus {
+    this.assertSenderAuthorized(sender)
+    const bound = parseStandaloneCredential(readProviderKey(ASR_STANDALONE_CREDENTIAL_ID))
+    if (!bound) {
+      return { configured: false, updatedAt: null }
+    }
+    return { configured: true, updatedAt: bound.updatedAt }
+  }
+
+  setStandaloneKey(
+    request: AiAsrStandaloneKeyRequest,
+    sender?: WebContents
+  ): ProviderCredentialStatus {
+    this.assertSenderAuthorized(sender)
+    const updatedAt = Date.now()
+    const serialized = serializeStandaloneCredential({
+      apiKey: request.apiKey,
+      protocol: request.protocol,
+      baseUrl: request.baseUrl,
+      updatedAt
+    })
+    writeProviderKey(ASR_STANDALONE_CREDENTIAL_ID, serialized)
+    return { configured: true, updatedAt }
+  }
+
+  clearStandaloneKey(sender?: WebContents): ProviderCredentialStatus {
+    this.assertSenderAuthorized(sender)
+    clearProviderKey(ASR_STANDALONE_CREDENTIAL_ID)
+    return { configured: false, updatedAt: null }
+  }
+
   getLocalStatus(sender?: WebContents): Promise<AiLocalAsrStatus> {
-    this.assertAuthorizedSender(sender)
+    this.assertSenderAuthorized(sender)
     return this.assets.status()
   }
 
@@ -393,7 +539,7 @@ export class AsrSessionManager {
     sender: WebContents,
     modelId: AiLocalAsrModelId
   ): Promise<AiLocalAsrStatus> {
-    this.assertAuthorizedSender(sender)
+    this.assertSenderAuthorized(sender)
     const spec = findLocalAsrModelSpec(modelId)
     let ok = false
     try {
@@ -421,7 +567,7 @@ export class AsrSessionManager {
   }
 
   cancelLocalDownload(sender?: WebContents): void {
-    this.assertAuthorizedSender(sender)
+    this.assertSenderAuthorized(sender)
     this.assets.cancelDownload()
   }
 
@@ -429,17 +575,38 @@ export class AsrSessionManager {
     modelId: AiLocalAsrModelId,
     sender?: WebContents
   ): Promise<AiLocalAsrStatus> {
-    this.assertAuthorizedSender(sender)
+    this.assertSenderAuthorized(sender)
     const spec = findLocalAsrModelSpec(modelId)
-    if (this.active?.mode === 'local') {
-      await this.cancelSession(this.active.id)
-    }
-    await this.enqueueLocalEngine(() => this.workerClient.unload())
-    return this.assets.deleteModel(spec.id)
+    return this.assets.deleteModel(spec.id, async ({ removingLastModel }) => {
+      if (
+        this.pendingStartup?.mode === 'local' &&
+        (removingLastModel || this.pendingStartup.localModelId === spec.id)
+      ) {
+        this.startupSeq += 1
+        this.pendingStartup.abortController.abort()
+        this.pendingStartup.detachSender()
+        this.pendingStartup = null
+      }
+      if (
+        this.active?.mode === 'local' &&
+        (removingLastModel || this.active.localModelId === spec.id)
+      ) {
+        const activeSession = this.active
+        emitEvent(activeSession.sender, {
+          sessionId: activeSession.id,
+          type: 'error',
+          message: '当前使用的本地模型已被删除，录音已停止'
+        })
+        await this.cancelSession(activeSession.id)
+      }
+      if (removingLastModel || this.workerClient.getLoadedModelId() === spec.id) {
+        await this.enqueueLocalEngine(() => this.workerClient.unload())
+      }
+    })
   }
 
   async testConnection(request: AiAsrTestRequest, sender?: WebContents): Promise<AiAsrTestResult> {
-    this.assertAuthorizedSender(sender)
+    this.assertSenderAuthorized(sender)
     const config = resolveTestCloudConfig(this.settingsStore.snapshot(), request)
     const provider = buildCloudProvider(config)
     const wav = createTestToneWav(500, ASR_SAMPLE_RATE_HZ)
@@ -482,8 +649,8 @@ export class AsrSessionManager {
   }
 
   async startSession(sender: WebContents): Promise<AiAsrSessionStartResult> {
-    this.assertAuthorizedSender(sender)
-    if (sender.isDestroyed()) {
+    this.assertSenderAuthorized(sender)
+    if (this.disposed || sender.isDestroyed()) {
       throw new AsrProviderError('ABORTED', '页面已关闭，语音会话已取消')
     }
     const seq = ++this.startupSeq
@@ -492,6 +659,7 @@ export class AsrSessionManager {
       this.pendingStartup.detachSender()
       this.pendingStartup = null
     }
+    const initialSettings = this.settingsStore.snapshot()
     const sessionId = randomUUID()
     const abortController = new AbortController()
     const detachSender = bindSenderLifecycle(sender, () => {
@@ -500,11 +668,23 @@ export class AsrSessionManager {
         void this.cancelSession(sessionId)
       }
     })
-    const pending: PendingStartup = { seq, abortController, detachSender }
+    const pending: PendingStartup = {
+      seq,
+      mode: initialSettings.asr.mode,
+      localModelId:
+        initialSettings.asr.mode === 'local' ? initialSettings.asr.localModelId : undefined,
+      abortController,
+      detachSender
+    }
     this.pendingStartup = pending
 
     const assertAlive = (): void => {
-      if (abortController.signal.aborted || sender.isDestroyed() || this.startupSeq !== seq) {
+      if (
+        this.disposed ||
+        abortController.signal.aborted ||
+        sender.isDestroyed() ||
+        this.startupSeq !== seq
+      ) {
         throw new AsrProviderError('ABORTED', '语音会话启动已取消')
       }
     }
@@ -519,32 +699,37 @@ export class AsrSessionManager {
       await AsrSessionManager.ensureMacMicrophoneAccess()
       assertAlive()
       const settings = this.settingsStore.snapshot()
+      pending.mode = settings.asr.mode
+      pending.localModelId = settings.asr.mode === 'local' ? settings.asr.localModelId : undefined
 
       if (settings.asr.mode === 'local') {
-        const paths = await this.assets.resolveReadyPaths(settings.asr.localModelId)
+        const targetModelId = settings.asr.localModelId
+        await this.assets.resolveReadyPaths(targetModelId)
         assertAlive()
         const localStart = await this.enqueueLocalEngine(async () => {
+          assertAlive()
+          const readyPaths = await this.assets.resolveReadyPaths(targetModelId)
           assertAlive()
           let loaded = false
           let streamGen = 0
           try {
-            await this.workerClient.ensureLoaded(settings.asr.localModelId, {
-              runtimeDir: paths.runtimeDir,
-              cApiLibraryPath: paths.cApiLibraryPath,
-              onnxRuntimePrefix: paths.onnxRuntimePrefix,
-              modelDir: paths.modelDir,
-              family: paths.spec.family,
-              requiredFiles: paths.spec.requiredFiles
+            await this.workerClient.ensureLoaded(targetModelId, {
+              runtimeDir: readyPaths.runtimeDir,
+              cApiLibraryPath: readyPaths.cApiLibraryPath,
+              onnxRuntimePrefix: readyPaths.onnxRuntimePrefix,
+              modelDir: readyPaths.modelDir,
+              family: readyPaths.spec.family,
+              requiredFiles: readyPaths.spec.requiredFiles
             })
             loaded = true
             assertAlive()
-            if (paths.spec.streaming) {
+            if (readyPaths.spec.streaming) {
               await this.workerClient.startStream()
               streamGen = ++this.nextLocalStreamGen
               this.openLocalStreamGen = streamGen
               assertAlive()
             }
-            return { streamGen }
+            return { streamGen, streaming: readyPaths.spec.streaming }
           } catch (error) {
             if (streamGen > 0) {
               await this.closeLocalStreamGen(streamGen).catch(() => '')
@@ -560,7 +745,8 @@ export class AsrSessionManager {
           sender,
           detachSender,
           mode: 'local',
-          streaming: paths.spec.streaming,
+          localModelId: targetModelId,
+          streaming: localStart.streaming,
           localStreamGen: localStart.streamGen,
           startedAt: Date.now(),
           abortController,
@@ -575,7 +761,7 @@ export class AsrSessionManager {
           stopping: false
         }
         promoted = true
-        return { sessionId, streaming: paths.spec.streaming }
+        return { sessionId, streaming: localStart.streaming }
       }
 
       const config = resolvePersistedCloudConfig(settings)
@@ -745,9 +931,12 @@ export class AsrSessionManager {
         let text = ''
         if (session.mode === 'local') {
           const { pcm16, sampleRateHz } = extractPcmFromWav(copy)
-          text = await this.enqueueLocalEngine(() =>
-            this.workerClient.transcribeOffline(pcm16, sampleRateHz)
-          )
+          text = await this.enqueueLocalEngine(async () => {
+            if (session.cancelled || this.disposed) {
+              return ''
+            }
+            return this.workerClient.transcribeOffline(pcm16, sampleRateHz)
+          })
         } else if (session.cloudProvider) {
           const signal = AbortSignal.any([
             session.abortController.signal,
@@ -834,7 +1023,7 @@ export class AsrSessionManager {
     rawTailWav?: unknown,
     voiceDetected = true
   ): Promise<string> {
-    this.assertAuthorizedSender(sender)
+    this.assertSenderAuthorized(sender)
     const session = this.active
     if (!session || session.id !== sessionId || session.sender.id !== sender.id) {
       return ''
@@ -902,7 +1091,7 @@ export class AsrSessionManager {
 
   async cancelSession(sessionId: string, sender?: WebContents): Promise<void> {
     if (sender) {
-      this.assertAuthorizedSender(sender)
+      this.assertSenderAuthorized(sender)
     }
     const session = this.active
     if (!session || session.id !== sessionId) {
@@ -922,25 +1111,34 @@ export class AsrSessionManager {
         await session.localStreamingQueue.catch(() => {})
         await this.enqueueLocalEngine(() =>
           this.closeLocalStreamGen(session.localStreamGen).catch(() => '')
-        )
+        ).catch(() => '')
       }
-      if (!this.currentActive() && !this.pendingStartup) {
+      if (!this.disposed && !this.currentActive() && !this.pendingStartup) {
         this.workerClient.releaseSession()
       }
     }
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true
     this.startupSeq += 1
+    this.localEngineEpoch += 1
+    this.openLocalStreamGen = 0
     if (this.pendingStartup) {
       this.pendingStartup.abortController.abort()
       this.pendingStartup.detachSender()
       this.pendingStartup = null
     }
     this.assets.cancelDownload()
-    if (this.active) {
-      await this.cancelSession(this.active.id)
+    const session = this.active
+    if (session) {
+      session.cancelled = true
+      session.stopping = true
+      session.detachSender()
+      session.abortController.abort()
+      session.realtimeSession?.abort()
+      this.active = null
     }
-    await this.enqueueLocalEngine(() => this.workerClient.unload())
+    await this.workerClient.forceTerminate()
   }
 }

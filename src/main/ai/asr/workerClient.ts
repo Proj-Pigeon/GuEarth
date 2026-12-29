@@ -31,8 +31,11 @@ function defaultWorkerPath(): string {
   return join(import.meta.dirname, 'asrWorker.js')
 }
 
+export type AsrWorkerFactory = (workerPath: string) => Worker
+
 export class AsrWorkerClient {
   private readonly workerPath: string
+  private readonly workerFactory?: AsrWorkerFactory
   private worker: Worker | null = null
   private unloadPromise: Promise<void> | null = null
   private loadedModelId: AiLocalAsrModelId | null = null
@@ -40,8 +43,13 @@ export class AsrWorkerClient {
   private nextRequestId = 1
   private readonly pending = new Map<number, PendingRequest>()
 
-  constructor(workerPath = defaultWorkerPath()) {
+  constructor(workerPath = defaultWorkerPath(), workerFactory?: AsrWorkerFactory) {
     this.workerPath = workerPath
+    this.workerFactory = workerFactory
+  }
+
+  getLoadedModelId(): AiLocalAsrModelId | null {
+    return this.loadedModelId
   }
 
   private clearIdleTimer(): void {
@@ -83,10 +91,12 @@ export class AsrWorkerClient {
     if (this.worker) {
       return this.worker
     }
-    if (!existsSync(this.workerPath)) {
+    if (!this.workerFactory && !existsSync(this.workerPath)) {
       throw new Error('本地语音工作线程文件缺失，请重新构建应用')
     }
-    const worker = new Worker(this.workerPath)
+    const worker = this.workerFactory
+      ? this.workerFactory(this.workerPath)
+      : new Worker(this.workerPath)
     worker.on('message', (response: AsrWorkerResponse) => {
       const entry = this.pending.get(response.id)
       if (entry?.worker !== worker) {
@@ -237,6 +247,20 @@ export class AsrWorkerClient {
       if (this.unloadPromise === task) {
         this.unloadPromise = null
       }
+    }
+  }
+
+  async forceTerminate(): Promise<void> {
+    this.clearIdleTimer()
+    const worker = this.worker
+    this.worker = null
+    this.loadedModelId = null
+    if (worker) {
+      this.rejectPendingForWorker(worker, new Error('语音工作线程已销毁'))
+      await worker.terminate().catch(() => {})
+    }
+    if (this.unloadPromise) {
+      await this.unloadPromise.catch(() => {})
     }
   }
 }

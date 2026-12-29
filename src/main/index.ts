@@ -141,7 +141,7 @@ import type {
 import { initAccount, shutdownAccount } from './account'
 import { registerAiIpcHandlers } from './ai/agent'
 import { poiStatistics, searchPlaces } from './ai/amap'
-import { AsrSessionManager } from './ai/asr/sessionManager'
+import { ASR_STANDALONE_CREDENTIAL_ID, AsrSessionManager } from './ai/asr/sessionManager'
 import { searchBaiduPlaces } from './ai/baidu'
 import { AiChatHistoryStore } from './ai/chatHistoryStore'
 import { EoqHawdbClient } from './ai/hawdb/client'
@@ -2246,8 +2246,14 @@ function registerIpcHandlers(): void {
   )
   ipcMain.handle(
     'settings:set-provider-api-key',
-    async (_event, providerId: string, apiKey: string): Promise<ProviderCredentialStatus> => {
+    async (event, providerId: string, apiKey: string): Promise<ProviderCredentialStatus> => {
+      if (event.sender.isDestroyed() || event.sender.id !== mainWindow?.webContents.id) {
+        throw new Error('当前窗口无权修改密钥')
+      }
       const id = safeId(providerId)
+      if (id === ASR_STANDALONE_CREDENTIAL_ID) {
+        throw new Error('请通过语音输入专用接口保存密钥')
+      }
       writeProviderKey(id, apiKey)
       const status = { configured: true, updatedAt: Date.now() }
       await saveSettings(current => ({
@@ -2259,8 +2265,14 @@ function registerIpcHandlers(): void {
   )
   ipcMain.handle(
     'settings:clear-provider-api-key',
-    async (_event, providerId: string): Promise<ProviderCredentialStatus> => {
+    async (event, providerId: string): Promise<ProviderCredentialStatus> => {
+      if (event.sender.isDestroyed() || event.sender.id !== mainWindow?.webContents.id) {
+        throw new Error('当前窗口无权修改密钥')
+      }
       const id = safeId(providerId)
+      if (id === ASR_STANDALONE_CREDENTIAL_ID) {
+        throw new Error('请通过语音输入专用接口清除密钥')
+      }
       clearProviderKey(id)
       const status = { configured: false, updatedAt: null }
       await saveSettings(current => ({

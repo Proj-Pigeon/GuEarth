@@ -36,7 +36,11 @@ registerHooks({
     if (url === 'stub://keyVault') {
       return {
         format: 'module',
-        source: 'export function readProviderKey() { return undefined }',
+        source: [
+          'export function readProviderKey() { return undefined }',
+          'export function writeProviderKey() {}',
+          'export function clearProviderKey() {}'
+        ].join('\n'),
         shortCircuit: true
       }
     }
@@ -50,7 +54,8 @@ const {
   ASR_STANDALONE_CREDENTIAL_ID,
   AsrSessionManager,
   resolvePersistedCloudConfig,
-  resolveTestCloudConfig
+  resolveTestCloudConfig,
+  serializeStandaloneCredential
 } = await import('../src/main/ai/asr/sessionManager.ts')
 const { AsrWorkerClient } = await import('../src/main/ai/asr/workerClient.ts')
 const {
@@ -205,16 +210,23 @@ test('normalizeWhisperChinese converts common Traditional geography terms to Sim
   assert.equal(normalizeWhisperChinese('臺灣海峽與地轉偏向力'), '台湾海峡与地转偏向力')
 })
 
-test('inferAsrDefaultsForProvider maps known chat providers to ASR endpoints', () => {
+test('inferAsrDefaultsForProvider maps known chat providers to ASR endpoints and preserves subdomain origins', () => {
   assert.equal(
     inferAsrDefaultsForProvider({ baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1' })
       ?.protocol,
     'aliyun-bailian'
   )
-  assert.equal(
-    inferAsrDefaultsForProvider({ baseUrl: 'https://api.siliconflow.cn/v1' })?.modelId,
-    'FunAudioLLM/SenseVoiceSmall'
-  )
+  const regionalBailian = inferAsrDefaultsForProvider({
+    baseUrl: 'https://cn-beijing.dashscope.aliyuncs.com/compatible-mode/v1'
+  })
+  assert.equal(regionalBailian?.baseUrl, 'https://cn-beijing.dashscope.aliyuncs.com/api/v1')
+
+  const subSilicon = inferAsrDefaultsForProvider({
+    baseUrl: 'https://eu.siliconflow.cn/v1'
+  })
+  assert.equal(subSilicon?.baseUrl, 'https://eu.siliconflow.cn/v1')
+  assert.equal(subSilicon?.modelId, 'FunAudioLLM/SenseVoiceSmall')
+
   assert.equal(
     inferAsrDefaultsForProvider({ baseUrl: 'https://api.deepseek.com' })?.protocol,
     'deepseek-asr'
@@ -368,7 +380,16 @@ test('standalone ASR credential ID is isolated from ai-* provider keys and test 
 
   const keys = new Map([
     ['ai-p1', 'sk-openai-saved'],
-    ['asr-standalone', 'sk-standalone-saved']
+    ['ai-p-sub', 'sk-bailian-sub'],
+    [
+      'asr-standalone',
+      serializeStandaloneCredential({
+        apiKey: 'sk-standalone-saved',
+        protocol: 'openai-compatible',
+        baseUrl: 'https://asr.trusted.example.com/v1',
+        updatedAt: 1000
+      })
+    ]
   ])
   const readKey = id => keys.get(id)
 
@@ -380,6 +401,13 @@ test('standalone ASR credential ID is isolated from ai-* provider keys and test 
         protocol: 'openai',
         baseUrl: 'https://api.openai.com/v1',
         models: []
+      },
+      {
+        id: 'p-sub',
+        name: '百炼专属域',
+        protocol: 'openai',
+        baseUrl: 'https://cn-beijing.dashscope.aliyuncs.com/compatible-mode/v1',
+        models: []
       }
     ],
     asr: {
@@ -390,6 +418,21 @@ test('standalone ASR credential ID is isolated from ai-* provider keys and test 
       modelId: 'whisper-1'
     }
   })
+
+  const inferredSub = inferAsrDefaultsForProvider(settings.providers[1])
+  const reusedSub = resolveTestCloudConfig(
+    settings,
+    {
+      credentialSource: 'reuse',
+      reuseProviderId: 'p-sub',
+      protocol: inferredSub.protocol,
+      baseUrl: inferredSub.baseUrl,
+      modelId: inferredSub.modelId,
+      realtimeStreaming: true
+    },
+    readKey
+  )
+  assert.equal(reusedSub.baseUrl, 'https://cn-beijing.dashscope.aliyuncs.com/api/v1')
 
   const reusedTest = resolveTestCloudConfig(
     settings,
@@ -472,6 +515,57 @@ test('standalone ASR credential ID is isolated from ai-* provider keys and test 
   assert.equal(confirmedStandalone.baseUrl, 'https://asr.trusted.example.com/v1')
   assert.equal(confirmedStandalone.apiKey, 'sk-standalone-saved')
 
+  assert.throws(
+    () =>
+      resolvePersistedCloudConfig(
+        {
+          ...settings,
+          asr: {
+            ...settings.asr,
+            credentialSource: 'standalone',
+            baseUrl: 'https://tampered.example.com/v1'
+          }
+        },
+        readKey
+      ),
+    /重新输入并保存/
+  )
+
+  const bailianDefaultKeys = new Map([
+    [
+      'asr-standalone',
+      serializeStandaloneCredential({
+        apiKey: 'sk-bailian-default',
+        protocol: 'aliyun-bailian',
+        baseUrl: '',
+        updatedAt: 2000
+      })
+    ]
+  ])
+  const bailianDefaultSettings = normalizeAiSettings({
+    asr: {
+      mode: 'cloud',
+      credentialSource: 'standalone',
+      protocol: 'aliyun-bailian',
+      baseUrl: '',
+      modelId: 'qwen-audio-3.0-asr-flash'
+    }
+  })
+  const bailianDefaultResolved = resolveTestCloudConfig(
+    bailianDefaultSettings,
+    {
+      credentialSource: 'standalone',
+      reuseProviderId: '',
+      protocol: 'aliyun-bailian',
+      baseUrl: '',
+      modelId: 'qwen-audio-3.0-asr-flash',
+      realtimeStreaming: false
+    },
+    id => bailianDefaultKeys.get(id)
+  )
+  assert.equal(bailianDefaultResolved.baseUrl, 'https://dashscope.aliyuncs.com/api/v1')
+  assert.equal(bailianDefaultResolved.apiKey, 'sk-bailian-default')
+
   let storedKeyRead = false
   const draftStandalone = resolveTestCloudConfig(
     settings,
@@ -494,70 +588,106 @@ test('standalone ASR credential ID is isolated from ai-* provider keys and test 
 })
 
 test('AsrWorkerClient waits for in-flight unload and scopes exit errors to the exiting worker', async () => {
-  const client = new AsrWorkerClient('/nonexistent/asrWorker.js')
+  class FakeWorker {
+    constructor(onPost, onTerminate) {
+      this.listeners = new Map()
+      this.onPost = onPost
+      this.onTerminate = onTerminate
+    }
+
+    on(event, fn) {
+      const list = this.listeners.get(event) ?? []
+      list.push(fn)
+      this.listeners.set(event, list)
+      return this
+    }
+
+    emit(event, payload) {
+      for (const fn of this.listeners.get(event) ?? []) {
+        fn(payload)
+      }
+    }
+
+    postMessage(msg) {
+      this.onPost(msg, this)
+    }
+
+    terminate() {
+      return this.onTerminate(this)
+    }
+  }
+
   let releaseTerminate
   const terminateGate = new Promise(resolve => {
     releaseTerminate = resolve
   })
-  const oldWorker = {
-    postMessage() {},
-    terminate: () => terminateGate
-  }
-  const newWorker = {
-    postMessage() {},
-    terminate: () => Promise.resolve(0)
-  }
-
-  let newResolved = false
-  const newPromise = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {}, 10_000)
-    timer.unref()
-    client.pending.set(99, {
-      worker: newWorker,
-      resolve: val => {
-        newResolved = true
-        resolve(val)
-      },
-      reject,
-      timer
-    })
-  })
-  client.rejectPendingForWorker(oldWorker, new Error('old exited'))
-  client.pending.get(99).resolve(true)
-  clearTimeout(client.pending.get(99).timer)
-  client.pending.delete(99)
-  await newPromise
-  assert.equal(newResolved, true)
-
+  const createdWorkers = []
   const order = []
-  client.worker = oldWorker
-  client.sendToWorker = async (_worker, body) => {
-    order.push(`send:${body.op}`)
-    return true
+  let firstWorkerStuckLoadId = 0
+
+  const client = new AsrWorkerClient('/virtual/asrWorker.js', () => {
+    const index = createdWorkers.length
+    const worker = new FakeWorker(
+      (msg, self) => {
+        order.push(`w${index}:${msg.op}`)
+        if (index === 0 && msg.op === 'acceptWaveform') {
+          firstWorkerStuckLoadId = msg.id
+          return
+        }
+        if (index === 0 && msg.op === 'unload') {
+          queueMicrotask(() => self.emit('message', { id: msg.id, ok: true, result: true }))
+          return
+        }
+        if (index === 1 && msg.op === 'load') {
+          queueMicrotask(() => {
+            createdWorkers[0].emit('exit', 1)
+            self.emit('message', { id: msg.id, ok: true, result: true })
+          })
+          return
+        }
+        queueMicrotask(() => self.emit('message', { id: msg.id, ok: true, result: true }))
+      },
+      () => (index === 0 ? terminateGate : Promise.resolve(0))
+    )
+    createdWorkers.push(worker)
+    return worker
+  })
+
+  const baseLoad = {
+    runtimeDir: '/rt',
+    cApiLibraryPath: '/rt/lib',
+    onnxRuntimePrefix: 'onnxruntime',
+    modelDir: '/m1',
+    family: 'zipformer-streaming',
+    requiredFiles: ['a']
   }
-  client.ensureWorker = () => newWorker
+
+  await client.ensureLoaded('zipformer-zh-en-streaming', baseLoad)
+  const pendingOnOld = client.acceptWaveform(new Uint8Array(320))
+  await Promise.resolve()
+  assert.ok(firstWorkerStuckLoadId > 0)
 
   const unloading = client.unload().then(() => {
     order.push('unloaded')
   })
-  const loading = client
-    .ensureLoaded('zipformer-zh-en-streaming', {
-      runtimeDir: '/rt',
-      cApiLibraryPath: '/rt/lib',
-      onnxRuntimePrefix: 'onnxruntime',
-      modelDir: '/m1',
-      family: 'zipformer-streaming',
-      requiredFiles: ['a']
-    })
-    .then(() => {
-      order.push('loaded')
-    })
+  const reloading = client.ensureLoaded('zipformer-zh-en-streaming', baseLoad).then(() => {
+    order.push('reloaded')
+  })
 
   await Promise.resolve()
-  assert.equal(order.includes('loaded'), false)
+  assert.equal(order.includes('reloaded'), false)
   releaseTerminate(0)
-  await Promise.all([unloading, loading])
-  assert.deepEqual(order, ['send:unload', 'unloaded', 'send:load', 'loaded'])
+  await unloading
+  await reloading
+  await assert.rejects(pendingOnOld, /已退出/)
+  assert.deepEqual(order, [
+    'w0:load',
+    'w0:acceptWaveform',
+    'w0:unload',
+    'unloaded',
+    'w1:load',
+    'reloaded'
+  ])
 })
 
 test('AsrSessionManager blocks unauthorized windows and serializes local stream handoff', async () => {
@@ -617,4 +747,33 @@ test('AsrSessionManager blocks unauthorized windows and serializes local stream 
   assert.equal(manager.active?.id, second.sessionId)
   assert.equal(manager.openLocalStreamGen, 2)
   assert.deepEqual(ops, ['load', 'startStream', 'finishStream:1', 'load', 'startStream'])
+
+  const sentEvents = []
+  mainSender.send = (_channel, payload) => {
+    sentEvents.push(payload)
+  }
+  manager.workerClient.getLoadedModelId = () => 'zipformer-zh-en-streaming'
+  manager.assets.deleteModel = async (_id, beforeRemove) => {
+    await beforeRemove({ removingLastModel: false })
+    return { supported: true, platformKey: 'win32-x64', runtimeInstalled: true, models: [] }
+  }
+
+  await manager.deleteLocalModel('whisper-base-int8', mainSender)
+  assert.equal(manager.active?.id, second.sessionId)
+  assert.equal(sentEvents.length, 0)
+
+  await manager.deleteLocalModel('zipformer-zh-en-streaming', mainSender)
+  assert.equal(manager.active, null)
+  assert.equal(
+    sentEvents.some(event => event.type === 'error' && event.sessionId === second.sessionId),
+    true
+  )
+
+  let forceTerminated = false
+  manager.workerClient.forceTerminate = async () => {
+    forceTerminated = true
+  }
+  manager.localEngineQueue = new Promise(() => {})
+  await manager.dispose()
+  assert.equal(forceTerminated, true)
 })
