@@ -1,0 +1,137 @@
+.voiceSettings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fieldRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fieldLabel {
+  width: 64px;
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.controlFill {
+  flex: 1;
+  min-width: 0;
+}
+
+.keyRow {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+}
+
+.modelRow {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+}
+
+.switchWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.localActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.statusText {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.statusReady {
+  color: var(--success);
+}
+
+.progressWrap {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.progressText {
+  color: var(--ink-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.downloadBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.downloadBannerMeta {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.micRow {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.meterRow {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.meterTrack {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.meterSegments {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  gap: 2px;
+  transition: clip-path 75ms ease-out;
+}
+
+.meterZoneSafe {
+  width: 60%;
+  height: 100%;
+  background: var(--success);
+}
+
+.meterZoneWarn {
+  width: 25%;
+  height: 100%;
+  background: var(--warning);
+}
+
+.meterZonePeak {
+  width: 15%;
+  height: 100%;
+  background: var(--destructive);
+}

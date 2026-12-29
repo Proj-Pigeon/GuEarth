@@ -24,9 +24,10 @@ import type {
   AiTokenUsage,
   AiToolDefinition
 } from '../../preload'
-import { anthropicPromptCachingEnabled } from '../../shared/aiSettings'
+import { anthropicPromptCachingEnabled, isLocalAsrModelId } from '../../shared/aiSettings'
 import { readProviderKey } from '../keyVault'
 import { poiStatistics, searchPlaces } from './amap'
+import type { AsrSessionManager } from './asr/sessionManager'
 import type { AiChatHistoryStore } from './chatHistoryStore'
 import { historyTrimStart, messageTokenCost, messagesFromTrimStart } from './contextWindow'
 import type { EoqHawdbClient } from './hawdb/client'
@@ -2186,10 +2187,14 @@ export function registerAiIpcHandlers(
   settingsStore: AiSettingsStore,
   chatHistoryStore: AiChatHistoryStore,
   memoryStore: AiMemoryStore,
-  hawdb?: EoqHawdbClient
+  hawdb?: EoqHawdbClient,
+  asrManager?: AsrSessionManager
 ): void {
   ipcMain.handle('ai:get-settings', () => settingsStore.snapshot())
-  ipcMain.handle('ai:update-settings', (_event, value: unknown) => settingsStore.update(value))
+  ipcMain.handle('ai:update-settings', (event, value: unknown) => {
+    asrManager?.assertSenderAuthorized(event.sender)
+    return settingsStore.update(value)
+  })
   ipcMain.handle('ai:import-models', (_event, value: unknown) => importModels(value))
   ipcMain.handle('ai:test-model', (_event, value: unknown) => testModel(value))
   ipcMain.handle('ai:history-list', () => chatHistoryStore.list())
@@ -2413,6 +2418,88 @@ export function registerAiIpcHandlers(
       entry.resolve({ ok: ok === true, content: payload || '{}', image })
     }
   )
+  if (asrManager) {
+    ipcMain.handle('ai:asr-start', event => asrManager.startSession(event.sender))
+    ipcMain.on('ai:asr-push-audio', (event, sessionId: unknown, pcm16: unknown) => {
+      if (typeof sessionId === 'string') {
+        asrManager.pushAudio(event.sender, sessionId, pcm16)
+      }
+    })
+    ipcMain.handle(
+      'ai:asr-commit-segment',
+      (event, sessionId: unknown, segmentIndex: unknown, wavBytes: unknown) => {
+        if (typeof sessionId !== 'string') {
+          return Promise.resolve()
+        }
+        return asrManager.commitSegment(
+          event.sender,
+          sessionId,
+          typeof segmentIndex === 'number' ? segmentIndex : 0,
+          wavBytes
+        )
+      }
+    )
+    ipcMain.handle(
+      'ai:asr-stop',
+      (event, sessionId: unknown, tailWavBytes: unknown, voiceDetected: unknown) => {
+        if (typeof sessionId !== 'string') {
+          return Promise.resolve('')
+        }
+        return asrManager.stopSession(
+          event.sender,
+          sessionId,
+          tailWavBytes,
+          voiceDetected !== false
+        )
+      }
+    )
+    ipcMain.handle('ai:asr-cancel', (event, sessionId: unknown) => {
+      if (typeof sessionId !== 'string') {
+        return Promise.resolve()
+      }
+      return asrManager.cancelSession(sessionId, event.sender)
+    })
+    ipcMain.handle('ai:asr-test', (event, request: unknown) => {
+      if (typeof request !== 'object' || request === null) {
+        throw new Error('无效的 ASR 测试请求')
+      }
+      return asrManager.testConnection(
+        request as Parameters<AsrSessionManager['testConnection']>[0],
+        event.sender
+      )
+    })
+    ipcMain.handle('ai:asr-standalone-key-status', event =>
+      asrManager.getStandaloneKeyStatus(event.sender)
+    )
+    ipcMain.handle('ai:asr-standalone-set-key', (event, request: unknown) => {
+      if (typeof request !== 'object' || request === null) {
+        throw new Error('无效的语音密钥保存请求')
+      }
+      return asrManager.setStandaloneKey(
+        request as Parameters<AsrSessionManager['setStandaloneKey']>[0],
+        event.sender
+      )
+    })
+    ipcMain.handle('ai:asr-standalone-clear-key', event =>
+      asrManager.clearStandaloneKey(event.sender)
+    )
+    ipcMain.handle('ai:asr-local-status', event => asrManager.getLocalStatus(event.sender))
+    ipcMain.handle('ai:asr-local-download', (event, modelId: unknown) => {
+      if (!isLocalAsrModelId(modelId)) {
+        throw new TypeError('无效的本地模型标识')
+      }
+      return asrManager.downloadLocalModel(event.sender, modelId)
+    })
+    ipcMain.handle('ai:asr-local-cancel-download', event => {
+      asrManager.cancelLocalDownload(event.sender)
+    })
+    ipcMain.handle('ai:asr-local-delete', (event, modelId: unknown) => {
+      if (!isLocalAsrModelId(modelId)) {
+        throw new TypeError('无效的本地模型标识')
+      }
+      return asrManager.deleteLocalModel(modelId, event.sender)
+    })
+  }
 }
 
 function signalAborted(controller: AbortController, error: unknown): boolean {

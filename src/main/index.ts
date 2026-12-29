@@ -141,6 +141,7 @@ import type {
 import { initAccount, shutdownAccount } from './account'
 import { registerAiIpcHandlers } from './ai/agent'
 import { poiStatistics, searchPlaces } from './ai/amap'
+import { ASR_STANDALONE_CREDENTIAL_ID, AsrSessionManager } from './ai/asr/sessionManager'
 import { searchBaiduPlaces } from './ai/baidu'
 import { AiChatHistoryStore } from './ai/chatHistoryStore'
 import { EoqHawdbClient } from './ai/hawdb/client'
@@ -337,6 +338,7 @@ const aiSettings = new AiSettingsStore()
 const aiChatHistory = new AiChatHistoryStore()
 const aiMemories = new AiMemoryStore()
 const eoqHawdb = new EoqHawdbClient()
+let asrManager: AsrSessionManager | null = null
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -2244,8 +2246,14 @@ function registerIpcHandlers(): void {
   )
   ipcMain.handle(
     'settings:set-provider-api-key',
-    async (_event, providerId: string, apiKey: string): Promise<ProviderCredentialStatus> => {
+    async (event, providerId: string, apiKey: string): Promise<ProviderCredentialStatus> => {
+      if (event.sender.isDestroyed() || event.sender.id !== mainWindow?.webContents.id) {
+        throw new Error('当前窗口无权修改密钥')
+      }
       const id = safeId(providerId)
+      if (id === ASR_STANDALONE_CREDENTIAL_ID) {
+        throw new Error('请通过语音输入专用接口保存密钥')
+      }
       writeProviderKey(id, apiKey)
       const status = { configured: true, updatedAt: Date.now() }
       await saveSettings(current => ({
@@ -2257,8 +2265,14 @@ function registerIpcHandlers(): void {
   )
   ipcMain.handle(
     'settings:clear-provider-api-key',
-    async (_event, providerId: string): Promise<ProviderCredentialStatus> => {
+    async (event, providerId: string): Promise<ProviderCredentialStatus> => {
+      if (event.sender.isDestroyed() || event.sender.id !== mainWindow?.webContents.id) {
+        throw new Error('当前窗口无权修改密钥')
+      }
       const id = safeId(providerId)
+      if (id === ASR_STANDALONE_CREDENTIAL_ID) {
+        throw new Error('请通过语音输入专用接口清除密钥')
+      }
       clearProviderKey(id)
       const status = { configured: false, updatedAt: null }
       await saveSettings(current => ({
@@ -3509,6 +3523,43 @@ app.on('second-instance', () => {
   window.focus()
 })
 
+function isTrustedMainMediaUrl(url: string | undefined): boolean {
+  if (!url) {
+    return false
+  }
+  const devUrl = process.env.ELECTRON_RENDERER_URL
+  if (devUrl) {
+    try {
+      return new URL(url).origin === new URL(devUrl).origin
+    } catch {
+      return false
+    }
+  }
+  return url.startsWith('file://')
+}
+
+function registerMainMediaPermissionHandlers(): void {
+  session.defaultSession.setPermissionCheckHandler(
+    (webContents, permission, requestingOrigin, details) =>
+      (permission === 'clipboard-sanitized-write' ||
+        (permission === 'media' && details.mediaType !== 'video')) &&
+      webContents?.id === mainWindow?.webContents.id &&
+      isTrustedMainMediaUrl(details.requestingUrl ?? requestingOrigin)
+  )
+  session.defaultSession.setPermissionRequestHandler(
+    (webContents, permission, callback, details) => {
+      const mediaTypes = 'mediaTypes' in details ? details.mediaTypes : undefined
+      const audioOnly =
+        mediaTypes === undefined || (mediaTypes.includes('audio') && !mediaTypes.includes('video'))
+      const allowed =
+        (permission === 'clipboard-sanitized-write' || (permission === 'media' && audioOnly)) &&
+        webContents?.id === mainWindow?.webContents.id &&
+        isTrustedMainMediaUrl(webContents.getURL())
+      callback(allowed)
+    }
+  )
+}
+
 void app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) {
     return
@@ -3599,8 +3650,14 @@ void app.whenReady().then(async () => {
     }
   })
   ;[annotations, scenes] = loaded
+  asrManager = new AsrSessionManager(
+    aiSettings,
+    userDataPath,
+    sender => !sender.isDestroyed() && sender.id === mainWindow?.webContents.id
+  )
+  registerMainMediaPermissionHandlers()
   registerIpcHandlers()
-  registerAiIpcHandlers(aiSettings, aiChatHistory, aiMemories, eoqHawdb)
+  registerAiIpcHandlers(aiSettings, aiChatHistory, aiMemories, eoqHawdb, asrManager)
   initUpdater(join(userDataPath, 'updates'))
   initAccount()
   logger.info('app', '主进程服务就绪')
@@ -3630,7 +3687,11 @@ app.on('before-quit', event => {
   }
   event.preventDefault()
   quitting = true
-  void Promise.all([shutdownPosthog(), shutdownPosthogLogs()])
+  void Promise.all([
+    shutdownPosthog(),
+    shutdownPosthogLogs(),
+    asrManager ? asrManager.dispose() : Promise.resolve()
+  ])
     .catch(() => {})
     .then(() => flushJsonWrites())
     .then(() => eoqHawdb.close())

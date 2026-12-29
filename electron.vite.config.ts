@@ -65,7 +65,8 @@ export default defineConfig({
         external: ['koffi'],
         input: {
           index: resolve('src/main/index.ts'),
-          hawdbWorker: resolve('src/main/ai/hawdb/worker.ts')
+          hawdbWorker: resolve('src/main/ai/hawdb/worker.ts'),
+          asrWorker: resolve('src/main/ai/asr/worker.ts')
         }
       }
     }

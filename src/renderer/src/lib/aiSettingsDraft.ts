@@ -1,4 +1,10 @@
-import type { AiModelConfig, AiProviderConfig, AiSearchProviderConfig } from '../../../preload'
+import type {
+  AiAsrSettings,
+  AiModelConfig,
+  AiProviderConfig,
+  AiSearchProviderConfig
+} from '../../../preload'
+import { defaultAsrSettings } from '../../../shared/aiSettings'
 
 export interface AiDraftModel extends AiModelConfig {
   key: string
@@ -14,6 +20,7 @@ export interface AiDraftState {
   activeChoice: string
   searchProviders: AiSearchProviderConfig[]
   activeSearchProviderId: string
+  asr?: AiAsrSettings
 }
 
 export interface AiPersistedState {
@@ -22,6 +29,23 @@ export interface AiPersistedState {
   activeModelId: string
   searchProviders: AiSearchProviderConfig[]
   activeSearchProviderId: string
+  asr?: AiAsrSettings
+}
+
+function asrSignature(asr?: AiAsrSettings): string {
+  const value = asr ?? defaultAsrSettings()
+  return JSON.stringify([
+    value.mode,
+    value.credentialSource,
+    value.reuseProviderId,
+    value.protocol,
+    value.baseUrl.trim().replace(/\/+$/, ''),
+    value.modelId.trim(),
+    value.realtimeStreaming,
+    value.localModelId,
+    value.microphoneDeviceId.trim(),
+    value.microphoneLabel.trim()
+  ])
 }
 
 function modelSignature(model: AiModelConfig): string {
@@ -100,5 +124,8 @@ export function isAiDraftDirty(draft: AiDraftState, persisted: AiPersistedState)
   ) {
     return true
   }
-  return draft.activeSearchProviderId !== persisted.activeSearchProviderId
+  if (draft.activeSearchProviderId !== persisted.activeSearchProviderId) {
+    return true
+  }
+  return asrSignature(draft.asr) !== asrSignature(persisted.asr)
 }

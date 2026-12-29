@@ -46,6 +46,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState 
 import type { KeyboardEvent, Ref } from 'react'
 
 import type {
+  AiAsrSettings,
   AiModelConfig,
   AiModelImportRow,
   AiProviderConfig,
@@ -54,10 +55,12 @@ import type {
   AiThinkingLevel,
   ProviderCredentialStatus
 } from '../../../../preload'
-import { anthropicPromptCachingEnabled } from '../../../../shared/aiSettings'
+import { anthropicPromptCachingEnabled, defaultAsrSettings } from '../../../../shared/aiSettings'
 import MemorySettings from '../MemorySettings'
 import ModelIcon from '../ModelIcon'
+import ProviderIcon from '../ProviderIcon'
 import SearchProviderSettings from '../SearchProviderSettings'
+import VoiceInputSettings from '../VoiceInputSettings'
 
 import styles from './AiSettingsSection.module.css'
 
@@ -127,7 +130,8 @@ function createDraftSignature(
   providers: AiDraftProvider[],
   activeChoice: string,
   searchProviders: AiSearchProviderConfig[],
-  activeSearchProviderId: string
+  activeSearchProviderId: string,
+  asr: AiAsrSettings
 ): string {
   return JSON.stringify([
     providers.map(provider => ({
@@ -136,7 +140,8 @@ function createDraftSignature(
     })),
     activeChoice,
     searchProviders.map(provider => ({ ...provider })),
-    activeSearchProviderId
+    activeSearchProviderId,
+    asr
   ])
 }
 
@@ -164,6 +169,7 @@ export function AiSettingsSection({
   const [apiKeyDraft, setApiKeyDraft] = useState('')
   const [draftSearchProviders, setDraftSearchProviders] = useState<AiSearchProviderConfig[]>([])
   const [activeSearchProviderId, setActiveSearchProviderId] = useState('')
+  const [draftAsr, setDraftAsr] = useState<AiAsrSettings>(() => defaultAsrSettings())
   const [socraticBusy, setSocraticBusy] = useState(false)
   const [settingsReading, setSettingsReading] = useState(true)
   const [settingsReadFailed, setSettingsReadFailed] = useState(false)
@@ -192,13 +198,15 @@ export function AiSettingsSection({
     providers: draftProviders,
     activeChoice,
     searchProviders: draftSearchProviders,
-    activeSearchProviderId
+    activeSearchProviderId,
+    asr: draftAsr
   })
   latestDraftsRef.current = {
     providers: draftProviders,
     activeChoice,
     searchProviders: draftSearchProviders,
-    activeSearchProviderId
+    activeSearchProviderId,
+    asr: draftAsr
   }
 
   const selectedProvider = useMemo(
@@ -235,7 +243,8 @@ export function AiSettingsSection({
       activeProviderId: storeSettings.activeProviderId,
       activeModelId: storeSettings.activeModelId,
       searchProviders: storeSettings.searchProviders,
-      activeSearchProviderId: storeSettings.activeSearchProviderId
+      activeSearchProviderId: storeSettings.activeSearchProviderId,
+      asr: storeSettings.asr
     }),
     [storeSettings]
   )
@@ -249,13 +258,15 @@ export function AiSettingsSection({
         providers: draftProviders,
         activeChoice,
         searchProviders: draftSearchProviders,
-        activeSearchProviderId
+        activeSearchProviderId,
+        asr: draftAsr
       },
       persistedState
     )
   }, [
     activeChoice,
     activeSearchProviderId,
+    draftAsr,
     draftProviders,
     draftSearchProviders,
     persistedState,
@@ -323,6 +334,7 @@ export function AiSettingsSection({
     setDraftProviders(nextProviders)
     setDraftSearchProviders(settings.searchProviders.map(provider => ({ ...provider })))
     setActiveSearchProviderId(settings.activeSearchProviderId)
+    setDraftAsr({ ...(settings.asr ?? defaultAsrSettings()) })
     setActiveChoice(
       settings.activeProviderId && settings.activeModelId
         ? `${settings.activeProviderId}:${settings.activeModelId}`
@@ -995,13 +1007,15 @@ export function AiSettingsSection({
       activeSearchProviderId: currentDrafts.activeSearchProviderId,
       skipDeleteConversationConfirm: currentStoreSettings.skipDeleteConversationConfirm,
       memoryEnabled: currentStoreSettings.memoryEnabled,
-      socraticEnabled: currentStoreSettings.socraticEnabled
+      socraticEnabled: currentStoreSettings.socraticEnabled,
+      asr: { ...currentDrafts.asr }
     }
     const submittedSignature = createDraftSignature(
       currentDrafts.providers,
       currentDrafts.activeChoice,
       currentDrafts.searchProviders,
-      currentDrafts.activeSearchProviderId
+      currentDrafts.activeSearchProviderId,
+      currentDrafts.asr
     )
     try {
       await saveSettings(next)
@@ -1011,7 +1025,8 @@ export function AiSettingsSection({
           latest.providers,
           latest.activeChoice,
           latest.searchProviders,
-          latest.activeSearchProviderId
+          latest.activeSearchProviderId,
+          latest.asr
         ) !== submittedSignature
       if (!editedDuringSave) {
         syncDraftsFromStore()
@@ -1040,7 +1055,8 @@ export function AiSettingsSection({
       activeProviderId: currentSettings.activeProviderId,
       activeModelId: currentSettings.activeModelId,
       searchProviders: currentSettings.searchProviders,
-      activeSearchProviderId: currentSettings.activeSearchProviderId
+      activeSearchProviderId: currentSettings.activeSearchProviderId,
+      asr: currentSettings.asr
     })
     if (!stillDirty) {
       closeSettingsWindow()
@@ -1382,15 +1398,13 @@ export function AiSettingsSection({
                 addPresetProvider(preset)
               }}
             >
-              <span className={styles.presetHeader}>
-                <span className={styles.presetName}>{preset.name}</span>
-                <span className={styles.presetMeta}>
-                  {preset.protocol === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'}，
-                  {preset.models.length} 个模型
-                </span>
+              <span className={styles.presetIcon} aria-hidden='true'>
+                <ProviderIcon providerId={preset.id} className='size-5' />
               </span>
-              <span className={styles.presetDescription}>{preset.description}</span>
-              <span className={styles.presetEndpoint}>{preset.baseUrl}</span>
+              <span className={styles.presetContent}>
+                <span className={styles.presetName}>{preset.name}</span>
+                <span className={styles.presetDescription}>{preset.description}</span>
+              </span>
             </button>
           ))}
           <button
@@ -1398,11 +1412,15 @@ export function AiSettingsSection({
             className={`${styles.presetCard} ${styles.presetCardCustom}`}
             onClick={addProvider}
           >
-            <span className={styles.presetHeader}>
-              <span className={styles.presetName}>自定义服务商</span>
+            <span className={`${styles.presetIcon} ${styles.presetIconCustom}`} aria-hidden='true'>
+              <PlusIcon className='size-4' />
             </span>
-            <span className={styles.presetDescription}>手动填写名称、协议、接口地址并添加模型</span>
-            <span className={styles.presetEndpoint}>其他 OpenAI / Anthropic 兼容服务</span>
+            <span className={styles.presetContent}>
+              <span className={styles.presetName}>自定义服务商</span>
+              <span className={styles.presetDescription}>
+                手动填写名称、协议、接口地址并添加模型
+              </span>
+            </span>
           </button>
         </div>
       </Modal>
@@ -1691,6 +1709,17 @@ export function AiSettingsSection({
           providers={draftSearchProviders}
           activeProviderId={activeSearchProviderId}
           onActiveProviderIdChange={setActiveSearchProviderId}
+        />
+      </section>
+
+      <section className={styles.settingsBlock}>
+        <div className={styles.blockHeading}>语音输入</div>
+        <VoiceInputSettings
+          value={draftAsr}
+          providers={draftProviders}
+          disabled={settingsLocked}
+          active={active}
+          onChange={setDraftAsr}
         />
       </section>
 

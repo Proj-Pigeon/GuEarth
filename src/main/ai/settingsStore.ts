@@ -1,4 +1,9 @@
 import type {
+  AiAsrCredentialSource,
+  AiAsrMode,
+  AiAsrProtocol,
+  AiAsrSettings,
+  AiLocalAsrModelId,
   AiModelConfig,
   AiProviderConfig,
   AiProtocol,
@@ -6,11 +11,20 @@ import type {
   AiSettings,
   AiThinkingLevel
 } from '../../preload'
-import { defaultAiSettings, defaultSearchProviders } from '../../shared/aiSettings'
+import {
+  AI_LOCAL_ASR_MODEL_IDS,
+  defaultAiSettings,
+  defaultAsrSettings,
+  defaultSearchProviders
+} from '../../shared/aiSettings'
 import { readJson, serialQueue, writeJson } from '../jsonStore'
 
 const thinkingLevels = new Set<AiThinkingLevel>(['low', 'medium', 'high'])
 const protocols = new Set<AiProtocol>(['openai', 'anthropic'])
+const asrModes = new Set<AiAsrMode>(['cloud', 'local'])
+const asrCredentialSources = new Set<AiAsrCredentialSource>(['reuse', 'standalone'])
+const asrProtocols = new Set<AiAsrProtocol>(['aliyun-bailian', 'openai-compatible', 'deepseek-asr'])
+const localAsrModelIds = new Set<AiLocalAsrModelId>(AI_LOCAL_ASR_MODEL_IDS)
 const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/i
 const maxModelsPerProvider = 256
 
@@ -82,6 +96,47 @@ function normalizeProvider(value: unknown): AiProviderConfig | null {
   }
 }
 
+function normalizeAsrSettings(value: unknown, _providers: AiProviderConfig[]): AiAsrSettings {
+  const defaults = defaultAsrSettings()
+  if (!isRecord(value)) {
+    return defaults
+  }
+  const mode = asrModes.has(value.mode as AiAsrMode) ? (value.mode as AiAsrMode) : defaults.mode
+  const credentialSource = asrCredentialSources.has(value.credentialSource as AiAsrCredentialSource)
+    ? (value.credentialSource as AiAsrCredentialSource)
+    : defaults.credentialSource
+  const reuseProviderId =
+    typeof value.reuseProviderId === 'string' ? value.reuseProviderId.trim().slice(0, 64) : ''
+  const protocol = asrProtocols.has(value.protocol as AiAsrProtocol)
+    ? (value.protocol as AiAsrProtocol)
+    : defaults.protocol
+  const baseUrl =
+    typeof value.baseUrl === 'string' ? value.baseUrl.trim().replace(/\/+$/, '').slice(0, 500) : ''
+  const modelId = typeof value.modelId === 'string' ? value.modelId.trim().slice(0, 200) : ''
+  const realtimeStreaming = protocol === 'aliyun-bailian' && value.realtimeStreaming === true
+  const localModelId = localAsrModelIds.has(value.localModelId as AiLocalAsrModelId)
+    ? (value.localModelId as AiLocalAsrModelId)
+    : defaults.localModelId
+  const microphoneDeviceId =
+    typeof value.microphoneDeviceId === 'string'
+      ? value.microphoneDeviceId.trim().slice(0, 256)
+      : ''
+  const microphoneLabel =
+    typeof value.microphoneLabel === 'string' ? value.microphoneLabel.trim().slice(0, 200) : ''
+  return {
+    mode,
+    credentialSource,
+    reuseProviderId,
+    protocol,
+    baseUrl,
+    modelId,
+    realtimeStreaming,
+    localModelId,
+    microphoneDeviceId,
+    microphoneLabel
+  }
+}
+
 export function normalizeAiSettings(value: unknown): AiSettings {
   const source = isRecord(value) ? value : {}
   const providers = Array.isArray(source.providers)
@@ -134,7 +189,8 @@ export function normalizeAiSettings(value: unknown): AiSettings {
     activeSearchProviderId,
     skipDeleteConversationConfirm: source.skipDeleteConversationConfirm === true,
     memoryEnabled: source.memoryEnabled !== false,
-    socraticEnabled: source.socraticEnabled === true
+    socraticEnabled: source.socraticEnabled === true,
+    asr: normalizeAsrSettings(source.asr, providers)
   }
 }
 
