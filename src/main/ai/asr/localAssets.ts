@@ -89,6 +89,7 @@ function tarCommand(): string {
     return 'tar'
   }
   const systemTar = join(process.env.SystemRoot ?? String.raw`C:\Windows`, 'System32', 'tar.exe')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- SystemRoot 来自系统环境变量，仅探测系统自带 tar
   return existsSync(systemTar) ? systemTar : 'tar'
 }
 
@@ -117,14 +118,17 @@ async function stampValid(
   requiredFiles: readonly string[]
 ): Promise<boolean> {
   const stampPath = join(dir, STAMP_FILE)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- stampPath 由内部语音资源目录拼接
   if (!existsSync(stampPath)) {
     return false
   }
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 仅读取语音资源目录内的校验标记
     const parsed = JSON.parse(await readFile(stampPath, 'utf8')) as Partial<AssetStamp>
     if (parsed.sha256 !== expectedSha256) {
       return false
     }
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 校验语音资源目录内的必需文件
     return requiredFiles.every(file => existsSync(join(dir, file)))
   } catch {
     return false
@@ -191,6 +195,7 @@ async function downloadAndVerifyFile(
   await rm(partPath, { force: true })
   assertNotAborted(signal)
   const hash = createHash('sha256')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- partPath 位于受信任的下载工作目录
   const writer = createWriteStream(partPath)
   let earlyStreamError: Error | null = null
   const captureEarlyError = (error: Error): void => {
@@ -314,6 +319,7 @@ async function downloadAndVerifyFile(
     })
 
     assertNotAborted(signal)
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- partPath 位于受信任的下载工作目录
     const actualBytes = (await stat(partPath)).size
     if (expectedBytes > 0 && actualBytes !== expectedBytes) {
       throw new Error(`文件大小校验失败（期望 ${expectedBytes}，实际 ${actualBytes}）`)
@@ -324,6 +330,7 @@ async function downloadAndVerifyFile(
     }
     assertNotAborted(signal)
     await rm(destination, { force: true })
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 校验通过后把临时文件重命名到目标路径
     await rename(partPath, destination)
   } catch (error) {
     writer.destroy()
@@ -338,7 +345,9 @@ async function copyDirectoryContents(
   signal: AbortSignal
 ): Promise<void> {
   assertNotAborted(signal)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 目标目录由受信任的安装流程拼接
   await mkdir(targetDir, { recursive: true })
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- sourceDir 为下载解压后的工作目录
   const entries = await readdir(sourceDir, { withFileTypes: true })
   for (const entry of entries) {
     assertNotAborted(signal)
@@ -365,17 +374,21 @@ async function commitStagedDirectory(
   await copyDirectoryContents(sourceDir, readyDir, signal)
   assertNotAborted(signal)
   for (const fileName of requiredFiles) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 校验暂存目录内的模型必需文件
     if (!existsSync(join(readyDir, fileName))) {
       throw new Error(`模型文件缺失：${fileName}`)
     }
   }
   assertNotAborted(signal)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 写入暂存目录内的校验标记
   await writeFile(join(readyDir, STAMP_FILE), JSON.stringify(stamp, null, 2), 'utf8')
   assertNotAborted(signal)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- 目标目录由受信任的安装流程拼接
   await mkdir(dirname(targetDir), { recursive: true })
   await rm(targetDir, { recursive: true, force: true })
   try {
     assertNotAborted(signal)
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- 暂存目录校验完成后提交到目标路径
     await rename(readyDir, targetDir)
   } catch (error) {
     await rm(targetDir, { recursive: true, force: true }).catch(() => {})
@@ -387,6 +400,7 @@ async function findNestedDirectory(
   baseDir: string,
   targetFileName: string
 ): Promise<string | null> {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- baseDir 为受信任的解压工作目录
   const entries = await readdir(baseDir, { withFileTypes: true })
   if (entries.some(entry => entry.isFile() && entry.name === targetFileName)) {
     return baseDir
@@ -408,6 +422,7 @@ async function extractTarBz2(
   signal: AbortSignal
 ): Promise<void> {
   assertNotAborted(signal)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- destinationDir 为受信任的解压目标目录
   await mkdir(destinationDir, { recursive: true })
   try {
     await runFile(tarCommand(), ['-xf', archivePath, '-C', destinationDir], {
@@ -433,6 +448,7 @@ async function installRuntime(
   onProgress: (progress: LocalDownloadProgress) => void
 ): Promise<void> {
   const root = asrRootDir(userDataPath)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- root 位于 userData 下的语音资源目录
   await mkdir(root, { recursive: true })
   const workDir = await mkdtemp(join(root, '.runtime-'))
   try {
@@ -523,6 +539,7 @@ async function installModel(
       return
     }
     const stagingDir = join(workDir, 'files')
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- stagingDir 位于受信任的下载工作目录
     await mkdir(stagingDir, { recursive: true })
     let completed = 0
     for (const entry of spec.source.files) {

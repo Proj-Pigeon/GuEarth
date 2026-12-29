@@ -203,3 +203,23 @@ test('duration formatter and transcript merger produce expected output', () => {
   const seqIdx = hookSource.indexOf('startSeqRef.current += 1', stopIdx)
   assert.ok(stopIdx !== -1 && releaseIdx !== -1 && seqIdx !== -1 && releaseIdx < seqIdx)
 })
+
+test('voice sessions keep stale stop results and premature Enter submits from leaking across sessions', () => {
+  const hookSource = readFileSync(resolve('src/renderer/src/composables/useVoiceInput.ts'), 'utf8')
+  assert.match(hookSource, /const stopSeq = startSeqRef\.current/)
+  assert.match(hookSource, /await asr\.stopSession\([\s\S]*?if \(!ownsStop\(\)\)/)
+  assert.match(hookSource, /void asr\.cancelSession\(failedSessionId\)\.catch\(\(\) => \{\}\)/)
+  assert.match(
+    hookSource,
+    /if \(!committed && !partial && !committedRef\.current && !partialRef\.current\)/
+  )
+
+  const composerSource = readFileSync(
+    resolve('src/renderer/src/components/eoq/EoqComposer.tsx'),
+    'utf8'
+  )
+  assert.match(
+    composerSource,
+    /voice\.isBusy && event\.key === 'Enter' && !event\.shiftKey[\s\S]*?event\.preventDefault\(\)/
+  )
+})

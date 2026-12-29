@@ -102,6 +102,11 @@ export function EoqComposer({ commands }: EoqComposerProps) {
       if (event.nativeEvent.isComposing || event.keyCode === 229) {
         return
       }
+      if (voice.isBusy && event.key === 'Enter' && !event.shiftKey) {
+        // 语音会话进行中只插入转写文字，不自动发送
+        event.preventDefault()
+        return
+      }
       if (!commandMenuOpen || filteredCommands.length === 0) {
         return
       }
@@ -129,7 +134,7 @@ export function EoqComposer({ commands }: EoqComposerProps) {
         setCommandDismissed(true)
       }
     },
-    [activeCommand, aui, commandMenuOpen, filteredCommands.length, selectCommand]
+    [activeCommand, aui, commandMenuOpen, filteredCommands.length, selectCommand, voice.isBusy]
   )
 
   const modelProviders = useMemo(

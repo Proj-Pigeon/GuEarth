@@ -584,17 +584,14 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
           resolve(fallbackResult)
           return
         } catch (fallbackError) {
+          this.detachFinishAbort?.()
+          this.detachFinishAbort = undefined
+          this.recordedPcmChunks.length = 0
           if (fallbackError instanceof AsrProviderError && fallbackError.code === 'EMPTY_RESULT') {
-            this.detachFinishAbort?.()
-            this.detachFinishAbort = undefined
-            this.recordedPcmChunks.length = 0
             reject(fallbackError)
             return
           }
           if (this.finishDeadlineExceeded || fallbackSignal?.aborted) {
-            this.detachFinishAbort?.()
-            this.detachFinishAbort = undefined
-            this.recordedPcmChunks.length = 0
             reject(
               fallbackError instanceof AsrProviderError
                 ? fallbackError
@@ -602,6 +599,14 @@ class AliyunBailianRealtimeSession implements RealtimeAsrSession {
             )
             return
           }
+          const fallbackMessage =
+            fallbackError instanceof Error ? fallbackError.message : String(fallbackError)
+          reject(
+            fallbackError instanceof AsrProviderError
+              ? fallbackError
+              : new AsrProviderError('REQUEST_FAILED', `阿里云百炼识别失败：${fallbackMessage}`)
+          )
+          return
         }
       }
       this.detachFinishAbort?.()

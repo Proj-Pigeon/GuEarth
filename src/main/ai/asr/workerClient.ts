@@ -91,6 +91,7 @@ export class AsrWorkerClient {
     if (this.worker) {
       return this.worker
     }
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- workerPath 由打包目录或 __dirname 推导
     if (!this.workerFactory && !existsSync(this.workerPath)) {
       throw new Error('本地语音工作线程文件缺失，请重新构建应用')
     }

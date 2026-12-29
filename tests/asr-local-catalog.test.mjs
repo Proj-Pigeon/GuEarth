@@ -587,6 +587,49 @@ test('standalone ASR credential ID is isolated from ai-* provider keys and test 
   assert.equal(draftStandalone.apiKey, 'sk-draft-only')
 })
 
+test('standalone OpenAI-compatible endpoints run without a saved key while keyed protocols stay gated', () => {
+  const noStoredKeys = () => undefined
+  const keylessSettings = normalizeAiSettings({
+    asr: {
+      mode: 'cloud',
+      credentialSource: 'standalone',
+      protocol: 'openai-compatible',
+      baseUrl: 'http://127.0.0.1:8000/v1',
+      modelId: 'whisper-1',
+      realtimeStreaming: false
+    }
+  })
+  const resolved = resolvePersistedCloudConfig(keylessSettings, noStoredKeys)
+  assert.equal(resolved.protocol, 'openai-compatible')
+  assert.equal(resolved.baseUrl, 'http://127.0.0.1:8000/v1')
+  assert.equal(resolved.modelId, 'whisper-1')
+  assert.equal(resolved.apiKey, '')
+
+  const tested = resolveTestCloudConfig(
+    keylessSettings,
+    {
+      credentialSource: 'standalone',
+      reuseProviderId: '',
+      protocol: 'openai-compatible',
+      baseUrl: 'http://127.0.0.1:8000/v1/',
+      modelId: 'whisper-1',
+      realtimeStreaming: false
+    },
+    noStoredKeys
+  )
+  assert.equal(tested.apiKey, '')
+
+  for (const protocol of ['aliyun-bailian', 'deepseek-asr']) {
+    const gatedSettings = normalizeAiSettings({
+      asr: { mode: 'cloud', credentialSource: 'standalone', protocol, baseUrl: '', modelId: '' }
+    })
+    assert.throws(
+      () => resolvePersistedCloudConfig(gatedSettings, noStoredKeys),
+      /请先输入并保存语音 API Key/
+    )
+  }
+})
+
 test('AsrWorkerClient waits for in-flight unload and scopes exit errors to the exiting worker', async () => {
   class FakeWorker {
     constructor(onPost, onTerminate) {

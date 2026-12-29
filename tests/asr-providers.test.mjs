@@ -194,6 +194,38 @@ test('AliyunBailianAsrProvider falls back to HTTP when WebSocket fails', async (
   )
 })
 
+test('AliyunBailianAsrProvider surfaces the HTTP fallback error instead of the websocket failure', async () => {
+  const provider = new AliyunBailianAsrProvider({
+    id: 'aliyun-fallback-error',
+    apiKey: 'sk-test',
+    baseUrl: 'https://dashscope.aliyuncs.com/api/v1',
+    realtimeStreaming: true,
+    fetchImpl: async () => Response.json({ message: 'fallback rejected' }, { status: 500 }),
+    webSocketFactory: () => ({
+      send: () => {},
+      close: () => {},
+      onOpen: () => {},
+      onMessage: () => {},
+      onError: cb => queueMicrotask(cb),
+      onClose: () => {}
+    })
+  })
+
+  const session = provider.createRealtimeSession({
+    hotwords: [],
+    language: 'zh',
+    onTranscript: () => {}
+  })
+  session.appendPcm16(new Uint8Array(3200))
+  await assert.rejects(
+    session.finish(200),
+    error =>
+      error instanceof AsrProviderError &&
+      error.message.includes('HTTP 500') &&
+      error.message.includes('fallback rejected')
+  )
+})
+
 test('AliyunBailianAsrProvider finish deadline aborts stalled HTTP fallback body read', async () => {
   let bodyCanceled = false
   let fetchSignalAborted = false

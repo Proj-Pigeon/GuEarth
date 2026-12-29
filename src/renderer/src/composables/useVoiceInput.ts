@@ -193,6 +193,10 @@ export function useVoiceInput({
   }, [])
 
   const applyMergedTranscript = useCallback((committed: string, partial: string) => {
+    if (!committed && !partial && !committedRef.current && !partialRef.current) {
+      // 尚未识别到任何语音文字时忽略空快照，避免吞掉开始时保留的选区文本
+      return
+    }
     committedRef.current = committed
     partialRef.current = partial
     const current = getTextRef.current()
@@ -228,6 +232,8 @@ export function useVoiceInput({
     setPhase('finalizing')
     releaseCapture()
     startSeqRef.current += 1
+    const stopSeq = startSeqRef.current
+    const ownsStop = (): boolean => startSeqRef.current === stopSeq
     const asr = getAsrBridge()
     if (!sessionId || !asr) {
       finishUi()
@@ -244,13 +250,20 @@ export function useVoiceInput({
         }
       }
       const finalText = await asr.stopSession(sessionId, tailWav, voiceDetected)
+      if (!ownsStop()) {
+        return
+      }
       if (finalText.trim()) {
         applyMergedTranscript(finalText.trim(), '')
       }
     } catch (error) {
-      toast.error(ipcErrorMessage(error, '语音识别失败'))
+      if (ownsStop()) {
+        toast.error(ipcErrorMessage(error, '语音识别失败'))
+      }
     } finally {
-      finishUi()
+      if (ownsStop()) {
+        finishUi()
+      }
     }
   }, [applyMergedTranscript, finishUi, releaseCapture, toast])
 
@@ -281,8 +294,10 @@ export function useVoiceInput({
         }
         return
       }
+      const failedSessionId = sessionIdRef.current
       releaseCapture()
       startSeqRef.current += 1
+      void asr.cancelSession(failedSessionId).catch(() => {})
       finishUi()
       toast.error(event.message)
     })

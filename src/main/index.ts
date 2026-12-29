@@ -3541,9 +3541,9 @@ function isTrustedMainMediaUrl(url: string | undefined): boolean {
 function registerMainMediaPermissionHandlers(): void {
   session.defaultSession.setPermissionCheckHandler(
     (webContents, permission, requestingOrigin, details) =>
-      permission === 'media' &&
+      (permission === 'clipboard-sanitized-write' ||
+        (permission === 'media' && details.mediaType !== 'video')) &&
       webContents?.id === mainWindow?.webContents.id &&
-      details.mediaType !== 'video' &&
       isTrustedMainMediaUrl(details.requestingUrl ?? requestingOrigin)
   )
   session.defaultSession.setPermissionRequestHandler(
@@ -3552,8 +3552,7 @@ function registerMainMediaPermissionHandlers(): void {
       const audioOnly =
         mediaTypes === undefined || (mediaTypes.includes('audio') && !mediaTypes.includes('video'))
       const allowed =
-        permission === 'media' &&
-        audioOnly &&
+        (permission === 'clipboard-sanitized-write' || (permission === 'media' && audioOnly)) &&
         webContents?.id === mainWindow?.webContents.id &&
         isTrustedMainMediaUrl(webContents.getURL())
       callback(allowed)
