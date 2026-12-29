@@ -502,6 +502,7 @@ async function installModel(
   onProgress: (progress: LocalDownloadProgress) => void
 ): Promise<void> {
   const root = asrRootDir(userDataPath)
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- root 位于 userData 下的语音资源目录
   await mkdir(root, { recursive: true })
   const workDir = await mkdtemp(join(root, `.model-${spec.id}-`))
   const targetDir = asrModelDir(userDataPath, spec.id)
