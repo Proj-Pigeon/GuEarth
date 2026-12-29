@@ -166,7 +166,6 @@ function verifyBoundStandaloneKey(
 ): string {
   const bound = parseStandaloneCredential(readKey(ASR_STANDALONE_CREDENTIAL_ID))
   if (!bound) {
-    // OpenAI 兼容端点可能无需鉴权（如本机 Whisper 服务），未保存密钥时以空密钥访问
     if (protocol === 'openai-compatible') {
       return ''
     }

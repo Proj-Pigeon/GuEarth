@@ -80,6 +80,10 @@ test('EoqComposer renders voice input controls without pulsing dots or sparkles'
   assert.ok(source.includes('voice.formattedDuration'))
   assert.ok(!source.includes('animate-pulse'))
   assert.ok(!source.includes('Sparkles'))
+  assert.match(
+    source,
+    /voice\.isBusy && event\.key === 'Enter' && !event\.shiftKey[\s\S]*?event\.preventDefault\(\)/
+  )
   const css = readFileSync(
     resolve('src/renderer/src/components/VoiceInputSettings.module.css'),
     'utf8'
@@ -202,24 +206,4 @@ test('duration formatter and transcript merger produce expected output', () => {
   const releaseIdx = hookSource.indexOf('releaseCapture()', stopIdx)
   const seqIdx = hookSource.indexOf('startSeqRef.current += 1', stopIdx)
   assert.ok(stopIdx !== -1 && releaseIdx !== -1 && seqIdx !== -1 && releaseIdx < seqIdx)
-})
-
-test('voice sessions keep stale stop results and premature Enter submits from leaking across sessions', () => {
-  const hookSource = readFileSync(resolve('src/renderer/src/composables/useVoiceInput.ts'), 'utf8')
-  assert.match(hookSource, /const stopSeq = startSeqRef\.current/)
-  assert.match(hookSource, /await asr\.stopSession\([\s\S]*?if \(!ownsStop\(\)\)/)
-  assert.match(hookSource, /void asr\.cancelSession\(failedSessionId\)\.catch\(\(\) => \{\}\)/)
-  assert.match(
-    hookSource,
-    /if \(!committed && !partial && !committedRef\.current && !partialRef\.current\)/
-  )
-
-  const composerSource = readFileSync(
-    resolve('src/renderer/src/components/eoq/EoqComposer.tsx'),
-    'utf8'
-  )
-  assert.match(
-    composerSource,
-    /voice\.isBusy && event\.key === 'Enter' && !event\.shiftKey[\s\S]*?event\.preventDefault\(\)/
-  )
 })

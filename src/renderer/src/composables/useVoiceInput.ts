@@ -194,7 +194,6 @@ export function useVoiceInput({
 
   const applyMergedTranscript = useCallback((committed: string, partial: string) => {
     if (!committed && !partial && !committedRef.current && !partialRef.current) {
-      // 尚未识别到任何语音文字时忽略空快照，避免吞掉开始时保留的选区文本
       return
     }
     committedRef.current = committed

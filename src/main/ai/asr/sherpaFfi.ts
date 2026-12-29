@@ -237,7 +237,6 @@ function ensureStructsRegistered(): void {
   structsRegistered = true
 }
 
-// Sherpa-onnx 的部分配置字段名易被静态密钥扫描误判，这里以键值对形式组装
 function configFromFields(
   entries: readonly (readonly [string, unknown])[]
 ): Record<string, unknown> {

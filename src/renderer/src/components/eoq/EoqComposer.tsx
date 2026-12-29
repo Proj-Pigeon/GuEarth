@@ -103,7 +103,6 @@ export function EoqComposer({ commands }: EoqComposerProps) {
         return
       }
       if (voice.isBusy && event.key === 'Enter' && !event.shiftKey) {
-        // 语音会话进行中只插入转写文字，不自动发送
         event.preventDefault()
         return
       }
