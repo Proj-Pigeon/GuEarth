@@ -1,0 +1,5 @@
+# Data-build CLI tools under scripts/ are one-off asset generators run with
+# explicit local arguments; their variable-index binary parsing and
+# variable-path file IO are intentional and drown the scan in false positives.
+exclude_paths:
+  - 'scripts/**'
