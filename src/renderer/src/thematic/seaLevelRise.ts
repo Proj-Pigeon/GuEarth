@@ -101,6 +101,96 @@ export interface LandMaskSource {
   polygons: number[][][][]
 }
 
+// 长江口 OSM coastline 判定范围：西界 121.0 与 GSHHG 在江阴-徐六泾段无缝衔接
+// （该区段 GSHHG 沿两岸画、江面判水正确），东/南/北界落在开阔海域两侧判定一致。
+// 与 scripts/build-yangtze-coastline.mjs 的 BBOX 保持一致。
+export const YANGTZE_BBOX = { west: 121.0, east: 122.3, south: 30.7, north: 31.95 }
+
+export function inYangtzeBBox(lon: number, lat: number): boolean {
+  return (
+    lon >= YANGTZE_BBOX.west &&
+    lon <= YANGTZE_BBOX.east &&
+    lat >= YANGTZE_BBOX.south &&
+    lat <= YANGTZE_BBOX.north
+  )
+}
+
+export interface YangtzeCoastlineSource {
+  bbox: [number, number, number, number]
+  lines: number[][][]
+}
+
+const YANGTZE_LAT_BUCKET_DEG = 0.05
+
+// odd-even 射线判定：海岸线是水陆边界网络，闭合环与被数据裁剪截断的开放链
+// 在数学上等价（向东射线穿越边界次数的奇偶性给出陆/水）。OSM 的 coastline
+// 在长三角能精确表达长江口内部水道（南支/北港/南港），而 GSHHG 会把河口
+// 整体闭合为陆。按纬度分桶索引以加速判定（射线只与跨越该纬度的段相交）。
+export function buildYangtzeCoastMask(
+  document: YangtzeCoastlineSource
+): LandMaskPredicate | null {
+  const [west, south, east, north] = document.bbox
+  if (
+    ![west, south, east, north].every(value => Number.isFinite(value)) ||
+    west >= east ||
+    south >= north
+  ) {
+    return null
+  }
+  const buckets = new Map<number, [number, number][][]>()
+  const bucketCount = Math.max(1, Math.ceil((north - south) / YANGTZE_LAT_BUCKET_DEG))
+  for (const line of document.lines) {
+    if (!Array.isArray(line) || line.length < 2) {
+      continue
+    }
+    for (let index = 1; index < line.length; index += 1) {
+      const previous = line[index - 1]
+      const current = line[index]
+      const segment: [number, number][] = [
+        [previous[0], previous[1]],
+        [current[0], current[1]]
+      ]
+      const minLat = Math.min(segment[0][1], segment[1][1])
+      const maxLat = Math.max(segment[0][1], segment[1][1])
+      // 登记进纬度范围相交的所有桶：查询时射线只可能命中该纬度所在桶内的段
+      const firstBucket = Math.max(0, Math.floor((minLat - south) / YANGTZE_LAT_BUCKET_DEG))
+      const lastBucket = Math.min(
+        bucketCount - 1,
+        Math.floor((maxLat - south) / YANGTZE_LAT_BUCKET_DEG)
+      )
+      for (let bucket = firstBucket; bucket <= lastBucket; bucket += 1) {
+        const list = buckets.get(bucket) ?? []
+        list.push(segment)
+        buckets.set(bucket, list)
+      }
+    }
+  }
+  if (buckets.size === 0) {
+    return null
+  }
+  return (lon: number, lat: number): boolean => {
+    if (lon < west || lon > east || lat < south || lat > north) {
+      return false
+    }
+    const bucket = Math.max(0, Math.min(bucketCount - 1, Math.floor((lat - south) / YANGTZE_LAT_BUCKET_DEG)))
+    const segments = buckets.get(bucket)
+    if (!segments || segments.length === 0) {
+      return false
+    }
+    let inside = false
+    for (const [[x1, y1], [x2, y2]] of segments) {
+      if (y1 > lat === y2 > lat) {
+        continue
+      }
+      const crossingLon = x1 + ((lat - y1) * (x2 - x1)) / (y2 - y1)
+      if (lon < crossingLon) {
+        inside = !inside
+      }
+    }
+    return inside
+  }
+}
+
 interface MaskedPolygon {
   outer: number[][]
   holes: number[][][]
@@ -194,12 +284,16 @@ export type SeaSamplingStatus = 'idle' | 'sampling' | 'ready' | 'terrain-require
 export interface SeaLevelState {
   version: number
   landMask: LandMaskPredicate | null
+  highResLandMask: LandMaskPredicate | null
+  yangtzeLandMask: LandMaskPredicate | null
   samplingStatus: SeaSamplingStatus
   sampledCoverage: number
 }
 
 export interface SeaLevelActions {
   setLandMask: (mask: LandMaskPredicate | null) => void
+  setHighResLandMask: (mask: LandMaskPredicate | null) => void
+  setYangtzeLandMask: (mask: LandMaskPredicate | null) => void
   setSamplingStatus: (status: SeaSamplingStatus) => void
   bumpVersion: () => void
 }
@@ -222,6 +316,8 @@ export function createInitialSeaLevelState(): SeaLevelState {
   return {
     version: 0,
     landMask: null,
+    highResLandMask: null,
+    yangtzeLandMask: null,
     samplingStatus: 'idle',
     sampledCoverage: 0
   }
@@ -232,6 +328,12 @@ export const useSeaLevelStore = create<SeaLevelStore>()(
     ...createInitialSeaLevelState(),
     setLandMask(mask: LandMaskPredicate | null): void {
       set({ landMask: mask })
+    },
+    setHighResLandMask(mask: LandMaskPredicate | null): void {
+      set({ highResLandMask: mask })
+    },
+    setYangtzeLandMask(mask: LandMaskPredicate | null): void {
+      set({ yangtzeLandMask: mask })
     },
     setSamplingStatus(status: SeaSamplingStatus): void {
       set({ samplingStatus: status })
@@ -272,6 +374,14 @@ export function setLandMask(mask: LandMaskPredicate | null): void {
   useSeaLevelStore.getState().setLandMask(mask)
 }
 
+export function setHighResLandMask(mask: LandMaskPredicate | null): void {
+  useSeaLevelStore.getState().setHighResLandMask(mask)
+}
+
+export function setYangtzeLandMask(mask: LandMaskPredicate | null): void {
+  useSeaLevelStore.getState().setYangtzeLandMask(mask)
+}
+
 export const seaSamplingStatus = {
   get value(): SeaSamplingStatus {
     return useSeaLevelStore.getState().samplingStatus
@@ -294,11 +404,26 @@ export const sampledCoverage = {
 export const FALLBACK_LAND_HEIGHT = 0.05
 
 export function isLandCell(lon: number, lat: number, height: number): boolean {
+  // 长江口 OSM coastline 判定优先：GSHHG 会把长江口内部水道（南支/北港/南港）
+  // 整体闭合为陆，只有 OSM 边界线能精确区分江面与岛屿（issue #128）
+  const yangtze = useSeaLevelStore.getState().yangtzeLandMask
+  if (yangtze && inYangtzeBBox(lon, lat)) {
+    return yangtze(lon, lat)
+  }
+  const highRes = useSeaLevelStore.getState().highResLandMask
+  if (highRes) {
+    return highRes(lon, lat)
+  }
   const mask = useSeaLevelStore.getState().landMask
   if (mask?.(lon, lat)) {
     return true
   }
   return height > FALLBACK_LAND_HEIGHT
+}
+
+export function resetSeaLevelHeights(): void {
+  heightCache.clear()
+  useSeaLevelStore.getState().bumpVersion()
 }
 
 export function recordSamples(points: [number, number][], heights: number[]): void {
@@ -347,6 +472,113 @@ export function cellAreaKm2(zone: CoastalZone, lat: number): number {
   return widthKm * heightKm
 }
 
+export const SUBGRID_SIZE = 3
+
+export function cellDimensions(zone: CoastalZone): { widthLon: number; widthLat: number } {
+  const columns = Math.max(1, Math.round((zone.east - zone.west) / zone.step))
+  const rows = Math.max(1, Math.round((zone.north - zone.south) / zone.step))
+  return {
+    widthLon: (zone.east - zone.west) / columns,
+    widthLat: (zone.north - zone.south) / rows
+  }
+}
+
+export function subgridPointsOf(
+  zone: CoastalZone,
+  cellLon: number,
+  cellLat: number
+): [number, number][] {
+  const { widthLon, widthLat } = cellDimensions(zone)
+  const points: [number, number][] = []
+  for (let row = 0; row < SUBGRID_SIZE; row += 1) {
+    for (let column = 0; column < SUBGRID_SIZE; column += 1) {
+      points.push([
+        Number(
+          (
+            cellLon +
+            (column - (SUBGRID_SIZE - 1) / 2) * (widthLon / SUBGRID_SIZE)
+          ).toFixed(4)
+        ),
+        Number(
+          (
+            cellLat +
+            (row - (SUBGRID_SIZE - 1) / 2) * (widthLat / SUBGRID_SIZE)
+          ).toFixed(4)
+        )
+      ])
+    }
+  }
+  return points
+}
+
+const NEIGHBOR_OFFSETS: [number, number][] = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1]
+]
+
+export function boundaryBandCellKeys(rise: number): Set<string> {
+  const band = new Set<string>()
+  for (const zone of coastalZones) {
+    const columns = Math.max(1, Math.round((zone.east - zone.west) / zone.step))
+    const rows = Math.max(1, Math.round((zone.north - zone.south) / zone.step))
+    const points = gridPointsOf(zone)
+    const floodedAt = (row: number, col: number): boolean | null => {
+      if (row < 0 || row >= rows || col < 0 || col >= columns) {
+        return null
+      }
+      const [lon, lat] = points[row * columns + col]
+      const height = heightCache.get(cacheKeyOf(lon, lat))
+      if (height === undefined) {
+        return null
+      }
+      return isLandCell(lon, lat, height) && isInundated(height, rise)
+    }
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < columns; col += 1) {
+        if (floodedAt(row, col) === null) {
+          continue
+        }
+        const hasFloodedNeighbor = NEIGHBOR_OFFSETS.some(
+          ([dRow, dCol]) => floodedAt(row + dRow, col + dCol) === true
+        )
+        const hasUnfloodedNeighbor = NEIGHBOR_OFFSETS.some(
+          ([dRow, dCol]) => floodedAt(row + dRow, col + dCol) === false
+        )
+        if (hasFloodedNeighbor && hasUnfloodedNeighbor) {
+          const [lon, lat] = points[row * columns + col]
+          band.add(cacheKeyOf(lon, lat))
+        }
+      }
+    }
+  }
+  return band
+}
+
+export function subgridSamplingTargets(rises: readonly number[]): [number, number][] {
+  const band = new Set<string>()
+  for (const rise of rises) {
+    for (const key of boundaryBandCellKeys(rise)) {
+      band.add(key)
+    }
+  }
+  const targets: [number, number][] = []
+  for (const zone of coastalZones) {
+    for (const [lon, lat] of gridPointsOf(zone)) {
+      if (!band.has(cacheKeyOf(lon, lat))) {
+        continue
+      }
+      for (const [sLon, sLat] of subgridPointsOf(zone, lon, lat)) {
+        if (!heightCache.has(cacheKeyOf(sLon, sLat))) {
+          targets.push([sLon, sLat])
+        }
+      }
+    }
+  }
+  return targets
+}
+
 export const LAND_HEIGHT_EPSILON = -0.2
 
 export function isInundated(height: number, rise: number): boolean {
@@ -361,6 +593,7 @@ export interface ZoneInundation {
 }
 
 export function inundationByZone(rise: number): ZoneInundation[] {
+  const band = boundaryBandCellKeys(rise)
   const results: ZoneInundation[] = []
   for (const zone of coastalZones) {
     let sampled = 0
@@ -372,13 +605,35 @@ export function inundationByZone(rise: number): ZoneInundation[] {
         continue
       }
       sampled += 1
-      if (!isLandCell(lon, lat, height)) {
+      if (!isLandCell(lon, lat, height) || !isInundated(height, rise)) {
         continue
       }
-      if (isInundated(height, rise)) {
-        floodedCells += 1
-        areaKm2 += cellAreaKm2(zone, lat)
+      const key = cacheKeyOf(lon, lat)
+      if (band.has(key)) {
+        const subPoints = subgridPointsOf(zone, lon, lat)
+        const subCacheKeys = subPoints.map(([sLon, sLat]) => cacheKeyOf(sLon, sLat))
+        if (subCacheKeys.every(subKey => heightCache.has(subKey))) {
+          let floodedSubCells = 0
+          for (let index = 0; index < subPoints.length; index += 1) {
+            const subHeight = heightCache.get(subCacheKeys[index])
+            const [sLon, sLat] = subPoints[index]
+            if (
+              subHeight !== undefined &&
+              isLandCell(sLon, sLat, subHeight) &&
+              isInundated(subHeight, rise)
+            ) {
+              floodedSubCells += 1
+              areaKm2 += cellAreaKm2(zone, sLat) / (SUBGRID_SIZE * SUBGRID_SIZE)
+            }
+          }
+          if (floodedSubCells > 0) {
+            floodedCells += 1
+          }
+          continue
+        }
       }
+      floodedCells += 1
+      areaKm2 += cellAreaKm2(zone, lat)
     }
     results.push({ zone, sampled, floodedCells, areaKm2: Math.round(areaKm2) })
   }

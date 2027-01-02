@@ -25,5 +25,7 @@ License texts are located in `resources/licenses/`.
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) — MIT
 - [Koffi](https://github.com/Koromix/koffi) — MIT
 - [GeographicLib](https://github.com/geographiclib/geographiclib-js) — MIT
+- [GSHHG](https://www.soest.hawaii.edu/pwessel/gshhg/) — LGPL-3.0-or-later (data subset, `resources/geo/gshhg-land-eastasia.geojson`; Wessel & Smith, 1996, J. Geophys. Res., 101, 8741-8743)
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) — Open Database License (ODbL) (data subset, `resources/geo/yangtze-coastline.geojson`; © OpenStreetMap contributors)
 - [Electron](https://github.com/electron/electron) — MIT
 - [Chromium](https://www.chromium.org/) — BSD-style / Third-Party Licenses

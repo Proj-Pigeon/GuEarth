@@ -4,9 +4,18 @@ import { join } from 'node:path'
 import { net } from 'electron'
 
 import provincesAssetPath from '../../resources/geo/china-provinces.geojson?asset'
+import highResLandAssetPath from '../../resources/geo/gshhg-land-eastasia.geojson?asset'
+import yangtzeCoastlineAssetPath from '../../resources/geo/yangtze-coastline.geojson?asset'
 import { DEFAULT_MIRROR_ENDPOINT, mirrorEarthquakesUrl } from '../common/tileMirror'
 import type { MirrorEndpointId } from '../common/tileMirror'
-import type { EarthquakeFeed, ProvinceFeature, ProvinceGeoDocument } from '../preload'
+import type {
+  EarthquakeFeed,
+  HighResLandFeature,
+  HighResLandGeoDocument,
+  ProvinceFeature,
+  ProvinceGeoDocument,
+  YangtzeCoastlineDocument
+} from '../preload'
 import { gcj02ToWgs84 } from './geo/gcj02'
 import { writeJson } from './jsonStore'
 
@@ -17,6 +26,8 @@ const FETCH_TIMEOUT_MS = 15_000
 let earthquakesPath = ''
 let datasetMirrorEndpoint: MirrorEndpointId | null = null
 let provinceGeometry: ProvinceGeoDocument | null = null
+let highResLandGeometry: HighResLandGeoDocument | null = null
+let yangtzeCoastlineGeometry: YangtzeCoastlineDocument | null = null
 
 export function setDatasetMirrorEndpoint(endpoint: MirrorEndpointId | null): void {
   datasetMirrorEndpoint = endpoint
@@ -148,7 +159,17 @@ function toLatLngPair(value: unknown): [number, number] | null {
   return [longitude, latitude]
 }
 
-function normalizePolygons(geometry: unknown): number[][][][] {
+function normalizePolygons(
+  geometry: unknown,
+  transform: (lon: number, lat: number) => [number, number]
+): number[][][][]
+function normalizePolygons(geometry: unknown): number[][][][]
+function normalizePolygons(
+  geometry: unknown,
+  transform?: (lon: number, lat: number) => [number, number]
+): number[][][][] {
+  const toPosition =
+    transform ?? ((lon: number, lat: number): [number, number] => [lon, lat])
   if (!isRecord(geometry) || !Array.isArray(geometry.coordinates)) {
     return []
   }
@@ -165,7 +186,7 @@ function normalizePolygons(geometry: unknown): number[][][][] {
     }
     const rings = set
       .filter((ring): ring is number[][] => Array.isArray(ring) && ring.length >= 3)
-      .map(ring => ring.map(point => gcj02ToWgs84(point[0], point[1])))
+      .map(ring => ring.map(point => toPosition(point[0], point[1])))
     if (rings.length > 0) {
       polygons.push(rings)
     }
@@ -189,7 +210,7 @@ function normalizeProvinceFeatures(json: unknown): ProvinceFeature[] {
       continue
     }
     const centroid = toLatLngPair(feature.properties.centroid) ?? center
-    const polygons = normalizePolygons(feature.geometry)
+    const polygons = normalizePolygons(feature.geometry, gcj02ToWgs84)
     if (polygons.length === 0) {
       continue
     }
@@ -219,4 +240,85 @@ export function loadProvinceGeometry(): ProvinceGeoDocument {
     throw error instanceof Error ? error : new Error(String(error))
   }
   return provinceGeometry
+}
+
+// GSHHG 陆地多边形（WGS84 原始坐标，不做 GCJ-02 转换）
+export function loadHighResLandGeometry(): HighResLandGeoDocument {
+  if (highResLandGeometry) {
+    return highResLandGeometry
+  }
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(highResLandAssetPath, 'utf8'))
+    if (!isRecord(parsed) || !Array.isArray(parsed.features) || parsed.features.length === 0) {
+      throw new Error('高精度陆地掩膜数据为空')
+    }
+    const features: HighResLandFeature[] = []
+    for (const feature of parsed.features) {
+      if (!isRecord(feature)) {
+        continue
+      }
+      const name = isRecord(feature.properties) ? feature.properties.name : undefined
+      const polygons = normalizePolygons(feature.geometry)
+      if (polygons.length === 0) {
+        continue
+      }
+      features.push({ name: typeof name === 'string' && name ? name : 'land', polygons })
+    }
+    if (features.length === 0) {
+      throw new Error('高精度陆地掩膜数据无有效多边形')
+    }
+    highResLandGeometry = { features }
+  } catch (error) {
+    throw error instanceof Error ? error : new Error(String(error))
+  }
+  return highResLandGeometry
+}
+
+// OSM coastline 长江口边界线（WGS84 原始坐标，不做 GCJ-02 转换）
+export function loadYangtzeCoastlineGeometry(): YangtzeCoastlineDocument {
+  if (yangtzeCoastlineGeometry) {
+    return yangtzeCoastlineGeometry
+  }
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(yangtzeCoastlineAssetPath, 'utf8'))
+    if (!isRecord(parsed) || !Array.isArray(parsed.bbox) || parsed.bbox.length !== 4) {
+      throw new Error('长江口边界数据 bbox 无效')
+    }
+    const bbox = parsed.bbox
+    if (
+      bbox.some(value => typeof value !== 'number' || !Number.isFinite(value)) ||
+      !Array.isArray(parsed.features) ||
+      parsed.features.length === 0
+    ) {
+      throw new Error('长江口边界数据无效')
+    }
+    const lines: number[][][] = []
+    for (const line of parsed.features) {
+      if (!Array.isArray(line) || line.length < 2) {
+        continue
+      }
+      const points: number[][] = []
+      for (const point of line) {
+        if (!Array.isArray(point) || point.length < 2) {
+          continue
+        }
+        const [longitude, latitude] = point
+        if (typeof longitude !== 'number' || typeof latitude !== 'number') {
+          continue
+        }
+        points.push([longitude, latitude])
+      }
+      if (points.length >= 2) {
+        lines.push(points)
+      }
+    }
+    if (lines.length === 0) {
+      throw new Error('长江口边界数据无有效线段')
+    }
+    const [west, south, east, north] = bbox as number[]
+    yangtzeCoastlineGeometry = { bbox: [west, south, east, north], lines }
+  } catch (error) {
+    throw error instanceof Error ? error : new Error(String(error))
+  }
+  return yangtzeCoastlineGeometry
 }

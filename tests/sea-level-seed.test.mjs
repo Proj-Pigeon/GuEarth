@@ -61,16 +61,26 @@ test('the offscreen recorder seeds heights and resolves the land mask before rec
   )
   assert.match(offscreenSource, /await prepareSeaLevel\(script\)/)
   assert.match(offscreenSource, /reportNotice\(`淹没模拟地形采样失败/)
-  assert.match(samplingSource, /await ensureLandMask\(\)\r?\n\s+if \(allPointsCached\(\)\)/)
+  assert.match(
+    samplingSource,
+    /await Promise\.all\(\[ensureLandMask\(\), ensureHighResLandMask\(\), ensureYangtzeMask\(\)\]\)\r?\n\s+if \(allPointsCached\(\)\)/
+  )
 })
 
 test('one shared promise owns the land mask and the cache check so concurrent callers reuse it', () => {
   const assignIndex = samplingSource.indexOf('samplePromise ??=')
-  const maskIndex = samplingSource.indexOf('await ensureLandMask()')
+  const maskIndex = samplingSource.indexOf('await Promise.all([ensureLandMask()')
   const cacheIndex = samplingSource.indexOf('if (allPointsCached())')
   assert.ok(assignIndex !== -1 && maskIndex > assignIndex && cacheIndex > maskIndex)
   assert.ok(samplingSource.includes('})().finally(() => {'))
   assert.ok(samplingSource.includes('samplePromise = undefined'))
   assert.ok(!samplingSource.includes('if (samplePromise) return samplePromise'))
   assert.ok(!samplingSource.includes('await samplePromise'))
+})
+
+test('sampling never seeds coarse loaded-tile heights and validates the terrain provider', () => {
+  // issue #128：catch 路径不再把 globe.getHeight 粗层高程永久落库
+  assert.ok(!samplingSource.includes('loadedHeights()'))
+  assert.match(samplingSource, /viewer\.terrainProvider !== terrainProvider/)
+  assert.match(samplingSource, /return 'failed'/)
 })

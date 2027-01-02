@@ -52,6 +52,7 @@ import {
 import type { MirrorEndpointId } from '../../../common/tileMirror'
 import type { PlaceSuggestion, TileMirrorStatus } from '../../../preload'
 import { flightArrivalAllowed, flightPointerIsSteering } from '../lib/flightFraming'
+import { resetSeaLevelHeights } from '../thematic/seaLevelRise'
 import { createBasemapCompanionProviders, createBasemapImageryProvider } from './basemapImagery'
 import type { BasemapCompanionKind } from './basemapImagery'
 import { createPolarCaps } from './polarCaps'
@@ -406,6 +407,7 @@ function createCesiumViewerController(
       cancelTransectFlight()
     }
     currentViewer.terrainProvider = terrain
+    resetSeaLevelHeights()
     currentViewer.scene.requestRender()
     if (polarCaps) {
       currentViewer.scene.primitives.remove(polarCaps)

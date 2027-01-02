@@ -34,6 +34,8 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
 
   const sampleVersion = useSeaLevelStore(state => state.version)
   const landMask = useSeaLevelStore(state => state.landMask)
+  const highResLandMask = useSeaLevelStore(state => state.highResLandMask)
+  const yangtzeLandMask = useSeaLevelStore(state => state.yangtzeLandMask)
   const samplingStatus = useSeaLevelStore(state => state.samplingStatus)
 
   const flyingRef = useRef(false)
@@ -41,15 +43,17 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
   const stats = useMemo(() => {
     void sampleVersion
     void landMask
+    void highResLandMask
+    void yangtzeLandMask
     return inundationByZone(rise)
-  }, [rise, sampleVersion, landMask])
+  }, [rise, sampleVersion, landMask, highResLandMask, yangtzeLandMask])
 
   const totalArea = useMemo(() => stats.reduce((sum, item) => sum + item.areaKm2, 0), [stats])
   const sampledReady = samplingStatus === 'ready'
   const hasSamples = stats.some(item => item.sampled > 0)
   const sampledCount = stats.reduce((sum, item) => sum + item.sampled, 0)
   const partialSamples = sampledReady && sampledCount < totalGridCellCount
-  const maskFallback = sampledReady && landMask === null
+  const maskFallback = sampledReady && highResLandMask === null && landMask === null
 
   const categories = useMemo(() => stats.map(item => item.zone.name.split('（')[0]), [stats])
   const series = useMemo<BarSeries[]>(

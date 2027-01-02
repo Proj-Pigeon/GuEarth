@@ -53,7 +53,9 @@ import {
 import type { PressureBeltSpec, WindBeltSpec } from '@renderer/thematic/pressureBelts'
 import { beltLabel, beltLabelPosition, beltOpacity, beltRing } from '@renderer/thematic/rainBelt'
 import {
+  boundaryBandCellKeys,
   cacheKeyOf,
+  cellDimensions,
   coastalZones,
   gridPointsOf,
   heightCache,
@@ -61,6 +63,8 @@ import {
   isInundated,
   scenarioSummary,
   SEA_COLOR,
+  SUBGRID_SIZE,
+  subgridPointsOf,
   useSeaLevelStore
 } from '@renderer/thematic/seaLevelRise'
 import { subsolarPointDeg } from '@renderer/thematic/solarMath'
@@ -1705,6 +1709,37 @@ function attachThematicLayers(
     }
   }
 
+  function addInundationPolygon(
+    dataSource: Cesium.CustomDataSource,
+    properties: Cesium.PropertyBag,
+    color: Cesium.Color,
+    lon: number,
+    lat: number,
+    halfLon: number,
+    halfLat: number
+  ): void {
+    dataSource.entities.add({
+      properties,
+      polygon: {
+        hierarchy: new Cesium.PolygonHierarchy(
+          Cesium.Cartesian3.fromDegreesArray([
+            lon - halfLon,
+            lat - halfLat,
+            lon + halfLon,
+            lat - halfLat,
+            lon + halfLon,
+            lat + halfLat,
+            lon - halfLon,
+            lat + halfLat
+          ])
+        ),
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        classificationType: Cesium.ClassificationType.TERRAIN,
+        material: color.withAlpha(0.5)
+      }
+    })
+  }
+
   function buildSeaLevelRise(dataSource: Cesium.CustomDataSource): void {
     void addInundationCells(dataSource)
   }
@@ -1750,32 +1785,40 @@ function attachThematicLayers(
       summary: scenarioSummary(rise)
     })
     buildEntities(dataSource, () => {
+      const band = boundaryBandCellKeys(rise)
       for (const zone of coastalZones) {
+        const { widthLon, widthLat } = cellDimensions(zone)
         for (const [lon, lat] of gridPointsOf(zone)) {
           const height = heightCache.get(cacheKeyOf(lon, lat))
           if (height === undefined || !isLandCell(lon, lat, height) || !isInundated(height, rise)) {
             continue
           }
-          const half = zone.step / 2
-          dataSource.entities.add({
-            properties,
-            polygon: {
-              hierarchy: new Cesium.PolygonHierarchy(
-                Cesium.Cartesian3.fromDegreesArray([
-                  lon - half,
-                  lat - half,
-                  lon + half,
-                  lat - half,
-                  lon + half,
-                  lat + half,
-                  lon - half,
-                  lat + half
-                ])
-              ),
-              height: rise,
-              material: color.withAlpha(0.5)
+          if (band.has(cacheKeyOf(lon, lat))) {
+            const subPoints = subgridPointsOf(zone, lon, lat)
+            if (subPoints.every(([sLon, sLat]) => heightCache.has(cacheKeyOf(sLon, sLat)))) {
+              for (const [sLon, sLat] of subPoints) {
+                const subHeight = heightCache.get(cacheKeyOf(sLon, sLat))
+                if (
+                  subHeight === undefined ||
+                  !isLandCell(sLon, sLat, subHeight) ||
+                  !isInundated(subHeight, rise)
+                ) {
+                  continue
+                }
+                addInundationPolygon(
+                  dataSource,
+                  properties,
+                  color,
+                  sLon,
+                  sLat,
+                  widthLon / 2 / SUBGRID_SIZE,
+                  widthLat / 2 / SUBGRID_SIZE
+                )
+              }
+              continue
             }
-          })
+          }
+          addInundationPolygon(dataSource, properties, color, lon, lat, widthLon / 2, widthLat / 2)
         }
       }
       for (const zone of coastalZones) {
