@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import * as Cesium from 'cesium'
 import { test } from 'vite-plus/test'
 
 import {
@@ -11,12 +12,16 @@ import {
   coastalZones,
   gridPointsOf,
   heightCache,
+  recordSamples,
   resetSeaLevelStore,
+  SEA_LEVEL_SCENARIOS,
   seaLevelGridPoints,
+  seaSamplingStatus,
   seedSampleHeights,
   setHighResLandMask,
   setLandMask,
-  setYangtzeLandMask
+  setYangtzeLandMask,
+  subgridSamplingTargets
 } from '../src/renderer/src/thematic/seaLevelRise.ts'
 
 const terrainSamplingStubUrl = `data:text/javascript,${encodeURIComponent(`
@@ -119,24 +124,25 @@ test('one shared promise owns the sampling flow so concurrent callers reuse it',
   assert.ok(!samplingSource.includes('await samplePromise'))
 })
 
-test('main-grid sampling discards results and fails when the terrain provider switches', async () => {
+test('main-grid sampling discards stale results and resamples when the terrain provider switches', async () => {
   resetSeaLevelStore()
   setLandMask(() => true)
   setHighResLandMask(() => true)
   setYangtzeLandMask(() => true)
-  let release
-  let started
-  const startedPromise = new Promise(resolveStarted => {
-    started = resolveStarted
-  })
-  const sampledProviders = []
+  const calls = []
   globalThis.__seaLevelTerrainSampling = {
     sample(provider, cartographics) {
-      sampledProviders.push(provider)
       return new Promise(resolveSamples => {
-        release = () => resolveSamples(cartographics.map(() => ({ height: 5 })))
-        started()
+        calls.push({
+          provider,
+          release: height => resolveSamples(cartographics.map(() => ({ height })))
+        })
       })
+    }
+  }
+  const waitForCalls = async count => {
+    while (calls.length < count) {
+      await new Promise(resolveWait => setTimeout(resolveWait, 0))
     }
   }
   const originalProvider = { id: 'original' }
@@ -150,15 +156,56 @@ test('main-grid sampling discards results and fails when the terrain provider sw
     }
   }
   const pending = ensureSeaLevelSamples(viewer)
-  await startedPromise
+  await waitForCalls(1)
   viewer.terrainProvider = replacementProvider
   viewer.scene.terrainProvider = replacementProvider
-  release()
+  calls[0].release(5)
+  await waitForCalls(2)
+  calls[1].release(7)
   const outcome = await pending
-  assert.notEqual(outcome, 'ready')
-  assert.equal(outcome, 'failed')
-  assert.equal(heightCache.size, 0)
-  assert.deepEqual(sampledProviders, [originalProvider])
+  assert.equal(outcome, 'ready')
+  assert.equal(seaSamplingStatus.value, 'ready')
+  assert.deepEqual(
+    calls.map(call => call.provider),
+    [originalProvider, replacementProvider]
+  )
+  const points = seaLevelGridPoints()
+  assert.equal(heightCache.size, points.length)
+  assert.ok(points.every(([lon, lat]) => heightCache.get(cacheKeyOf(lon, lat)) === 7))
+  resetSeaLevelStore()
+})
+
+test('complete main grid with ellipsoid terrain resolves ready without subgrid sampling', async () => {
+  resetSeaLevelStore()
+  setLandMask(() => true)
+  setHighResLandMask(() => true)
+  setYangtzeLandMask(() => true)
+  const points = seaLevelGridPoints()
+  recordSamples(
+    points,
+    points.map((_, index) => (index < points.length / 2 ? 0.5 : 8))
+  )
+  assert.ok(subgridSamplingTargets(SEA_LEVEL_SCENARIOS).length > 0)
+  const sampledProviders = []
+  globalThis.__seaLevelTerrainSampling = {
+    sample(provider, cartographics) {
+      sampledProviders.push(provider)
+      return Promise.resolve(cartographics.map(() => ({ height: 0 })))
+    }
+  }
+  const ellipsoid = new Cesium.EllipsoidTerrainProvider()
+  const viewer = {
+    terrainProvider: ellipsoid,
+    isDestroyed: () => false,
+    scene: {
+      terrainProvider: ellipsoid,
+      globe: { getHeight: () => undefined }
+    }
+  }
+  const outcome = await ensureSeaLevelSamples(viewer)
+  assert.equal(outcome, 'ready')
+  assert.equal(seaSamplingStatus.value, 'ready')
+  assert.deepEqual(sampledProviders, [])
   resetSeaLevelStore()
 })
 
@@ -183,10 +230,11 @@ test('subgrid targets are reseeded even when the main grid is already cached', (
 })
 
 test('subgrid targets are recomputed after main-grid sampling writes heights', () => {
-  const recordIndex = samplingSource.indexOf(
-    'recordSamples(\n          points,\n          sampled.map(sample => sample.height ?? Number.NaN)\n        )'
+  const recordMatch = samplingSource.match(
+    /recordSamples\(\s*points,\s*sampled\.map\(sample => sample\.height \?\? Number\.NaN\)\s*\)/
   )
-  assert.ok(recordIndex !== -1, 'main-grid samples must be recorded')
+  assert.ok(recordMatch, 'main-grid samples must be recorded')
+  const recordIndex = recordMatch.index
   const targetsIndex = samplingSource.indexOf(
     'const subgridTargets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)'
   )

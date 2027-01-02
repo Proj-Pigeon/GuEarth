@@ -94,62 +94,74 @@ export function ensureYangtzeMask(): Promise<boolean> {
 
 export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleOutcome> {
   samplePromise ??= (async (): Promise<SeaSampleOutcome> => {
-    await Promise.all([ensureLandMask(), ensureHighResLandMask(), ensureYangtzeMask()])
-    const mainComplete = allPointsCached()
-    if (mainComplete && subgridSamplingTargets(SEA_LEVEL_SCENARIOS).length === 0) {
-      seaSamplingStatus.value = 'ready'
-      return 'ready'
-    }
-    seaSamplingStatus.value = 'sampling'
-    if (viewer.isDestroyed()) {
-      seaSamplingStatus.value = 'idle'
-      return 'failed'
-    }
-    if (viewer.scene.terrainProvider instanceof Cesium.EllipsoidTerrainProvider) {
-      seaSamplingStatus.value = 'terrain-required'
-      return 'terrain-required'
-    }
-    const terrainProvider = viewer.terrainProvider
-    if (!mainComplete) {
-      const points = coastalZones.flatMap(zone => gridPointsOf(zone))
-      const cartographics = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
-      try {
-        const sampled = await sampleTerrainHeights(terrainProvider, cartographics, {
-          maxLevel: SEA_SAMPLE_MAX_LEVEL,
-          deadlineMs: SEA_SAMPLE_DEADLINE_MS,
-          loadedHeight: cartographic =>
-            viewer.isDestroyed() ? undefined : viewer.scene.globe.getHeight(cartographic)
-        })
-        if (viewer.isDestroyed() || viewer.terrainProvider !== terrainProvider) {
+    for (;;) {
+      await Promise.all([ensureLandMask(), ensureHighResLandMask(), ensureYangtzeMask()])
+      const mainComplete = allPointsCached()
+      if (mainComplete && subgridSamplingTargets(SEA_LEVEL_SCENARIOS).length === 0) {
+        seaSamplingStatus.value = 'ready'
+        return 'ready'
+      }
+      if (viewer.isDestroyed()) {
+        seaSamplingStatus.value = 'idle'
+        return 'failed'
+      }
+      if (viewer.scene.terrainProvider instanceof Cesium.EllipsoidTerrainProvider) {
+        if (mainComplete) {
+          seaSamplingStatus.value = 'ready'
+          return 'ready'
+        }
+        seaSamplingStatus.value = 'terrain-required'
+        return 'terrain-required'
+      }
+      seaSamplingStatus.value = 'sampling'
+      const terrainProvider = viewer.terrainProvider
+      if (!mainComplete) {
+        const points = coastalZones.flatMap(zone => gridPointsOf(zone))
+        const cartographics = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
+        try {
+          const sampled = await sampleTerrainHeights(terrainProvider, cartographics, {
+            maxLevel: SEA_SAMPLE_MAX_LEVEL,
+            deadlineMs: SEA_SAMPLE_DEADLINE_MS,
+            loadedHeight: cartographic =>
+              viewer.isDestroyed() ? undefined : viewer.scene.globe.getHeight(cartographic)
+          })
+          if (viewer.isDestroyed()) {
+            seaSamplingStatus.value = 'idle'
+            return 'failed'
+          }
+          if (viewer.terrainProvider !== terrainProvider) {
+            continue
+          }
+          recordSamples(
+            points,
+            sampled.map(sample => sample.height ?? Number.NaN)
+          )
+        } catch {
           seaSamplingStatus.value = 'idle'
           return 'failed'
         }
-        recordSamples(
-          points,
-          sampled.map(sample => sample.height ?? Number.NaN)
-        )
-      } catch {
+      }
+      if (heightCache.size === 0) {
         seaSamplingStatus.value = 'idle'
         return 'failed'
       }
-    }
-    if (heightCache.size === 0) {
-      seaSamplingStatus.value = 'idle'
-      return 'failed'
-    }
-    const subgridTargets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)
-    if (subgridTargets.length > 0) {
-      await seedSubgridSamples(viewer, subgridTargets)
-      if (viewer.isDestroyed() || viewer.terrainProvider !== terrainProvider) {
-        seaSamplingStatus.value = 'idle'
-        return 'failed'
+      const subgridTargets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)
+      if (subgridTargets.length > 0) {
+        await seedSubgridSamples(viewer, subgridTargets)
+        if (viewer.isDestroyed()) {
+          seaSamplingStatus.value = 'idle'
+          return 'failed'
+        }
+        if (viewer.terrainProvider !== terrainProvider) {
+          continue
+        }
       }
+      const missing = coastalZones
+        .flatMap(zone => gridPointsOf(zone))
+        .filter(([lon, lat]) => !heightCache.has(cacheKeyOf(lon, lat))).length
+      seaSamplingStatus.value = 'ready'
+      return missing > 0 ? 'partial' : 'ready'
     }
-    const missing = coastalZones
-      .flatMap(zone => gridPointsOf(zone))
-      .filter(([lon, lat]) => !heightCache.has(cacheKeyOf(lon, lat))).length
-    seaSamplingStatus.value = 'ready'
-    return missing > 0 ? 'partial' : 'ready'
   })().finally(() => {
     samplePromise = undefined
   })
