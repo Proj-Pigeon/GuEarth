@@ -456,6 +456,47 @@ test('inundation statistics refine band cells with subgrid areas when children a
   heightCache.clear()
 })
 
+test('inundation statistics refine dry band parents with flooded subgrid children', () => {
+  const zone = coastalZones[0]
+  const points = gridPointsOf(zone)
+  heightCache.clear()
+  setYangtzeLandMask(null)
+  setHighResLandMask(null)
+  setLandMask(null)
+  recordSamples(
+    points,
+    points.map(() => 8)
+  )
+  const floodedNeighbor = points[0]
+  const dryBoundary = points[1]
+  recordSamples([floodedNeighbor], [0.5])
+  const band = boundaryBandCellKeys(1)
+  assert.ok(
+    band.has(cacheKeyOf(dryBoundary[0], dryBoundary[1])),
+    'dry parent next to a flooded cell must enter the band'
+  )
+
+  const reportBefore = inundationByZone(1).find(item => item.zone.id === zone.id)
+  assert.ok(reportBefore)
+  assert.equal(reportBefore.floodedCells, 1)
+
+  const subPoints = subgridPointsOf(zone, dryBoundary[0], dryBoundary[1])
+  recordSamples(
+    subPoints,
+    subPoints.map(([sLon, sLat]) => (sLon === dryBoundary[0] && sLat === dryBoundary[1] ? 8 : 0.5))
+  )
+  const reportAfter = inundationByZone(1).find(item => item.zone.id === zone.id)
+  assert.ok(reportAfter)
+  assert.equal(reportAfter.floodedCells, 2)
+  const cellArea = cellAreaKm2(zone, dryBoundary[1])
+  const delta = reportAfter.areaKm2 - reportBefore.areaKm2
+  assert.ok(
+    Math.abs(delta - (cellArea * 8) / 9) <= 1,
+    `dry parent must contribute 8/9 of its area: delta=${delta}, expected≈${(cellArea * 8) / 9}`
+  )
+  heightCache.clear()
+})
+
 test('inundation area is non-decreasing as the rise grows for fixed heights', () => {
   const zone = coastalZones[0]
   const points = gridPointsOf(zone)
