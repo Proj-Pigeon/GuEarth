@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { registerHooks } from 'node:module'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { test } from 'vite-plus/test'
 
@@ -8,9 +11,44 @@ import {
   coastalZones,
   gridPointsOf,
   heightCache,
+  resetSeaLevelStore,
   seaLevelGridPoints,
-  seedSampleHeights
+  seedSampleHeights,
+  setHighResLandMask,
+  setLandMask,
+  setYangtzeLandMask
 } from '../src/renderer/src/thematic/seaLevelRise.ts'
+
+const terrainSamplingStubUrl = `data:text/javascript,${encodeURIComponent(`
+export function sampleTerrainHeights(provider, cartographics) {
+  return globalThis.__seaLevelTerrainSampling.sample(provider, cartographics)
+}
+`)}`
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === '@renderer/composables/terrainSampling') {
+      return { url: terrainSamplingStubUrl, shortCircuit: true }
+    }
+    if (specifier.startsWith('@renderer/')) {
+      return nextResolve(
+        pathToFileURL(resolve('src/renderer/src', `${specifier.slice(10)}.ts`)).href,
+        context
+      )
+    }
+    try {
+      return nextResolve(specifier, context)
+    } catch (error) {
+      if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier)) {
+        return nextResolve(`${specifier}.ts`, context)
+      }
+      throw error
+    }
+  }
+})
+
+const { ensureSeaLevelSamples } =
+  await import('../src/renderer/src/composables/seaLevelSampling.ts')
 
 const mainSource = await readFile(new URL('../src/main/index.ts', import.meta.url), 'utf8')
 const offscreenSource = await readFile(
@@ -81,14 +119,47 @@ test('one shared promise owns the sampling flow so concurrent callers reuse it',
   assert.ok(!samplingSource.includes('await samplePromise'))
 })
 
-test('main-grid sampling discards results and fails when the terrain provider switches', () => {
-  assert.ok(
-    /const sampled = await sampleTerrainHeights\(terrainProvider, cartographics, \{[\s\S]{0,500}?viewer\.isDestroyed\(\) \|\| viewer\.terrainProvider !== terrainProvider[\s\S]{0,300}?return 'failed'[\s\S]{0,300}?recordSamples\(/.test(
-      samplingSource
-    ),
-    'the provider check must run between sampling and recordSamples'
-  )
-  assert.ok(!samplingSource.includes('loadedHeights()'))
+test('main-grid sampling discards results and fails when the terrain provider switches', async () => {
+  resetSeaLevelStore()
+  setLandMask(() => true)
+  setHighResLandMask(() => true)
+  setYangtzeLandMask(() => true)
+  let release
+  let started
+  const startedPromise = new Promise(resolveStarted => {
+    started = resolveStarted
+  })
+  const sampledProviders = []
+  globalThis.__seaLevelTerrainSampling = {
+    sample(provider, cartographics) {
+      sampledProviders.push(provider)
+      return new Promise(resolveSamples => {
+        release = () => resolveSamples(cartographics.map(() => ({ height: 5 })))
+        started()
+      })
+    }
+  }
+  const originalProvider = { id: 'original' }
+  const replacementProvider = { id: 'replacement' }
+  const viewer = {
+    terrainProvider: originalProvider,
+    isDestroyed: () => false,
+    scene: {
+      terrainProvider: originalProvider,
+      globe: { getHeight: () => undefined }
+    }
+  }
+  const pending = ensureSeaLevelSamples(viewer)
+  await startedPromise
+  viewer.terrainProvider = replacementProvider
+  viewer.scene.terrainProvider = replacementProvider
+  release()
+  const outcome = await pending
+  assert.notEqual(outcome, 'ready')
+  assert.equal(outcome, 'failed')
+  assert.equal(heightCache.size, 0)
+  assert.deepEqual(sampledProviders, [originalProvider])
+  resetSeaLevelStore()
 })
 
 test('subgrid targets are reseeded even when the main grid is already cached', () => {
