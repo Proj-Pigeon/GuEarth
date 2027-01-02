@@ -912,7 +912,9 @@ test('earthquakes always refresh at startup even when cache is younger than six 
     '../common/tileMirror': tileMirror,
     './geo/gcj02': {},
     './jsonStore': { writeJson: async () => {} },
-    '../../resources/geo/china-provinces.geojson?asset': ''
+    '../../resources/geo/china-provinces.geojson?asset': '',
+    '../../resources/geo/gshhg-land-eastasia.geojson?asset': '',
+    '../../resources/geo/yangtze-coastline.geojson?asset': ''
   })
   api.initDatasets('/test')
   assert.equal((await api.loadEarthquakeFeed()).stale, undefined)

@@ -234,11 +234,16 @@ test('buildYangtzeCoastMask judges land and water via odd-even ray counting', ()
     lines: [
       // 闭合岛环（1x1 度方岛，中心 122.5,32）
       [
-        [122, 32], [123, 32], [123, 33], [122, 33], [122, 32]
+        [122, 32],
+        [123, 32],
+        [123, 33],
+        [122, 33],
+        [122, 32]
       ],
       // 开放链：横贯 bbox 的南北向海岸线（纬度 30~34，lon=121 处）
       [
-        [121, 30], [121, 34]
+        [121, 30],
+        [121, 34]
       ]
     ]
   }
@@ -332,12 +337,8 @@ test('subgrid points fill a 3x3 lattice inside the parent cell with stable cache
     assert.ok(Math.abs(lat - cellLat) <= widthLat / 2 + 1e-9)
   }
   // 3x3 的中心子格心与主格心重合（偏移 0），四角子格心不重合
-  assert.ok(
-    subPoints.some(([lon, lat]) => lon === cellLon && lat === cellLat)
-  )
-  assert.ok(
-    subPoints.some(([lon, lat]) => lon !== cellLon || lat !== cellLat)
-  )
+  assert.ok(subPoints.some(([lon, lat]) => lon === cellLon && lat === cellLat))
+  assert.ok(subPoints.some(([lon, lat]) => lon !== cellLon || lat !== cellLat))
   // 同一输入产出相同 key（采样端与绘制端共享）
   const again = subgridPointsOf(zone, cellLon, cellLat)
   assert.deepEqual(again, subPoints)
@@ -362,7 +363,8 @@ test('boundary band marks flooded cells adjacent to unflooded cells and their ne
   // 边界格 = 淹没段最后一格与非淹没段第一格（相邻列）
   const lastFlooded = points[floodedCount - 1]
   const firstDry = points[floodedCount]
-  const sameRow = Math.floor((floodedCount - 1) / gridColumns) === Math.floor(floodedCount / gridColumns)
+  const sameRow =
+    Math.floor((floodedCount - 1) / gridColumns) === Math.floor(floodedCount / gridColumns)
   if (sameRow) {
     assert.ok(band.has(cacheKeyOf(lastFlooded[0], lastFlooded[1])))
     assert.ok(band.has(cacheKeyOf(firstDry[0], firstDry[1])))
@@ -420,7 +422,10 @@ test('inundation statistics refine band cells with subgrid areas when children a
   if (sameRow && band.has(cacheKeyOf(boundary[0], boundary[1]))) {
     // 边界格补 9 个子点，全部高 8 m（不被淹没）→ 该格从淹没统计中退出
     const subPoints = subgridPointsOf(zone, boundary[0], boundary[1])
-    recordSamples(subPoints, subPoints.map(() => 8))
+    recordSamples(
+      subPoints,
+      subPoints.map(() => 8)
+    )
     const report = inundationByZone(1).find(item => item.zone.id === zone.id)
     assert.ok(report)
     assert.equal(report.floodedCells, floodedCount - 1)
@@ -434,7 +439,10 @@ test('resetSeaLevelHeights clears the cache and bumps the version', () => {
   heightCache.clear()
   setHighResLandMask(null)
   setLandMask(null)
-  recordSamples(points, points.map(() => 0.5))
+  recordSamples(
+    points,
+    points.map(() => 0.5)
+  )
   assert.ok(heightCache.size > 0)
   resetSeaLevelHeights()
   assert.equal(heightCache.size, 0)

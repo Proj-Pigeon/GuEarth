@@ -36,9 +36,7 @@ function parseShapefile(buffer) {
       for (let part = 0; part < numParts; part += 1) {
         const start = buffer.readInt32LE(partsOffset + part * 4)
         const end =
-          part + 1 < numParts
-            ? buffer.readInt32LE(partsOffset + (part + 1) * 4)
-            : numPoints
+          part + 1 < numParts ? buffer.readInt32LE(partsOffset + (part + 1) * 4) : numPoints
         const ring = []
         for (let point = start; point < end; point += 1) {
           const base = pointsOffset + point * 16
@@ -183,7 +181,9 @@ for (const [name, lon, lat, wantLand] of checks) {
   const isLand = kept.some(ring => pointInRing(lon, lat, ring))
   const ok = isLand === wantLand
   if (ok) pass += 1
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} (${lon},${lat}) 期望${wantLand ? '陆' : '水'} 实际${isLand ? '陆' : '水'}`)
+  console.log(
+    `${ok ? 'PASS' : 'FAIL'} ${name} (${lon},${lat}) 期望${wantLand ? '陆' : '水'} 实际${isLand ? '陆' : '水'}`
+  )
 }
 console.log(`验证 ${pass}/${checks.length} 通过`)
 

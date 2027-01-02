@@ -126,9 +126,7 @@ const YANGTZE_LAT_BUCKET_DEG = 0.05
 // 在数学上等价（向东射线穿越边界次数的奇偶性给出陆/水）。OSM 的 coastline
 // 在长三角能精确表达长江口内部水道（南支/北港/南港），而 GSHHG 会把河口
 // 整体闭合为陆。按纬度分桶索引以加速判定（射线只与跨越该纬度的段相交）。
-export function buildYangtzeCoastMask(
-  document: YangtzeCoastlineSource
-): LandMaskPredicate | null {
+export function buildYangtzeCoastMask(document: YangtzeCoastlineSource): LandMaskPredicate | null {
   const [west, south, east, north] = document.bbox
   if (
     ![west, south, east, north].every(value => Number.isFinite(value)) ||
@@ -143,9 +141,8 @@ export function buildYangtzeCoastMask(
     if (!Array.isArray(line) || line.length < 2) {
       continue
     }
-    for (let index = 1; index < line.length; index += 1) {
-      const previous = line[index - 1]
-      const current = line[index]
+    let previous = line[0]
+    for (const current of line.slice(1)) {
       const segment: [number, number][] = [
         [previous[0], previous[1]],
         [current[0], current[1]]
@@ -163,6 +160,7 @@ export function buildYangtzeCoastMask(
         list.push(segment)
         buckets.set(bucket, list)
       }
+      previous = current
     }
   }
   if (buckets.size === 0) {
@@ -172,7 +170,10 @@ export function buildYangtzeCoastMask(
     if (lon < west || lon > east || lat < south || lat > north) {
       return false
     }
-    const bucket = Math.max(0, Math.min(bucketCount - 1, Math.floor((lat - south) / YANGTZE_LAT_BUCKET_DEG)))
+    const bucket = Math.max(
+      0,
+      Math.min(bucketCount - 1, Math.floor((lat - south) / YANGTZE_LAT_BUCKET_DEG))
+    )
     const segments = buckets.get(bucket)
     if (!segments || segments.length === 0) {
       return false
@@ -494,17 +495,9 @@ export function subgridPointsOf(
     for (let column = 0; column < SUBGRID_SIZE; column += 1) {
       points.push([
         Number(
-          (
-            cellLon +
-            (column - (SUBGRID_SIZE - 1) / 2) * (widthLon / SUBGRID_SIZE)
-          ).toFixed(4)
+          (cellLon + (column - (SUBGRID_SIZE - 1) / 2) * (widthLon / SUBGRID_SIZE)).toFixed(4)
         ),
-        Number(
-          (
-            cellLat +
-            (row - (SUBGRID_SIZE - 1) / 2) * (widthLat / SUBGRID_SIZE)
-          ).toFixed(4)
-        )
+        Number((cellLat + (row - (SUBGRID_SIZE - 1) / 2) * (widthLat / SUBGRID_SIZE)).toFixed(4))
       ])
     }
   }
@@ -610,13 +603,15 @@ export function inundationByZone(rise: number): ZoneInundation[] {
       }
       const key = cacheKeyOf(lon, lat)
       if (band.has(key)) {
-        const subPoints = subgridPointsOf(zone, lon, lat)
-        const subCacheKeys = subPoints.map(([sLon, sLat]) => cacheKeyOf(sLon, sLat))
-        if (subCacheKeys.every(subKey => heightCache.has(subKey))) {
+        const subSamples = subgridPointsOf(zone, lon, lat).map(([sLon, sLat]) => ({
+          sLon,
+          sLat,
+          key: cacheKeyOf(sLon, sLat)
+        }))
+        if (subSamples.every(sample => heightCache.has(sample.key))) {
           let floodedSubCells = 0
-          for (let index = 0; index < subPoints.length; index += 1) {
-            const subHeight = heightCache.get(subCacheKeys[index])
-            const [sLon, sLat] = subPoints[index]
+          for (const { sLon, sLat, key } of subSamples) {
+            const subHeight = heightCache.get(key)
             if (
               subHeight !== undefined &&
               isLandCell(sLon, sLat, subHeight) &&

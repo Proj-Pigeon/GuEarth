@@ -168,8 +168,7 @@ function normalizePolygons(
   geometry: unknown,
   transform?: (lon: number, lat: number) => [number, number]
 ): number[][][][] {
-  const toPosition =
-    transform ?? ((lon: number, lat: number): [number, number] => [lon, lat])
+  const toPosition = transform ?? ((lon: number, lat: number): [number, number] => [lon, lat])
   if (!isRecord(geometry) || !Array.isArray(geometry.coordinates)) {
     return []
   }

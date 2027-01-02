@@ -24,7 +24,8 @@ const BBOX = { west: 121.0, east: 122.3, south: 30.7, north: 31.95 }
 
 const raw = JSON.parse(readFileSync(inputPath, 'utf8'))
 const ways = (raw.elements || []).filter(
-  element => element.type === 'way' && Array.isArray(element.geometry) && element.geometry.length > 1
+  element =>
+    element.type === 'way' && Array.isArray(element.geometry) && element.geometry.length > 1
 )
 
 function wayBBox(geometry) {
@@ -81,7 +82,12 @@ for (let seed = 0; seed < kept.length; seed += 1) {
       if (keyOfPoint(geometry[0]) === tail) {
         chain.push(...geometry.slice(1).map(point => [point.lon, point.lat]))
       } else {
-        chain.push(...geometry.slice(0, -1).reverse().map(point => [point.lon, point.lat]))
+        chain.push(
+          ...geometry
+            .slice(0, -1)
+            .reverse()
+            .map(point => [point.lon, point.lat])
+        )
       }
       extended = true
       break
@@ -95,7 +101,12 @@ for (let seed = 0; seed < kept.length; seed += 1) {
       if (keyOfPoint(geometry[geometry.length - 1]) === head) {
         chain.unshift(...geometry.slice(0, -1).map(point => [point.lon, point.lat]))
       } else {
-        chain.unshift(...geometry.slice(1).reverse().map(point => [point.lon, point.lat]))
+        chain.unshift(
+          ...geometry
+            .slice(1)
+            .reverse()
+            .map(point => [point.lon, point.lat])
+        )
       }
       extended = true
       break
@@ -110,8 +121,10 @@ function ringAreaKm2(ring) {
   for (let index = 0; index < ring.length - 1; index += 1) {
     const [lonA, latA] = ring[index]
     const [lonB, latB] = ring[index + 1]
-    signed += ((lonA * Math.cos((latA * Math.PI) / 180)) * latB -
-      (lonB * Math.cos((latB * Math.PI) / 180)) * latA) / 2
+    signed +=
+      (lonA * Math.cos((latA * Math.PI) / 180) * latB -
+        lonB * Math.cos((latB * Math.PI) / 180) * latA) /
+      2
   }
   return Math.abs(signed) * 111.32 * 110.57
 }
@@ -202,7 +215,9 @@ for (const [name, lon, lat, expectLand] of checks) {
   const land = isLandOddEven(lon, lat)
   const ok = land === expectLand
   if (!ok) failures += 1
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} (${lon},${lat}) 期望=${expectLand ? '陆' : '水'} 实际=${land ? '陆' : '水'}`)
+  console.log(
+    `${ok ? 'PASS' : 'FAIL'} ${name} (${lon},${lat}) 期望=${expectLand ? '陆' : '水'} 实际=${land ? '陆' : '水'}`
+  )
 }
 if (failures > 0) {
   console.error(`验证失败: ${failures} 个验证点不通过，拒绝写入产物`)
