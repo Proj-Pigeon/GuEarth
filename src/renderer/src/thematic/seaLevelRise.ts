@@ -342,6 +342,7 @@ export const useSeaLevelStore = create<SeaLevelStore>()(
 
 export function resetSeaLevelStore(): void {
   heightCache.clear()
+  subgridBandCache = null
   useSeaLevelStore.setState(createInitialSeaLevelState())
 }
 
@@ -538,23 +539,65 @@ export function boundaryBandCellKeys(rise: number): Set<string> {
   return band
 }
 
-export function subgridSamplingTargets(rises: readonly number[]): [number, number][] {
-  const band = new Set<string>()
+interface SubgridBandCache {
+  version: number
+  cacheSize: number
+  landMask: LandMaskPredicate | null
+  highResLandMask: LandMaskPredicate | null
+  yangtzeLandMask: LandMaskPredicate | null
+  risesKey: string
+  bandCells: { zone: CoastalZone; lon: number; lat: number }[]
+}
+
+let subgridBandCache: SubgridBandCache | null = null
+
+function subgridBandCells(rises: readonly number[]): SubgridBandCache {
+  const state = useSeaLevelStore.getState()
+  const risesKey = rises.join(',')
+  if (
+    subgridBandCache &&
+    subgridBandCache.version === state.version &&
+    subgridBandCache.cacheSize === heightCache.size &&
+    subgridBandCache.landMask === state.landMask &&
+    subgridBandCache.highResLandMask === state.highResLandMask &&
+    subgridBandCache.yangtzeLandMask === state.yangtzeLandMask &&
+    subgridBandCache.risesKey === risesKey
+  ) {
+    return subgridBandCache
+  }
+  const bandKeys = new Set<string>()
   for (const rise of rises) {
     for (const key of boundaryBandCellKeys(rise)) {
-      band.add(key)
+      bandKeys.add(key)
     }
   }
-  const targets: [number, number][] = []
+  const bandCells: SubgridBandCache['bandCells'] = []
   for (const zone of coastalZones) {
     for (const [lon, lat] of gridPointsOf(zone)) {
-      if (!band.has(cacheKeyOf(lon, lat))) {
-        continue
+      if (bandKeys.has(cacheKeyOf(lon, lat))) {
+        bandCells.push({ zone, lon, lat })
       }
-      for (const [sLon, sLat] of subgridPointsOf(zone, lon, lat)) {
-        if (!heightCache.has(cacheKeyOf(sLon, sLat))) {
-          targets.push([sLon, sLat])
-        }
+    }
+  }
+  subgridBandCache = {
+    version: state.version,
+    cacheSize: heightCache.size,
+    landMask: state.landMask,
+    highResLandMask: state.highResLandMask,
+    yangtzeLandMask: state.yangtzeLandMask,
+    risesKey,
+    bandCells
+  }
+  return subgridBandCache
+}
+
+export function subgridSamplingTargets(rises: readonly number[]): [number, number][] {
+  const { bandCells } = subgridBandCells(rises)
+  const targets: [number, number][] = []
+  for (const { zone, lon, lat } of bandCells) {
+    for (const [sLon, sLat] of subgridPointsOf(zone, lon, lat)) {
+      if (!heightCache.has(cacheKeyOf(sLon, sLat))) {
+        targets.push([sLon, sLat])
       }
     }
   }
