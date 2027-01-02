@@ -142,7 +142,9 @@ test('main-grid sampling discards stale results and resamples when the terrain p
   }
   const waitForCalls = async count => {
     while (calls.length < count) {
-      await new Promise(resolveWait => setTimeout(resolveWait, 0))
+      await new Promise(resolveWait => {
+        setTimeout(resolveWait, 0)
+      })
     }
   }
   const originalProvider = { id: 'original' }
@@ -230,9 +232,10 @@ test('subgrid targets are reseeded even when the main grid is already cached', (
 })
 
 test('subgrid targets are recomputed after main-grid sampling writes heights', () => {
-  const recordMatch = samplingSource.match(
-    /recordSamples\(\s*points,\s*sampled\.map\(sample => sample\.height \?\? Number\.NaN\)\s*\)/
-  )
+  const recordMatch =
+    /recordSamples\(\s*points,\s*sampled\.map\(sample => sample\.height \?\? Number\.NaN\)\s*\)/.exec(
+      samplingSource
+    )
   assert.ok(recordMatch, 'main-grid samples must be recorded')
   const recordIndex = recordMatch.index
   const targetsIndex = samplingSource.indexOf(
