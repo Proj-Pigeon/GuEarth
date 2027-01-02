@@ -56,6 +56,7 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
   const sampledCount = stats.reduce((sum, item) => sum + item.sampled, 0)
   const partialSamples = sampledReady && sampledCount < totalGridCellCount
   const maskFallback = sampledReady && highResLandMask === null && landMask === null
+  const yangtzeFallback = sampledReady && yangtzeLandMask === null
 
   const categories = useMemo(() => stats.map(item => item.zone.name.split('（')[0]), [stats])
   const series = useMemo<BarSeries[]>(
@@ -74,7 +75,7 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
 
   useEffect(() => {
     void beginSampling()
-  }, [beginSampling, activeTerrainId])
+  }, [beginSampling, activeTerrainId, sampleVersion])
 
   function flyToZone(index: number): void {
     if (flyingRef.current) {
@@ -138,6 +139,11 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
           )}
           {maskFallback && (
             <div className={styles.panelNote}>海陆边界加载失败，当前估算仅供参考。</div>
+          )}
+          {yangtzeFallback && !maskFallback && (
+            <div className={styles.panelNote}>
+              长江口海岸线掩膜加载失败，河口水道可能被误判为陆地，当前估算仅供参考。
+            </div>
           )}
         </>
       ) : samplingStatus === 'terrain-required' ? (
