@@ -528,6 +528,20 @@ export interface ProvinceGeoDocument {
   features: ProvinceFeature[]
 }
 
+export interface HighResLandFeature {
+  name: string
+  polygons: number[][][][]
+}
+
+export interface HighResLandGeoDocument {
+  features: HighResLandFeature[]
+}
+
+export interface YangtzeCoastlineDocument {
+  bbox: [number, number, number, number]
+  lines: number[][][]
+}
+
 export type PlaceSearchProvider = 'amap' | 'baidu'
 
 export type {
@@ -895,7 +909,11 @@ const api = {
     },
     getEarthquakes: (refresh = false): Promise<EarthquakeFeed> =>
       ipcRenderer.invoke('datasets:earthquakes', refresh),
-    getProvinces: (): Promise<ProvinceGeoDocument> => ipcRenderer.invoke('datasets:provinces')
+    getProvinces: (): Promise<ProvinceGeoDocument> => ipcRenderer.invoke('datasets:provinces'),
+    getHighResLand: (): Promise<HighResLandGeoDocument> =>
+      ipcRenderer.invoke('datasets:highres-land'),
+    getYangtzeCoastline: (): Promise<YangtzeCoastlineDocument> =>
+      ipcRenderer.invoke('datasets:yangtze-coastline')
   },
   updater: {
     getState: (): Promise<UpdateState> => ipcRenderer.invoke('updater:get-state'),

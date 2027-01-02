@@ -101,6 +101,89 @@ export interface LandMaskSource {
   polygons: number[][][][]
 }
 
+export const YANGTZE_BBOX = { west: 121, east: 122.3, south: 30.7, north: 31.95 }
+
+export function inYangtzeBBox(lon: number, lat: number): boolean {
+  return (
+    lon >= YANGTZE_BBOX.west &&
+    lon <= YANGTZE_BBOX.east &&
+    lat >= YANGTZE_BBOX.south &&
+    lat <= YANGTZE_BBOX.north
+  )
+}
+
+export interface YangtzeCoastlineSource {
+  bbox: [number, number, number, number]
+  lines: number[][][]
+}
+
+const YANGTZE_LAT_BUCKET_DEG = 0.05
+
+export function buildYangtzeCoastMask(document: YangtzeCoastlineSource): LandMaskPredicate | null {
+  const [west, south, east, north] = document.bbox
+  if (
+    ![west, south, east, north].every(value => Number.isFinite(value)) ||
+    west >= east ||
+    south >= north
+  ) {
+    return null
+  }
+  const buckets = new Map<number, [number, number][][]>()
+  const bucketCount = Math.max(1, Math.ceil((north - south) / YANGTZE_LAT_BUCKET_DEG))
+  for (const line of document.lines) {
+    if (!Array.isArray(line) || line.length < 2) {
+      continue
+    }
+    let previous = line[0]
+    for (const current of line.slice(1)) {
+      const segment: [number, number][] = [
+        [previous[0], previous[1]],
+        [current[0], current[1]]
+      ]
+      const minLat = Math.min(segment[0][1], segment[1][1])
+      const maxLat = Math.max(segment[0][1], segment[1][1])
+      const firstBucket = Math.max(0, Math.floor((minLat - south) / YANGTZE_LAT_BUCKET_DEG))
+      const lastBucket = Math.min(
+        bucketCount - 1,
+        Math.floor((maxLat - south) / YANGTZE_LAT_BUCKET_DEG)
+      )
+      for (let bucket = firstBucket; bucket <= lastBucket; bucket += 1) {
+        const list = buckets.get(bucket) ?? []
+        list.push(segment)
+        buckets.set(bucket, list)
+      }
+      previous = current
+    }
+  }
+  if (buckets.size === 0) {
+    return null
+  }
+  return (lon: number, lat: number): boolean => {
+    if (lon < west || lon > east || lat < south || lat > north) {
+      return false
+    }
+    const bucket = Math.max(
+      0,
+      Math.min(bucketCount - 1, Math.floor((lat - south) / YANGTZE_LAT_BUCKET_DEG))
+    )
+    const segments = buckets.get(bucket)
+    if (!segments || segments.length === 0) {
+      return false
+    }
+    let inside = false
+    for (const [[x1, y1], [x2, y2]] of segments) {
+      if (y1 > lat === y2 > lat) {
+        continue
+      }
+      const crossingLon = x1 + ((lat - y1) * (x2 - x1)) / (y2 - y1)
+      if (lon < crossingLon) {
+        inside = !inside
+      }
+    }
+    return inside
+  }
+}
+
 interface MaskedPolygon {
   outer: number[][]
   holes: number[][][]
@@ -194,12 +277,16 @@ export type SeaSamplingStatus = 'idle' | 'sampling' | 'ready' | 'terrain-require
 export interface SeaLevelState {
   version: number
   landMask: LandMaskPredicate | null
+  highResLandMask: LandMaskPredicate | null
+  yangtzeLandMask: LandMaskPredicate | null
   samplingStatus: SeaSamplingStatus
   sampledCoverage: number
 }
 
 export interface SeaLevelActions {
   setLandMask: (mask: LandMaskPredicate | null) => void
+  setHighResLandMask: (mask: LandMaskPredicate | null) => void
+  setYangtzeLandMask: (mask: LandMaskPredicate | null) => void
   setSamplingStatus: (status: SeaSamplingStatus) => void
   bumpVersion: () => void
 }
@@ -222,6 +309,8 @@ export function createInitialSeaLevelState(): SeaLevelState {
   return {
     version: 0,
     landMask: null,
+    highResLandMask: null,
+    yangtzeLandMask: null,
     samplingStatus: 'idle',
     sampledCoverage: 0
   }
@@ -232,6 +321,12 @@ export const useSeaLevelStore = create<SeaLevelStore>()(
     ...createInitialSeaLevelState(),
     setLandMask(mask: LandMaskPredicate | null): void {
       set({ landMask: mask })
+    },
+    setHighResLandMask(mask: LandMaskPredicate | null): void {
+      set({ highResLandMask: mask })
+    },
+    setYangtzeLandMask(mask: LandMaskPredicate | null): void {
+      set({ yangtzeLandMask: mask })
     },
     setSamplingStatus(status: SeaSamplingStatus): void {
       set({ samplingStatus: status })
@@ -247,6 +342,7 @@ export const useSeaLevelStore = create<SeaLevelStore>()(
 
 export function resetSeaLevelStore(): void {
   heightCache.clear()
+  subgridBandCache = null
   useSeaLevelStore.setState(createInitialSeaLevelState())
 }
 
@@ -272,6 +368,14 @@ export function setLandMask(mask: LandMaskPredicate | null): void {
   useSeaLevelStore.getState().setLandMask(mask)
 }
 
+export function setHighResLandMask(mask: LandMaskPredicate | null): void {
+  useSeaLevelStore.getState().setHighResLandMask(mask)
+}
+
+export function setYangtzeLandMask(mask: LandMaskPredicate | null): void {
+  useSeaLevelStore.getState().setYangtzeLandMask(mask)
+}
+
 export const seaSamplingStatus = {
   get value(): SeaSamplingStatus {
     return useSeaLevelStore.getState().samplingStatus
@@ -294,11 +398,24 @@ export const sampledCoverage = {
 export const FALLBACK_LAND_HEIGHT = 0.05
 
 export function isLandCell(lon: number, lat: number, height: number): boolean {
+  const yangtze = useSeaLevelStore.getState().yangtzeLandMask
+  if (yangtze && inYangtzeBBox(lon, lat)) {
+    return yangtze(lon, lat)
+  }
+  const highRes = useSeaLevelStore.getState().highResLandMask
+  if (highRes) {
+    return highRes(lon, lat)
+  }
   const mask = useSeaLevelStore.getState().landMask
   if (mask?.(lon, lat)) {
     return true
   }
   return height > FALLBACK_LAND_HEIGHT
+}
+
+export function resetSeaLevelHeights(): void {
+  heightCache.clear()
+  useSeaLevelStore.getState().bumpVersion()
 }
 
 export function recordSamples(points: [number, number][], heights: number[]): void {
@@ -347,6 +464,146 @@ export function cellAreaKm2(zone: CoastalZone, lat: number): number {
   return widthKm * heightKm
 }
 
+export const SUBGRID_SIZE = 3
+
+export function cellDimensions(zone: CoastalZone): { widthLon: number; widthLat: number } {
+  const columns = Math.max(1, Math.round((zone.east - zone.west) / zone.step))
+  const rows = Math.max(1, Math.round((zone.north - zone.south) / zone.step))
+  return {
+    widthLon: (zone.east - zone.west) / columns,
+    widthLat: (zone.north - zone.south) / rows
+  }
+}
+
+export function subgridPointsOf(
+  zone: CoastalZone,
+  cellLon: number,
+  cellLat: number
+): [number, number][] {
+  const { widthLon, widthLat } = cellDimensions(zone)
+  const points: [number, number][] = []
+  for (let row = 0; row < SUBGRID_SIZE; row += 1) {
+    for (let column = 0; column < SUBGRID_SIZE; column += 1) {
+      points.push([
+        Number(
+          (cellLon + (column - (SUBGRID_SIZE - 1) / 2) * (widthLon / SUBGRID_SIZE)).toFixed(4)
+        ),
+        Number((cellLat + (row - (SUBGRID_SIZE - 1) / 2) * (widthLat / SUBGRID_SIZE)).toFixed(4))
+      ])
+    }
+  }
+  return points
+}
+
+const NEIGHBOR_OFFSETS: [number, number][] = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1]
+]
+
+export function boundaryBandCellKeys(rise: number): Set<string> {
+  const band = new Set<string>()
+  for (const zone of coastalZones) {
+    const columns = Math.max(1, Math.round((zone.east - zone.west) / zone.step))
+    const rows = Math.max(1, Math.round((zone.north - zone.south) / zone.step))
+    const points = gridPointsOf(zone)
+    const floodedAt = (row: number, col: number): boolean | null => {
+      if (row < 0 || row >= rows || col < 0 || col >= columns) {
+        return null
+      }
+      const [lon, lat] = points[row * columns + col]
+      const height = heightCache.get(cacheKeyOf(lon, lat))
+      if (height === undefined) {
+        return null
+      }
+      return isLandCell(lon, lat, height) && isInundated(height, rise)
+    }
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < columns; col += 1) {
+        const self = floodedAt(row, col)
+        if (self === null) {
+          continue
+        }
+        const differsFromNeighbor = NEIGHBOR_OFFSETS.some(([dRow, dCol]) => {
+          const neighbor = floodedAt(row + dRow, col + dCol)
+          return neighbor !== null && neighbor !== self
+        })
+        if (differsFromNeighbor) {
+          const [lon, lat] = points[row * columns + col]
+          band.add(cacheKeyOf(lon, lat))
+        }
+      }
+    }
+  }
+  return band
+}
+
+interface SubgridBandCache {
+  version: number
+  cacheSize: number
+  landMask: LandMaskPredicate | null
+  highResLandMask: LandMaskPredicate | null
+  yangtzeLandMask: LandMaskPredicate | null
+  risesKey: string
+  bandCells: { zone: CoastalZone; lon: number; lat: number }[]
+}
+
+let subgridBandCache: SubgridBandCache | null = null
+
+function subgridBandCells(rises: readonly number[]): SubgridBandCache {
+  const state = useSeaLevelStore.getState()
+  const risesKey = rises.join(',')
+  if (
+    subgridBandCache &&
+    subgridBandCache.version === state.version &&
+    subgridBandCache.cacheSize === heightCache.size &&
+    subgridBandCache.landMask === state.landMask &&
+    subgridBandCache.highResLandMask === state.highResLandMask &&
+    subgridBandCache.yangtzeLandMask === state.yangtzeLandMask &&
+    subgridBandCache.risesKey === risesKey
+  ) {
+    return subgridBandCache
+  }
+  const bandKeys = new Set<string>()
+  for (const rise of rises) {
+    for (const key of boundaryBandCellKeys(rise)) {
+      bandKeys.add(key)
+    }
+  }
+  const bandCells: SubgridBandCache['bandCells'] = []
+  for (const zone of coastalZones) {
+    for (const [lon, lat] of gridPointsOf(zone)) {
+      if (bandKeys.has(cacheKeyOf(lon, lat))) {
+        bandCells.push({ zone, lon, lat })
+      }
+    }
+  }
+  subgridBandCache = {
+    version: state.version,
+    cacheSize: heightCache.size,
+    landMask: state.landMask,
+    highResLandMask: state.highResLandMask,
+    yangtzeLandMask: state.yangtzeLandMask,
+    risesKey,
+    bandCells
+  }
+  return subgridBandCache
+}
+
+export function subgridSamplingTargets(rises: readonly number[]): [number, number][] {
+  const { bandCells } = subgridBandCells(rises)
+  const targets: [number, number][] = []
+  for (const { zone, lon, lat } of bandCells) {
+    for (const [sLon, sLat] of subgridPointsOf(zone, lon, lat)) {
+      if (!heightCache.has(cacheKeyOf(sLon, sLat))) {
+        targets.push([sLon, sLat])
+      }
+    }
+  }
+  return targets
+}
+
 export const LAND_HEIGHT_EPSILON = -0.2
 
 export function isInundated(height: number, rise: number): boolean {
@@ -358,6 +615,41 @@ export interface ZoneInundation {
   sampled: number
   floodedCells: number
   areaKm2: number
+}
+
+interface SubgridRefinement {
+  floodedSubCells: number
+  areaKm2: number
+}
+
+function refineCellWithSubgrid(
+  zone: CoastalZone,
+  lon: number,
+  lat: number,
+  rise: number
+): SubgridRefinement | null {
+  const subSamples = subgridPointsOf(zone, lon, lat).map(([sLon, sLat]) => ({
+    sLon,
+    sLat,
+    key: cacheKeyOf(sLon, sLat)
+  }))
+  if (!subSamples.every(sample => heightCache.has(sample.key))) {
+    return null
+  }
+  let floodedSubCells = 0
+  let areaKm2 = 0
+  for (const { sLon, sLat, key } of subSamples) {
+    const subHeight = heightCache.get(key)
+    if (
+      subHeight !== undefined &&
+      isLandCell(sLon, sLat, subHeight) &&
+      isInundated(subHeight, rise)
+    ) {
+      floodedSubCells += 1
+      areaKm2 += cellAreaKm2(zone, sLat) / (SUBGRID_SIZE * SUBGRID_SIZE)
+    }
+  }
+  return { floodedSubCells, areaKm2 }
 }
 
 export function inundationByZone(rise: number): ZoneInundation[] {
@@ -372,13 +664,19 @@ export function inundationByZone(rise: number): ZoneInundation[] {
         continue
       }
       sampled += 1
-      if (!isLandCell(lon, lat, height)) {
+      const refined = refineCellWithSubgrid(zone, lon, lat, rise)
+      if (refined) {
+        if (refined.floodedSubCells > 0) {
+          floodedCells += 1
+        }
+        areaKm2 += refined.areaKm2
         continue
       }
-      if (isInundated(height, rise)) {
-        floodedCells += 1
-        areaKm2 += cellAreaKm2(zone, lat)
+      if (!isLandCell(lon, lat, height) || !isInundated(height, rise)) {
+        continue
       }
+      floodedCells += 1
+      areaKm2 += cellAreaKm2(zone, lat)
     }
     results.push({ zone, sampled, floodedCells, areaKm2: Math.round(areaKm2) })
   }

@@ -152,7 +152,13 @@ import { setModelsDevMirrorEndpoint } from './ai/modelImporter'
 import { setAiPosthogEnabled, shutdownPosthog } from './ai/posthog'
 import { beginPlacesRequest } from './ai/searchThrottle'
 import { AiSettingsStore } from './ai/settingsStore'
-import { initDatasets, loadProvinceGeometry, setDatasetMirrorEndpoint } from './datasets'
+import {
+  initDatasets,
+  loadHighResLandGeometry,
+  loadProvinceGeometry,
+  loadYangtzeCoastlineGeometry,
+  setDatasetMirrorEndpoint
+} from './datasets'
 import {
   assertOffscreenRecordingSupported,
   offscreenVideoEncoderArgs,
@@ -2441,6 +2447,8 @@ function registerIpcHandlers(): void {
     refresh === true ? refreshEarthquakes() : getStartupEarthquakes()
   )
   ipcMain.handle('datasets:provinces', () => loadProvinceGeometry())
+  ipcMain.handle('datasets:highres-land', () => loadHighResLandGeometry())
+  ipcMain.handle('datasets:yangtze-coastline', () => loadYangtzeCoastlineGeometry())
   ipcMain.handle('tiles:get', (_event, key: TileKey) => readTile(key))
   ipcMain.handle('tiles:put', (_event, entry: TileCacheEntry) => writeTile(entry))
   ipcMain.handle('tiles:mirror-status', (): TileMirrorStatus => mirrorStatus())
