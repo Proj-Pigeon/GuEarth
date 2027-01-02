@@ -101,9 +101,6 @@ export interface LandMaskSource {
   polygons: number[][][][]
 }
 
-// 长江口 OSM coastline 判定范围：西界 121.0 与 GSHHG 在江阴-徐六泾段无缝衔接
-// （该区段 GSHHG 沿两岸画、江面判水正确），东/南/北界落在开阔海域两侧判定一致。
-// 与 scripts/build-yangtze-coastline.mjs 的 BBOX 保持一致。
 export const YANGTZE_BBOX = { west: 121.0, east: 122.3, south: 30.7, north: 31.95 }
 
 export function inYangtzeBBox(lon: number, lat: number): boolean {
@@ -122,10 +119,6 @@ export interface YangtzeCoastlineSource {
 
 const YANGTZE_LAT_BUCKET_DEG = 0.05
 
-// odd-even 射线判定：海岸线是水陆边界网络，闭合环与被数据裁剪截断的开放链
-// 在数学上等价（向东射线穿越边界次数的奇偶性给出陆/水）。OSM 的 coastline
-// 在长三角能精确表达长江口内部水道（南支/北港/南港），而 GSHHG 会把河口
-// 整体闭合为陆。按纬度分桶索引以加速判定（射线只与跨越该纬度的段相交）。
 export function buildYangtzeCoastMask(document: YangtzeCoastlineSource): LandMaskPredicate | null {
   const [west, south, east, north] = document.bbox
   if (
@@ -149,7 +142,6 @@ export function buildYangtzeCoastMask(document: YangtzeCoastlineSource): LandMas
       ]
       const minLat = Math.min(segment[0][1], segment[1][1])
       const maxLat = Math.max(segment[0][1], segment[1][1])
-      // 登记进纬度范围相交的所有桶：查询时射线只可能命中该纬度所在桶内的段
       const firstBucket = Math.max(0, Math.floor((minLat - south) / YANGTZE_LAT_BUCKET_DEG))
       const lastBucket = Math.min(
         bucketCount - 1,
@@ -405,8 +397,6 @@ export const sampledCoverage = {
 export const FALLBACK_LAND_HEIGHT = 0.05
 
 export function isLandCell(lon: number, lat: number, height: number): boolean {
-  // 长江口 OSM coastline 判定优先：GSHHG 会把长江口内部水道（南支/北港/南港）
-  // 整体闭合为陆，只有 OSM 边界线能精确区分江面与岛屿（issue #128）
   const yangtze = useSeaLevelStore.getState().yangtzeLandMask
   if (yangtze && inYangtzeBBox(lon, lat)) {
     return yangtze(lon, lat)
@@ -530,16 +520,15 @@ export function boundaryBandCellKeys(rise: number): Set<string> {
     }
     for (let row = 0; row < rows; row += 1) {
       for (let col = 0; col < columns; col += 1) {
-        if (floodedAt(row, col) === null) {
+        const self = floodedAt(row, col)
+        if (self === null) {
           continue
         }
-        const hasFloodedNeighbor = NEIGHBOR_OFFSETS.some(
-          ([dRow, dCol]) => floodedAt(row + dRow, col + dCol) === true
-        )
-        const hasUnfloodedNeighbor = NEIGHBOR_OFFSETS.some(
-          ([dRow, dCol]) => floodedAt(row + dRow, col + dCol) === false
-        )
-        if (hasFloodedNeighbor && hasUnfloodedNeighbor) {
+        const differsFromNeighbor = NEIGHBOR_OFFSETS.some(([dRow, dCol]) => {
+          const neighbor = floodedAt(row + dRow, col + dCol)
+          return neighbor !== null && neighbor !== self
+        })
+        if (differsFromNeighbor) {
           const [lon, lat] = points[row * columns + col]
           band.add(cacheKeyOf(lon, lat))
         }
@@ -590,8 +579,6 @@ interface SubgridRefinement {
   areaKm2: number
 }
 
-// 边界带格子的 3×3 子格细化：子点全缓存时返回精化的淹没计数与面积，
-// 子点缺失（采样未覆盖）时返回 null，调用方回退整格判定。
 function refineBandCellWithSubgrid(
   zone: CoastalZone,
   lon: number,
@@ -635,9 +622,6 @@ export function inundationByZone(rise: number): ZoneInundation[] {
         continue
       }
       sampled += 1
-      if (!isLandCell(lon, lat, height) || !isInundated(height, rise)) {
-        continue
-      }
       const refined = band.has(cacheKeyOf(lon, lat))
         ? refineBandCellWithSubgrid(zone, lon, lat, rise)
         : null
@@ -646,6 +630,9 @@ export function inundationByZone(rise: number): ZoneInundation[] {
           floodedCells += 1
         }
         areaKm2 += refined.areaKm2
+        continue
+      }
+      if (!isLandCell(lon, lat, height) || !isInundated(height, rise)) {
         continue
       }
       floodedCells += 1

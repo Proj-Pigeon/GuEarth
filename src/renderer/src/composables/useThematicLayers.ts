@@ -1784,8 +1784,6 @@ function attachThematicLayers(
       layerId: 'sea-level-rise',
       summary: scenarioSummary(rise)
     })
-    // 边界带格子的 3×3 子格绘制：子点全缓存时逐子格贴地绘制并返回 true，
-    // 子点缺失时返回 false，调用方回退整格绘制。
     const drawFloodedSubgrid = (
       band: ReadonlySet<string>,
       zone: (typeof coastalZones)[number],
@@ -1825,13 +1823,13 @@ function attachThematicLayers(
         const { widthLon, widthLat } = cellDimensions(zone)
         for (const [lon, lat] of gridPointsOf(zone)) {
           const height = heightCache.get(cacheKeyOf(lon, lat))
-          if (height === undefined || !isLandCell(lon, lat, height) || !isInundated(height, rise)) {
-            continue
-          }
           if (
             band.has(cacheKeyOf(lon, lat)) &&
             drawFloodedSubgrid(band, zone, lon, lat, widthLon, widthLat)
           ) {
+            continue
+          }
+          if (height === undefined || !isLandCell(lon, lat, height) || !isInundated(height, rise)) {
             continue
           }
           addInundationPolygon(dataSource, properties, color, lon, lat, widthLon / 2, widthLat / 2)

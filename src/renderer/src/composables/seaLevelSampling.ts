@@ -75,7 +75,6 @@ export function ensureHighResLandMask(): Promise<boolean> {
   return highResMaskPromise
 }
 
-// 长江口 OSM coastline 掩膜：失败静默降级（GSHHG/省界兜底），与 highRes 同策略
 export function ensureYangtzeMask(): Promise<boolean> {
   if (useSeaLevelStore.getState().yangtzeLandMask) {
     return Promise.resolve(true)
@@ -96,7 +95,9 @@ export function ensureYangtzeMask(): Promise<boolean> {
 export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleOutcome> {
   samplePromise ??= (async (): Promise<SeaSampleOutcome> => {
     await Promise.all([ensureLandMask(), ensureHighResLandMask(), ensureYangtzeMask()])
-    if (allPointsCached()) {
+    const mainComplete = allPointsCached()
+    const subgridTargets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)
+    if (mainComplete && subgridTargets.length === 0) {
       seaSamplingStatus.value = 'ready'
       return 'ready'
     }
@@ -110,35 +111,43 @@ export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleO
       return 'terrain-required'
     }
     const terrainProvider = viewer.terrainProvider
-    const points = coastalZones.flatMap(zone => gridPointsOf(zone))
-    const cartographics = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
-    try {
-      const sampled = await sampleTerrainHeights(terrainProvider, cartographics, {
-        maxLevel: SEA_SAMPLE_MAX_LEVEL,
-        deadlineMs: SEA_SAMPLE_DEADLINE_MS,
-        loadedHeight: cartographic =>
-          viewer.isDestroyed() ? undefined : viewer.scene.globe.getHeight(cartographic)
-      })
-      if (viewer.isDestroyed() || viewer.terrainProvider !== terrainProvider) {
+    if (!mainComplete) {
+      const points = coastalZones.flatMap(zone => gridPointsOf(zone))
+      const cartographics = points.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
+      try {
+        const sampled = await sampleTerrainHeights(terrainProvider, cartographics, {
+          maxLevel: SEA_SAMPLE_MAX_LEVEL,
+          deadlineMs: SEA_SAMPLE_DEADLINE_MS,
+          loadedHeight: cartographic =>
+            viewer.isDestroyed() ? undefined : viewer.scene.globe.getHeight(cartographic)
+        })
+        if (viewer.isDestroyed() || viewer.terrainProvider !== terrainProvider) {
+          seaSamplingStatus.value = 'idle'
+          return 'failed'
+        }
+        recordSamples(
+          points,
+          sampled.map(sample => sample.height ?? Number.NaN)
+        )
+      } catch {
         seaSamplingStatus.value = 'idle'
         return 'failed'
       }
-      recordSamples(
-        points,
-        sampled.map(sample => sample.height ?? Number.NaN)
-      )
-    } catch {
-      // 采样整体失败时不把粗层 loaded-tiles 高程永久落库（issue #128 遗漏项），
-      // 直接报 failed 交由 UI 提示重试。
-      seaSamplingStatus.value = 'idle'
-      return 'failed'
     }
     if (heightCache.size === 0) {
       seaSamplingStatus.value = 'idle'
       return 'failed'
     }
-    await seedSubgridSamples(viewer)
-    const missing = points.filter(([lon, lat]) => !heightCache.has(cacheKeyOf(lon, lat))).length
+    if (subgridTargets.length > 0) {
+      await seedSubgridSamples(viewer, subgridTargets)
+      if (viewer.isDestroyed() || viewer.terrainProvider !== terrainProvider) {
+        seaSamplingStatus.value = 'idle'
+        return 'failed'
+      }
+    }
+    const missing = coastalZones
+      .flatMap(zone => gridPointsOf(zone))
+      .filter(([lon, lat]) => !heightCache.has(cacheKeyOf(lon, lat))).length
     seaSamplingStatus.value = 'ready'
     return missing > 0 ? 'partial' : 'ready'
   })().finally(() => {
@@ -147,15 +156,14 @@ export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleO
   return samplePromise
 }
 
-async function seedSubgridSamples(viewer: Cesium.Viewer): Promise<void> {
-  if (viewer.isDestroyed()) {
+async function seedSubgridSamples(
+  viewer: Cesium.Viewer,
+  targets: [number, number][]
+): Promise<void> {
+  if (viewer.isDestroyed() || targets.length === 0) {
     return
   }
   const terrainProvider = viewer.terrainProvider
-  const targets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)
-  if (targets.length === 0) {
-    return
-  }
   const cartographics = targets.map(([lon, lat]) => Cesium.Cartographic.fromDegrees(lon, lat))
   try {
     const sampled = await sampleTerrainHeights(terrainProvider, cartographics, {
@@ -170,6 +178,6 @@ async function seedSubgridSamples(viewer: Cesium.Viewer): Promise<void> {
       sampled.map(sample => sample.height ?? Number.NaN)
     )
   } catch {
-    // 子格细化失败不阻塞主结果：绘制端按子点缺失回退整格
+    return
   }
 }
