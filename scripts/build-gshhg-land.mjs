@@ -71,6 +71,48 @@ function bboxesIntersect(a, b) {
   return a.west <= b.east && a.east >= b.west && a.south <= b.north && a.north >= b.south
 }
 
+function lonAt(edgeLon, from, to) {
+  const span = to[0] - from[0]
+  const t = span === 0 ? 0 : (edgeLon - from[0]) / span
+  return [edgeLon, from[1] + t * (to[1] - from[1])]
+}
+
+function latAt(edgeLat, from, to) {
+  const span = to[1] - from[1]
+  const t = span === 0 ? 0 : (edgeLat - from[1]) / span
+  return [from[0] + t * (to[0] - from[0]), edgeLat]
+}
+
+function clipRingToBBox(ring, bbox) {
+  const edges = [
+    { inside: point => point[0] <= bbox.east, crossing: (a, b) => lonAt(bbox.east, a, b) },
+    { inside: point => point[0] >= bbox.west, crossing: (a, b) => lonAt(bbox.west, a, b) },
+    { inside: point => point[1] <= bbox.north, crossing: (a, b) => latAt(bbox.north, a, b) },
+    { inside: point => point[1] >= bbox.south, crossing: (a, b) => latAt(bbox.south, a, b) }
+  ]
+  let points = ring
+  for (const edge of edges) {
+    const clipped = []
+    for (let i = 0, prev = points.length - 1; i < points.length; prev = i, i += 1) {
+      const current = points[i]
+      const previous = points[prev]
+      const currentInside = edge.inside(current)
+      const previousInside = edge.inside(previous)
+      if (currentInside !== previousInside) {
+        clipped.push(edge.crossing(previous, current))
+      }
+      if (currentInside) {
+        clipped.push(current)
+      }
+    }
+    points = clipped
+    if (points.length === 0) {
+      return null
+    }
+  }
+  return points.length >= 3 ? points : null
+}
+
 function perpendicularDistance(point, from, to) {
   const [px, py] = point
   const [fx, fy] = from
@@ -141,11 +183,12 @@ console.log(`intersecting target bbox: ${bboxRings.length}`)
 
 const kept = []
 for (const ring of bboxRings) {
-  const simplified = simplifyRing(ring, DP_TOLERANCE)
-  if (!simplified) {
+  const clipped = clipRingToBBox(ring, BBOX)
+  if (!clipped) {
     continue
   }
-  if (bboxesIntersect(ringBBox(simplified), BBOX)) {
+  const simplified = simplifyRing(clipped, DP_TOLERANCE)
+  if (simplified && bboxesIntersect(ringBBox(simplified), BBOX)) {
     kept.push(simplified)
   }
 }

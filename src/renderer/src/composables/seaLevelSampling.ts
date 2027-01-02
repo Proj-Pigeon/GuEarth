@@ -96,8 +96,7 @@ export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleO
   samplePromise ??= (async (): Promise<SeaSampleOutcome> => {
     await Promise.all([ensureLandMask(), ensureHighResLandMask(), ensureYangtzeMask()])
     const mainComplete = allPointsCached()
-    const subgridTargets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)
-    if (mainComplete && subgridTargets.length === 0) {
+    if (mainComplete && subgridSamplingTargets(SEA_LEVEL_SCENARIOS).length === 0) {
       seaSamplingStatus.value = 'ready'
       return 'ready'
     }
@@ -138,6 +137,7 @@ export function ensureSeaLevelSamples(viewer: Cesium.Viewer): Promise<SeaSampleO
       seaSamplingStatus.value = 'idle'
       return 'failed'
     }
+    const subgridTargets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)
     if (subgridTargets.length > 0) {
       await seedSubgridSamples(viewer, subgridTargets)
       if (viewer.isDestroyed() || viewer.terrainProvider !== terrainProvider) {

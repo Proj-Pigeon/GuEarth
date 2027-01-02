@@ -104,7 +104,25 @@ test('subgrid targets are reseeded even when the main grid is already cached', (
   const earlyReady = samplingSource.indexOf("seaSamplingStatus.value = 'ready'")
   assert.ok(
     earlyReady < seedIndex &&
-      samplingSource.includes('if (mainComplete && subgridTargets.length === 0)'),
+      samplingSource.includes(
+        'if (mainComplete && subgridSamplingTargets(SEA_LEVEL_SCENARIOS).length === 0)'
+      ),
     'the early ready path must require both complete main grid and empty subgrid targets'
   )
+})
+
+test('subgrid targets are recomputed after main-grid sampling writes heights', () => {
+  const recordIndex = samplingSource.indexOf(
+    'recordSamples(\n          points,\n          sampled.map(sample => sample.height ?? Number.NaN)\n        )'
+  )
+  assert.ok(recordIndex !== -1, 'main-grid samples must be recorded')
+  const targetsIndex = samplingSource.indexOf(
+    'const subgridTargets = subgridSamplingTargets(SEA_LEVEL_SCENARIOS)'
+  )
+  assert.ok(
+    targetsIndex > recordIndex,
+    'band cells need recorded heights before subgrid targets can be derived'
+  )
+  const seedIndex = samplingSource.indexOf('await seedSubgridSamples(viewer, subgridTargets)')
+  assert.ok(seedIndex > targetsIndex, 'seeding must consume the refreshed target list')
 })
