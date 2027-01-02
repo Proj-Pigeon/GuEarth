@@ -101,7 +101,7 @@ export interface LandMaskSource {
   polygons: number[][][][]
 }
 
-export const YANGTZE_BBOX = { west: 121.0, east: 122.3, south: 30.7, north: 31.95 }
+export const YANGTZE_BBOX = { west: 121, east: 122.3, south: 30.7, north: 31.95 }
 
 export function inYangtzeBBox(lon: number, lat: number): boolean {
   return (

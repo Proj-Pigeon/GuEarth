@@ -1,8 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const root = resolve(import.meta.dirname, '..')
 const coastlinePath = process.argv[2]
 const islandsPath = process.argv[3]
 if (!coastlinePath || !islandsPath) {
@@ -13,7 +12,7 @@ if (!coastlinePath || !islandsPath) {
   process.exit(1)
 }
 
-const BBOX = { west: 121.0, east: 122.3, south: 30.7, north: 31.95 }
+const BBOX = { west: 121, east: 122.3, south: 30.7, north: 31.95 }
 const ISLAND_RELATION_NAMES = new Set(['崇明岛', '长兴岛', '横沙岛'])
 
 function keyOfPoint(point) {

@@ -161,11 +161,6 @@ function toLatLngPair(value: unknown): [number, number] | null {
 
 function normalizePolygons(
   geometry: unknown,
-  transform: (lon: number, lat: number) => [number, number]
-): number[][][][]
-function normalizePolygons(geometry: unknown): number[][][][]
-function normalizePolygons(
-  geometry: unknown,
   transform?: (lon: number, lat: number) => [number, number]
 ): number[][][][] {
   const toPosition = transform ?? ((lon: number, lat: number): [number, number] => [lon, lat])

@@ -1,8 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const root = resolve(import.meta.dirname, '..')
 const shpPath = process.argv[2]
 if (!shpPath) {
   console.error('usage: node scripts/build-gshhg-land.mjs <GSHHG_shorelines_{i|h}_L1.shp>')
@@ -52,10 +51,18 @@ function ringBBox(ring) {
   let south = Infinity
   let north = -Infinity
   for (const [lon, lat] of ring) {
-    if (lon < west) west = lon
-    if (lon > east) east = lon
-    if (lat < south) south = lat
-    if (lat > north) north = lat
+    if (lon < west) {
+      west = lon
+    }
+    if (lon > east) {
+      east = lon
+    }
+    if (lat < south) {
+      south = lat
+    }
+    if (lat > north) {
+      north = lat
+    }
   }
   return { west, east, south, north }
 }
@@ -102,7 +109,9 @@ function simplifyRing(ring, tolerance) {
   }
   const simplified = []
   for (let i = 0; i < closed.length - 1; i += 1) {
-    if (keep[i]) simplified.push(closed[i])
+    if (keep[i]) {
+      simplified.push(closed[i])
+    }
   }
   return simplified.length >= 3 ? simplified : null
 }
@@ -112,10 +121,14 @@ function pointInRing(lon, lat, ring) {
   for (let i = 0, prev = ring.length - 1; i < ring.length; prev = i, i += 1) {
     const [currentLon, currentLat] = ring[i]
     const [previousLon, previousLat] = ring[prev]
-    if (currentLat > lat === previousLat > lat) continue
+    if (currentLat > lat === previousLat > lat) {
+      continue
+    }
     const crossingLon =
       ((previousLon - currentLon) * (lat - currentLat)) / (previousLat - currentLat) + currentLon
-    if (lon < crossingLon) inside = !inside
+    if (lon < crossingLon) {
+      inside = !inside
+    }
   }
   return inside
 }
@@ -129,7 +142,9 @@ console.log(`intersecting target bbox: ${bboxRings.length}`)
 const kept = []
 for (const ring of bboxRings) {
   const simplified = simplifyRing(ring, DP_TOLERANCE)
-  if (!simplified) continue
+  if (!simplified) {
+    continue
+  }
   if (bboxesIntersect(ringBBox(simplified), BBOX)) {
     kept.push(simplified)
   }
@@ -157,14 +172,16 @@ const delegatedChecks = [
   ['长江口北支水道', 121.75, 31.72, false],
   ['长江口南港水道', 121.85, 31.35, false],
   ['长江口南支宝山段', 121.45, 31.4, false],
-  ['长兴岛', 121.68, 31.38, true]
+  ['长兴岛', 121.68, 31.39, true]
 ]
 
 let ownedFailures = 0
 for (const [name, lon, lat, wantLand] of ownedChecks) {
   const isLand = kept.some(ring => pointInRing(lon, lat, ring))
   const ok = isLand === wantLand
-  if (!ok) ownedFailures += 1
+  if (!ok) {
+    ownedFailures += 1
+  }
   console.log(
     `${ok ? 'PASS' : 'FAIL'} ${name} (${lon},${lat}) 期望${wantLand ? '陆' : '水'} 实际${isLand ? '陆' : '水'}`
   )

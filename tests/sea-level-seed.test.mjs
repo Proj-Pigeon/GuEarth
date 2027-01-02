@@ -104,7 +104,7 @@ test('subgrid targets are reseeded even when the main grid is already cached', (
   const earlyReady = samplingSource.indexOf("seaSamplingStatus.value = 'ready'")
   assert.ok(
     earlyReady < seedIndex &&
-      /if \(mainComplete && subgridTargets\.length === 0\)/.test(samplingSource),
+      samplingSource.includes('if (mainComplete && subgridTargets.length === 0)'),
     'the early ready path must require both complete main grid and empty subgrid targets'
   )
 })

@@ -178,6 +178,6 @@ async function seedSubgridSamples(
       sampled.map(sample => sample.height ?? Number.NaN)
     )
   } catch {
-    return
+    console.warn('sea level subgrid seeding failed')
   }
 }
