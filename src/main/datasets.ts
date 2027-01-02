@@ -236,7 +236,6 @@ export function loadProvinceGeometry(): ProvinceGeoDocument {
   return provinceGeometry
 }
 
-// GSHHG 陆地多边形（WGS84 原始坐标，不做 GCJ-02 转换）
 export function loadHighResLandGeometry(): HighResLandGeoDocument {
   if (highResLandGeometry) {
     return highResLandGeometry
@@ -268,7 +267,6 @@ export function loadHighResLandGeometry(): HighResLandGeoDocument {
   return highResLandGeometry
 }
 
-// OSM coastline 长江口边界线（WGS84 原始坐标，不做 GCJ-02 转换）
 export function loadYangtzeCoastlineGeometry(): YangtzeCoastlineDocument {
   if (yangtzeCoastlineGeometry) {
     return yangtzeCoastlineGeometry
