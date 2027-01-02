@@ -53,7 +53,6 @@ import {
 import type { PressureBeltSpec, WindBeltSpec } from '@renderer/thematic/pressureBelts'
 import { beltLabel, beltLabelPosition, beltOpacity, beltRing } from '@renderer/thematic/rainBelt'
 import {
-  boundaryBandCellKeys,
   cacheKeyOf,
   cellDimensions,
   coastalZones,
@@ -1785,7 +1784,6 @@ function attachThematicLayers(
       summary: scenarioSummary(rise)
     })
     const drawFloodedSubgrid = (
-      band: ReadonlySet<string>,
       zone: (typeof coastalZones)[number],
       lon: number,
       lat: number,
@@ -1818,15 +1816,11 @@ function attachThematicLayers(
       return true
     }
     buildEntities(dataSource, () => {
-      const band = boundaryBandCellKeys(rise)
       for (const zone of coastalZones) {
         const { widthLon, widthLat } = cellDimensions(zone)
         for (const [lon, lat] of gridPointsOf(zone)) {
           const height = heightCache.get(cacheKeyOf(lon, lat))
-          if (
-            band.has(cacheKeyOf(lon, lat)) &&
-            drawFloodedSubgrid(band, zone, lon, lat, widthLon, widthLat)
-          ) {
+          if (drawFloodedSubgrid(zone, lon, lat, widthLon, widthLat)) {
             continue
           }
           if (height === undefined || !isLandCell(lon, lat, height) || !isInundated(height, rise)) {

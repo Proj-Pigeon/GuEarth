@@ -497,6 +497,60 @@ test('inundation statistics refine dry band parents with flooded subgrid childre
   heightCache.clear()
 })
 
+test('cached subgrid refinement applies after the parent leaves the scenario boundary band', () => {
+  const zone = coastalZones[0]
+  const points = gridPointsOf(zone)
+  const columns = Math.max(1, Math.round((zone.east - zone.west) / zone.step))
+  heightCache.clear()
+  setYangtzeLandMask(null)
+  setHighResLandMask(null)
+  setLandMask(null)
+  recordSamples(
+    points,
+    points.map(() => 8)
+  )
+  const targetIndex = columns * 2 + 2
+  const neighborIndexes = [
+    targetIndex - 1,
+    targetIndex + 1,
+    targetIndex - columns,
+    targetIndex + columns
+  ]
+  const target = points[targetIndex]
+  recordSamples([target], [0.5])
+  recordSamples(
+    neighborIndexes.map(index => points[index]),
+    neighborIndexes.map(() => 1.5)
+  )
+  const subPoints = subgridPointsOf(zone, target[0], target[1])
+  recordSamples(
+    subPoints,
+    subPoints.map(([sLon, sLat]) => (sLon === target[0] && sLat === target[1] ? 0.5 : 8))
+  )
+  const targetKey = cacheKeyOf(target[0], target[1])
+  assert.ok(boundaryBandCellKeys(1).has(targetKey))
+  assert.ok(!boundaryBandCellKeys(2).has(targetKey))
+
+  const lowRise = inundationByZone(1).find(item => item.zone.id === zone.id)
+  assert.ok(lowRise)
+  assert.equal(lowRise.floodedCells, 1)
+
+  const highRise = inundationByZone(2).find(item => item.zone.id === zone.id)
+  assert.ok(highRise)
+  assert.equal(highRise.floodedCells, 5)
+  const targetArea = cellAreaKm2(zone, target[1])
+  const neighborArea = neighborIndexes.reduce(
+    (sum, index) => sum + cellAreaKm2(zone, points[index][1]),
+    0
+  )
+  const expectedArea = neighborArea + targetArea / 9
+  assert.ok(
+    Math.abs(highRise.areaKm2 - expectedArea) <= 1,
+    `cached subgrid must still refine the exited parent: area=${highRise.areaKm2}, expected≈${expectedArea}`
+  )
+  heightCache.clear()
+})
+
 test('inundation area is non-decreasing as the rise grows for fixed heights', () => {
   const zone = coastalZones[0]
   const points = gridPointsOf(zone)

@@ -622,7 +622,7 @@ interface SubgridRefinement {
   areaKm2: number
 }
 
-function refineBandCellWithSubgrid(
+function refineCellWithSubgrid(
   zone: CoastalZone,
   lon: number,
   lat: number,
@@ -653,7 +653,6 @@ function refineBandCellWithSubgrid(
 }
 
 export function inundationByZone(rise: number): ZoneInundation[] {
-  const band = boundaryBandCellKeys(rise)
   const results: ZoneInundation[] = []
   for (const zone of coastalZones) {
     let sampled = 0
@@ -665,9 +664,7 @@ export function inundationByZone(rise: number): ZoneInundation[] {
         continue
       }
       sampled += 1
-      const refined = band.has(cacheKeyOf(lon, lat))
-        ? refineBandCellWithSubgrid(zone, lon, lat, rise)
-        : null
+      const refined = refineCellWithSubgrid(zone, lon, lat, rise)
       if (refined) {
         if (refined.floodedSubCells > 0) {
           floodedCells += 1
