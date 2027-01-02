@@ -403,11 +403,12 @@ function createCesiumViewerController(
       return
     }
     flightRequestSequence += 1
-    if (currentViewer.terrainProvider !== terrain) {
+    const terrainChanged = currentViewer.terrainProvider !== terrain
+    if (terrainChanged) {
       cancelTransectFlight()
+      resetSeaLevelHeights()
     }
     currentViewer.terrainProvider = terrain
-    resetSeaLevelHeights()
     currentViewer.scene.requestRender()
     if (polarCaps) {
       currentViewer.scene.primitives.remove(polarCaps)

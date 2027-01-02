@@ -1,6 +1,7 @@
 import { Button, Segmented } from '@renderer/components/ui'
 import { ensureSeaLevelSamples } from '@renderer/composables/seaLevelSampling'
 import { useClimateStore } from '@renderer/stores/climate'
+import { useGlobeStore } from '@renderer/stores/globe'
 import {
   SEA_LEVEL_SCENARIOS,
   coastalZones,
@@ -31,6 +32,7 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
   const setSeaLevelRise = useClimateStore(state => state.setSeaLevelRise)
   const seaLevelOverlayEnabled = useClimateStore(state => state.overlays['sea-level-rise'])
   const setOverlay = useClimateStore(state => state.setOverlay)
+  const activeTerrainId = useGlobeStore(state => state.activeTerrainId)
 
   const sampleVersion = useSeaLevelStore(state => state.version)
   const landMask = useSeaLevelStore(state => state.landMask)
@@ -72,7 +74,7 @@ export function EnvironmentPanel({ viewer, onClose }: EnvironmentPanelProps) {
 
   useEffect(() => {
     void beginSampling()
-  }, [beginSampling])
+  }, [beginSampling, activeTerrainId])
 
   function flyToZone(index: number): void {
     if (flyingRef.current) {
