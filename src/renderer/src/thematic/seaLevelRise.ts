@@ -585,6 +585,43 @@ export interface ZoneInundation {
   areaKm2: number
 }
 
+interface SubgridRefinement {
+  floodedSubCells: number
+  areaKm2: number
+}
+
+// 边界带格子的 3×3 子格细化：子点全缓存时返回精化的淹没计数与面积，
+// 子点缺失（采样未覆盖）时返回 null，调用方回退整格判定。
+function refineBandCellWithSubgrid(
+  zone: CoastalZone,
+  lon: number,
+  lat: number,
+  rise: number
+): SubgridRefinement | null {
+  const subSamples = subgridPointsOf(zone, lon, lat).map(([sLon, sLat]) => ({
+    sLon,
+    sLat,
+    key: cacheKeyOf(sLon, sLat)
+  }))
+  if (!subSamples.every(sample => heightCache.has(sample.key))) {
+    return null
+  }
+  let floodedSubCells = 0
+  let areaKm2 = 0
+  for (const { sLon, sLat, key } of subSamples) {
+    const subHeight = heightCache.get(key)
+    if (
+      subHeight !== undefined &&
+      isLandCell(sLon, sLat, subHeight) &&
+      isInundated(subHeight, rise)
+    ) {
+      floodedSubCells += 1
+      areaKm2 += cellAreaKm2(zone, sLat) / (SUBGRID_SIZE * SUBGRID_SIZE)
+    }
+  }
+  return { floodedSubCells, areaKm2 }
+}
+
 export function inundationByZone(rise: number): ZoneInundation[] {
   const band = boundaryBandCellKeys(rise)
   const results: ZoneInundation[] = []
@@ -601,31 +638,15 @@ export function inundationByZone(rise: number): ZoneInundation[] {
       if (!isLandCell(lon, lat, height) || !isInundated(height, rise)) {
         continue
       }
-      const key = cacheKeyOf(lon, lat)
-      if (band.has(key)) {
-        const subSamples = subgridPointsOf(zone, lon, lat).map(([sLon, sLat]) => ({
-          sLon,
-          sLat,
-          key: cacheKeyOf(sLon, sLat)
-        }))
-        if (subSamples.every(sample => heightCache.has(sample.key))) {
-          let floodedSubCells = 0
-          for (const { sLon, sLat, key } of subSamples) {
-            const subHeight = heightCache.get(key)
-            if (
-              subHeight !== undefined &&
-              isLandCell(sLon, sLat, subHeight) &&
-              isInundated(subHeight, rise)
-            ) {
-              floodedSubCells += 1
-              areaKm2 += cellAreaKm2(zone, sLat) / (SUBGRID_SIZE * SUBGRID_SIZE)
-            }
-          }
-          if (floodedSubCells > 0) {
-            floodedCells += 1
-          }
-          continue
+      const refined = band.has(cacheKeyOf(lon, lat))
+        ? refineBandCellWithSubgrid(zone, lon, lat, rise)
+        : null
+      if (refined) {
+        if (refined.floodedSubCells > 0) {
+          floodedCells += 1
         }
+        areaKm2 += refined.areaKm2
+        continue
       }
       floodedCells += 1
       areaKm2 += cellAreaKm2(zone, lat)

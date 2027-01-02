@@ -86,7 +86,7 @@ function perpendicularDistance(point, from, to) {
 function simplifyRing(ring, tolerance) {
   // 闭合环：折成首尾重复的 polyline 后做 Douglas–Peucker
   const closed = [...ring, ring[0]]
-  const keep = new Array(closed.length).fill(false)
+  const keep = closed.map(() => false)
   keep[0] = true
   keep[closed.length - 1] = true
   const stack = [[0, closed.length - 1]]

@@ -65,7 +65,7 @@ for (let index = 0; index < kept.length; index += 1) {
     endMap.set(key, list)
   }
 }
-const visited = new Array(kept.length).fill(false)
+const visited = kept.map(() => false)
 const chains = []
 for (let seed = 0; seed < kept.length; seed += 1) {
   if (visited[seed]) continue

@@ -1784,6 +1784,41 @@ function attachThematicLayers(
       layerId: 'sea-level-rise',
       summary: scenarioSummary(rise)
     })
+    // 边界带格子的 3×3 子格绘制：子点全缓存时逐子格贴地绘制并返回 true，
+    // 子点缺失时返回 false，调用方回退整格绘制。
+    const drawFloodedSubgrid = (
+      band: ReadonlySet<string>,
+      zone: (typeof coastalZones)[number],
+      lon: number,
+      lat: number,
+      widthLon: number,
+      widthLat: number
+    ): boolean => {
+      const subPoints = subgridPointsOf(zone, lon, lat)
+      if (!subPoints.every(([sLon, sLat]) => heightCache.has(cacheKeyOf(sLon, sLat)))) {
+        return false
+      }
+      for (const [sLon, sLat] of subPoints) {
+        const subHeight = heightCache.get(cacheKeyOf(sLon, sLat))
+        if (
+          subHeight === undefined ||
+          !isLandCell(sLon, sLat, subHeight) ||
+          !isInundated(subHeight, rise)
+        ) {
+          continue
+        }
+        addInundationPolygon(
+          dataSource,
+          properties,
+          color,
+          sLon,
+          sLat,
+          widthLon / 2 / SUBGRID_SIZE,
+          widthLat / 2 / SUBGRID_SIZE
+        )
+      }
+      return true
+    }
     buildEntities(dataSource, () => {
       const band = boundaryBandCellKeys(rise)
       for (const zone of coastalZones) {
@@ -1793,30 +1828,11 @@ function attachThematicLayers(
           if (height === undefined || !isLandCell(lon, lat, height) || !isInundated(height, rise)) {
             continue
           }
-          if (band.has(cacheKeyOf(lon, lat))) {
-            const subPoints = subgridPointsOf(zone, lon, lat)
-            if (subPoints.every(([sLon, sLat]) => heightCache.has(cacheKeyOf(sLon, sLat)))) {
-              for (const [sLon, sLat] of subPoints) {
-                const subHeight = heightCache.get(cacheKeyOf(sLon, sLat))
-                if (
-                  subHeight === undefined ||
-                  !isLandCell(sLon, sLat, subHeight) ||
-                  !isInundated(subHeight, rise)
-                ) {
-                  continue
-                }
-                addInundationPolygon(
-                  dataSource,
-                  properties,
-                  color,
-                  sLon,
-                  sLat,
-                  widthLon / 2 / SUBGRID_SIZE,
-                  widthLat / 2 / SUBGRID_SIZE
-                )
-              }
-              continue
-            }
+          if (
+            band.has(cacheKeyOf(lon, lat)) &&
+            drawFloodedSubgrid(band, zone, lon, lat, widthLon, widthLat)
+          ) {
+            continue
           }
           addInundationPolygon(dataSource, properties, color, lon, lat, widthLon / 2, widthLat / 2)
         }
